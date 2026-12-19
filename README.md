@@ -100,6 +100,13 @@ uv run pre-commit run --all-files  # rodar manualmente
 Com o venv ativado (`source .venv/bin/activate` no bash, `.venv\Scripts\Activate.ps1` no
 PowerShell), dá para omitir o `uv run`.
 
+## Contas
+
+- Cadastro em `/conta/signup/` e login em `/conta/login/` (por e-mail).
+- Em desenvolvimento, o e-mail de "esqueci a senha" aparece no terminal do `runserver`.
+- Após 5 senhas erradas em 15 minutos para o mesmo e-mail e IP, o login fica bloqueado
+  por 15 minutos. Para liberar antes, reinicie o `runserver` (o contador fica na memória).
+
 ## Tarefas de manutenção
 
 ```bash

@@ -10,17 +10,17 @@ Cadastro, login por e-mail, logout, recuperação e troca de senha, com proteç�
 
 ## Tarefas
 
-- [ ] **02.1 Formulários** em `apps/accounts/forms.py`:
+- [x] **02.1 Formulários** em `apps/accounts/forms.py`:
   - `SignUpForm`: `email`, `full_name`, `password1`, `password2` (validação de senha do Django; mensagens traduzidas); e-mail normalizado em minúsculas e **único sem diferenciar caixa**.
   - `EmailAuthenticationForm`: campo `email` (rótulo “E-mail”), mensagens de erro genéricas (“E-mail ou senha incorretos”) sem revelar se a conta existe.
-- [ ] **02.2 Views e URLs** (`/conta/...`, nomes em inglês, namespace `accounts`):
+- [x] **02.2 Views e URLs** (`/conta/...`, nomes em inglês, namespace `accounts`):
   - `signup/` (redireciona logado para `/`), `login/`, `logout/` (**somente POST**), `password-reset/` (+ `done`, `confirm/<uidb64>/<token>/`, `complete`), `password-change/` (+ `done`), `settings/` (editar `full_name`).
   - `next` seguro: usar `url_has_allowed_host_and_scheme`; ignorar valores externos.
-- [ ] **02.3 Templates** em `templates/accounts/` usando `auth_base.html` e crispy: login, cadastro, reset (4 telas), troca de senha, configurações da conta. E-mail de reset em texto simples **e** HTML (`registration/password_reset_email.*`) em pt-BR com o nome “Compasso”.
-- [ ] **02.4 Limitação de tentativas.** `accounts.throttle`: contador em cache (`LocMemCache`) por (e-mail normalizado + IP): **5 falhas em 15 minutos** bloqueiam novas tentativas por 15 minutos com mensagem clara; sucesso zera. Sem dependências externas. Registrar `DA-xxx` explicando que em produção o cache deveria ser compartilhado.
-- [ ] **02.5 Sinal de último login** e campo `last_login` visível no Admin. Admin de `User` com busca por e-mail, filtros `is_active/is_staff`, ação “desativar selecionados”.
-- [ ] **02.6 Barra do usuário** no layout: nome, e-mail, link para configurações e botão “Sair” (formulário POST).
-- [ ] **02.7 Proteção de rotas.** Mixin/decorator `LoginRequiredMixin` padrão; configurar `LOGIN_URL`. Um teste varre as URLs protegidas existentes e confirma redirecionamento para login (lista mantida em `tests/test_protected_urls.py` e ampliada a cada fase).
+- [x] **02.3 Templates** em `templates/accounts/` usando `auth_base.html` e crispy: login, cadastro, reset (4 telas), troca de senha, configurações da conta. E-mail de reset em texto simples **e** HTML (`registration/password_reset_email.*`) em pt-BR com o nome “Compasso”.
+- [x] **02.4 Limitação de tentativas.** `accounts.throttle`: contador em cache (`LocMemCache`) por (e-mail normalizado + IP): **5 falhas em 15 minutos** bloqueiam novas tentativas por 15 minutos com mensagem clara; sucesso zera. Sem dependências externas. Registrar `DA-xxx` explicando que em produção o cache deveria ser compartilhado.
+- [x] **02.5 Sinal de último login** e campo `last_login` visível no Admin. Admin de `User` com busca por e-mail, filtros `is_active/is_staff`, ação “desativar selecionados”.
+- [x] **02.6 Barra do usuário** no layout: nome, e-mail, link para configurações e botão “Sair” (formulário POST).
+- [x] **02.7 Proteção de rotas.** Mixin/decorator `LoginRequiredMixin` padrão; configurar `LOGIN_URL`. Um teste varre as URLs protegidas existentes e confirma redirecionamento para login (lista mantida em `tests/test_protected_urls.py` e ampliada a cada fase).
 
 ## Critérios de aceite
 - Fluxo completo: cadastrar → entrar → sair → “esqueci a senha” (e-mail aparece no console) → redefinir → entrar.
