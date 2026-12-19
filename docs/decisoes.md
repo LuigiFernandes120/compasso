@@ -131,3 +131,8 @@ Formato: `DA-NNN | fase | decisão | motivo`
 | ID | Fase | Decisão | Motivo |
 |---|---|---|---|
 | DA-001 | 00 | Docker ausente: PostgreSQL 17 **nativo** (repositório oficial PGDG), cluster `17/main` na porta **5433**, usuário/banco `compasso`. O `docker-compose.yml` continua no repositório (mesmas variáveis do `.env`, porta do host 5433) para quem tiver Docker. | Regra da tarefa 00.1 e escolha da pessoa (opção 2). A porta 5432 já é usada pelo PostgreSQL 16 do sistema. |
+| DA-002 | 00 | O e-mail é gravado inteiro em minúsculas (inclusive a parte antes do `@`), com `UniqueConstraint(Lower("email"))` no banco e login que não diferencia maiúsculas. | Evita contas duplicadas por caixa; na prática os provedores não diferenciam a parte local. |
+| DA-003 | 00 | `create_user` sem senha (ou com senha vazia) cria o usuário com senha inutilizável; `create_superuser` exige senha. `create_user` roda `full_clean` (e-mail inválido ou duplicado gera `ValidationError`). | A fase pedia “senha vazia/ausente tratada” sem dizer como; esta é a opção mais simples e segura. |
+| DA-004 | 00 | `LOGIN_URL` provisório = `admin:login` até a tela de login da fase 02. | Ainda não existe tela de login própria. |
+| DA-005 | 00 | Dependências de desenvolvimento em `[dependency-groups] dev` (padrão do uv), com `tool.uv.package = false`; sem `requirements/*.txt`, porque o uv está disponível. | Estrutura recomendada pelo uv para aplicações; `uv.lock` versionado. |
+| DA-006 | 00 | A cobertura (`[tool.coverage.run]`) ignora `migrations/` e `tests/`, com medição de ramos ligada. | Medir só o código de produção. |
