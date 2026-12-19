@@ -1,0 +1,7 @@
+{% load i18n %}
+{# Indicador dos 3 passos do assistente. `step` vem da view (1, 2 ou 3). #}
+<ol class="cp-steps list-unstyled d-flex gap-2 mb-4" aria-label="{% translate 'Passos do primeiro acesso' %}">
+  <li class="cp-step{% if step == 1 %} active{% elif step > 1 %} done{% endif %}"><span>1</span>{% translate "Funções" %}</li>
+  <li class="cp-step{% if step == 2 %} active{% elif step > 2 %} done{% endif %}"><span>2</span>{% translate "Perfil artístico" %}</li>
+  <li class="cp-step{% if step == 3 %} active{% endif %}"><span>3</span>{% translate "Primeiros passos" %}</li>
+</ol>

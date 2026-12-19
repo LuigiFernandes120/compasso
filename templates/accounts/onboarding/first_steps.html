@@ -1,0 +1,25 @@
+{% extends "auth_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Primeiros passos" %}{% endblock %}
+{% block content %}
+  {% include "accounts/onboarding/_steps.html" %}
+  <h1 class="h4 mb-1">{% translate "Tudo quase pronto" %}</h1>
+  <p class="text-body-secondary small mb-3">{% translate "Algumas ideias para começar:" %}</p>
+  <ul class="list-group mb-4">
+    {% for item in steps %}
+      <li class="list-group-item d-flex align-items-center gap-2">
+        <i class="bi bi-{{ item.icon }} text-primary" aria-hidden="true"></i>
+        {% if item.url %}
+          <a href="{{ item.url }}">{{ item.label }}</a>
+        {% else %}
+          <span class="text-body-secondary">{{ item.label }}</span>
+          <span class="badge text-bg-secondary ms-auto">{% translate "em breve" %}</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{% url 'onboarding:finish' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary w-100">{% translate "Ir para o painel" %}</button>
+  </form>
+{% endblock %}

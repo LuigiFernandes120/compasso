@@ -15,6 +15,17 @@ PROTECTED_URLS = [
     ("accounts:password_change", {}),
     ("accounts:password_change_done", {}),
     ("accounts:email_change", {}),
+    ("onboarding:start", {}),
+    ("onboarding:functions", {}),
+    ("onboarding:artist", {}),
+    ("onboarding:first_steps", {}),
+    ("profiles:profile", {}),
+    ("profiles:artist_list", {}),
+    ("profiles:artist_create", {}),
+    ("profiles:manager_links", {}),
+    ("profiles:participant_list", {}),
+    ("profiles:participant_create", {}),
+    ("profiles:participant_search", {}),
 ]
 
 
@@ -30,4 +41,5 @@ def test_anonymous_is_redirected_to_login(client, name, kwargs):
 
 @pytest.mark.parametrize(("name", "kwargs"), PROTECTED_URLS)
 def test_authenticated_user_gets_the_page(auth_client, name, kwargs):
-    assert auth_client.get(reverse(name, kwargs=kwargs)).status_code == 200
+    # 302 é aceito para as telas do assistente, que mandam ao painel quem já o concluiu.
+    assert auth_client.get(reverse(name, kwargs=kwargs)).status_code in (200, 302)

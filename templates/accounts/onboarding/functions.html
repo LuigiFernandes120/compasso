@@ -1,0 +1,13 @@
+{% extends "auth_base.html" %}
+{% load i18n crispy_forms_tags %}
+{% block title %}{% translate "Boas-vindas" %}{% endblock %}
+{% block content %}
+  {% include "accounts/onboarding/_steps.html" %}
+  <h1 class="h4 mb-1">{% blocktranslate with name=user.get_short_name %}Boas-vindas, {{ name }}!{% endblocktranslate %}</h1>
+  <p class="text-body-secondary small mb-4">{% translate "Conte o que você faz na música. Leva menos de um minuto." %}</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form|crispy }}
+    <button type="submit" class="btn btn-primary w-100">{% translate "Continuar" %}</button>
+  </form>
+{% endblock %}

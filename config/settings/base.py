@@ -75,6 +75,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Disponibiliza `request.htmx` para as views decidirem entre página inteira e parcial.
     "django_htmx.middleware.HtmxMiddleware",
+    # Leva quem ainda não concluiu o primeiro acesso ao assistente (precisa de request.user).
+    "apps.accounts.middleware.OnboardingMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

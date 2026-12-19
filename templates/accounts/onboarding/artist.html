@@ -1,0 +1,17 @@
+{% extends "auth_base.html" %}
+{% load i18n crispy_forms_tags %}
+{% block title %}{% translate "Perfil artístico" %}{% endblock %}
+{% block content %}
+  {% include "accounts/onboarding/_steps.html" %}
+  <h1 class="h4 mb-1">{% translate "Você tem um nome artístico ou uma banda?" %}</h1>
+  <p class="text-body-secondary small mb-4">{% translate "O perfil artístico reúne lançamentos e métricas. Você pode criar agora ou depois." %}</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form|crispy }}
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1">{% translate "Criar perfil e continuar" %}</button>
+      {# formnovalidate: "Pular" não deve exigir o nome artístico. #}
+      <button type="submit" name="skip" value="1" class="btn btn-outline-secondary" formnovalidate>{% translate "Pular" %}</button>
+    </div>
+  </form>
+{% endblock %}

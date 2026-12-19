@@ -14,6 +14,9 @@ class UserFactory(factory.django.DjangoModelFactory):
     email = factory.Sequence(lambda n: f"usuario{n}@exemplo.com")
     full_name = factory.Faker("name", locale="pt_BR")
     password = "senha-forte-123"
+    # Usuários de teste já passaram pelo primeiro acesso; os testes do assistente criam
+    # explicitamente um usuário com onboarding pendente (DA-028).
+    onboarding_completed = True
 
     @classmethod
     def _create(cls, model_class, *args, **kwargs):
