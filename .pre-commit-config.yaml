@@ -1,5 +1,8 @@
 # Hooks executados a cada commit (instalar com: pre-commit install).
 # A versão do ruff aqui deve acompanhar a instalada pelo uv (uv.lock).
+# Bibliotecas de terceiros ficam idênticas ao pacote original (hashes em
+# static/vendor/VERSIONS.md): nenhum hook pode reescrevê-las.
+exclude: ^static/vendor/
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
