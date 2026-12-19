@@ -1,0 +1,25 @@
+# Somente o banco de dados roda em contêiner; o Django roda no venv local.
+# Nesta máquina o Docker não está instalado (DA-001): o PostgreSQL 17 é nativo,
+# na mesma porta (5433) e com as mesmas credenciais do .env. Este arquivo fica
+# disponível para quem tiver Docker: `docker compose up -d db`.
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      # Porta do host parametrizável; 5433 evita conflito com um PostgreSQL local na 5432.
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - compasso_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  compasso_pgdata:
