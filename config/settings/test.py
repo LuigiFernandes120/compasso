@@ -18,3 +18,6 @@ EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
 # Menos ruído na saída do pytest.
 LOGGING["root"]["level"] = "WARNING"
+
+# App com um modelo concreto para testar os modelos abstratos do core (sem migrations).
+INSTALLED_APPS = [*INSTALLED_APPS, "apps.core.tests.testapp"]
