@@ -1,0 +1,54 @@
+# Integração contínua: só verifica (lint, checagens do Django e testes).
+# Não publica nada nem faz deploy (AGENTS.md §9).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_DB: compasso
+          POSTGRES_USER: compasso
+          POSTGRES_PASSWORD: compasso
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U compasso -d compasso"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # No CI não há .env: as variáveis vêm daqui. A chave é descartável, só para testes.
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      SECRET_KEY: ci-insecure-secret-key-only-for-tests
+      DEBUG: "False"
+      ALLOWED_HOSTS: 127.0.0.1,localhost
+      DATABASE_URL: postgres://compasso:compasso@127.0.0.1:5432/compasso
+      TIME_ZONE: America/Manaus
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: uv sync --locked
+      - name: Ruff (lint)
+        run: uv run ruff check .
+      - name: Ruff (formatação)
+        run: uv run ruff format --check .
+      - name: Django check
+        run: uv run python manage.py check
+      - name: Migrations pendentes
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: Testes com cobertura
+        run: uv run pytest --cov=apps --cov-fail-under=70
