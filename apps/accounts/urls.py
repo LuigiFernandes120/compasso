@@ -1,9 +1,8 @@
 """
-Rotas de conta em /conta/.
+Rotas de conta em /conta/: caminhos em pt-BR, nomes em inglês com namespace (D-097).
 
-Os caminhos seguem exatamente a lista da fase 02 (`signup/`, `login/`, `logout/`...),
-cujo critério de aceite cita `/conta/logout/`; a regra geral de caminhos em pt-BR
-(AGENTS.md §4) cede aqui à especificação da fase (DA-018). Nomes com namespace.
+A fase 02 listava caminhos em inglês (`signup/`, `logout/`...); a pessoa decidiu
+seguir a regra geral do projeto e usar português (DA-018).
 """
 
 from django.urls import path
@@ -13,30 +12,31 @@ from . import views
 app_name = "accounts"
 
 urlpatterns = [
-    path("signup/", views.SignUpView.as_view(), name="signup"),
-    path("login/", views.EmailLoginView.as_view(), name="login"),
-    path("logout/", views.LogoutView.as_view(), name="logout"),
-    path("password-reset/", views.PasswordResetView.as_view(), name="password_reset"),
+    path("cadastro/", views.SignUpView.as_view(), name="signup"),
+    path("entrar/", views.EmailLoginView.as_view(), name="login"),
+    path("sair/", views.LogoutView.as_view(), name="logout"),
+    # Rotas fixas antes da rota com <uidb64>/<token>, para não serem confundidas com ela.
+    path("senha/redefinir/", views.PasswordResetView.as_view(), name="password_reset"),
     path(
-        "password-reset/done/",
+        "senha/redefinir/enviado/",
         views.PasswordResetDoneView.as_view(),
         name="password_reset_done",
     ),
     path(
-        "password-reset/confirm/<uidb64>/<token>/",
-        views.PasswordResetConfirmView.as_view(),
-        name="password_reset_confirm",
-    ),
-    path(
-        "password-reset/complete/",
+        "senha/redefinir/concluido/",
         views.PasswordResetCompleteView.as_view(),
         name="password_reset_complete",
     ),
-    path("password-change/", views.PasswordChangeView.as_view(), name="password_change"),
     path(
-        "password-change/done/",
+        "senha/redefinir/<uidb64>/<token>/",
+        views.PasswordResetConfirmView.as_view(),
+        name="password_reset_confirm",
+    ),
+    path("senha/alterar/", views.PasswordChangeView.as_view(), name="password_change"),
+    path(
+        "senha/alterar/concluido/",
         views.PasswordChangeDoneView.as_view(),
         name="password_change_done",
     ),
-    path("settings/", views.AccountSettingsView.as_view(), name="settings"),
+    path("configuracoes/", views.AccountSettingsView.as_view(), name="settings"),
 ]

@@ -27,7 +27,7 @@ def safe_next_url(request, default=None):
     Destino do parâmetro `next`, só se for deste site; senão `default`.
 
     Impede o "redirecionamento aberto": um link de phishing como
-    `/conta/signup/?next=https://site-falso.com` não leva a pessoa para fora daqui.
+    `/conta/cadastro/?next=https://site-falso.com` não leva a pessoa para fora daqui.
     A `LoginView` do Django já faz a mesma checagem internamente.
     """
     candidate = request.POST.get("next") or request.GET.get("next")
@@ -96,6 +96,9 @@ class PasswordResetDoneView(auth_views.PasswordResetDoneView):
 
 class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):
     template_name = "accounts/password_reset_confirm.html"
+    # Depois do 1º acesso o Django troca o token da URL por este marcador (o token
+    # passa a ficar só na sessão, fora do histórico do navegador). Padrão: "set-password".
+    reset_url_token = "nova-senha"
     success_url = reverse_lazy("accounts:password_reset_complete")
 
 

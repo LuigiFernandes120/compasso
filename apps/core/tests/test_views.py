@@ -20,8 +20,8 @@ def test_home_for_visitor_shows_landing_with_login(client):
     assert "core/landing.html" in [t.name for t in response.templates]
     assert "Entrar" in response.text
     assert "Criar conta" in response.text
-    assert 'href="/conta/login/"' in response.text
-    assert 'href="/conta/signup/"' in response.text
+    assert 'href="/conta/entrar/"' in response.text
+    assert 'href="/conta/cadastro/"' in response.text
 
 
 def test_home_for_user_shows_dashboard_placeholders(auth_client):

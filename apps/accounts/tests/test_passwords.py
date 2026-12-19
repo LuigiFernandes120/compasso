@@ -18,7 +18,7 @@ def _request_reset(client, email="ana@exemplo.com"):
 
 def _reset_link():
     body = mail.outbox[-1].body
-    match = re.search(r"https?://[^/\s]+(/conta/password-reset/confirm/\S+/)", body)
+    match = re.search(r"https?://[^/\s]+(/conta/senha/redefinir/\S+/)", body)
     assert match, body
     return match.group(1)
 
@@ -36,7 +36,7 @@ def test_reset_sends_portuguese_email_in_text_and_html(client, user):
     html, mimetype = message.alternatives[0]
     assert mimetype == "text/html"
     assert "Compasso" in html
-    assert "/conta/password-reset/confirm/" in html
+    assert "/conta/senha/redefinir/" in html
 
 
 def test_reset_for_unknown_email_sends_nothing_but_looks_the_same(client, db):

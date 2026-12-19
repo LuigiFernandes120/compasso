@@ -128,5 +128,5 @@ def test_user_bar_shows_name_email_settings_and_post_logout(auth_client):
 
     assert "Ana Souza" in html
     assert "ana@exemplo.com" in html
-    assert 'href="/conta/settings/"' in html
-    assert '<form method="post" action="/conta/logout/">' in html
+    assert 'href="/conta/configuracoes/"' in html
+    assert '<form method="post" action="/conta/sair/">' in html
