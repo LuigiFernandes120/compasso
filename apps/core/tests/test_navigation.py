@@ -65,8 +65,8 @@ def test_context_processor_for_authenticated_user(user):
 
     assert context["nav_sections"][0]["items"][0]["url_name"] == "core:home"
     assert context["search_url"] is None  # busca global só na fase 04
-    assert context["logout_url"] == "/admin/logout/"
-    assert context["login_url"] == "/admin/login/"
+    assert context["logout_url"] == "/conta/logout/"
+    assert context["login_url"] == "/conta/login/"
 
 
 def test_context_processor_for_anonymous_user():
@@ -79,4 +79,4 @@ def test_context_processor_for_anonymous_user():
 
     assert context["nav_sections"] == []
     assert context["logout_url"] is None
-    assert context["signup_url"] is None  # cadastro só na fase 02
+    assert context["signup_url"] == "/conta/signup/"

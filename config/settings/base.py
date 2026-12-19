@@ -119,9 +119,25 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-# A tela de login própria chega na fase 02; até lá o login do Admin atende.
-LOGIN_URL = "admin:login"
+# Tela de login própria (fase 02; substitui o login do Admin da DA-004).
+LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/"
+
+# Links de redefinição de senha valem 1 dia (o padrão do Django é 3 dias).
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
+
+# --- Cache ------------------------------------------------------------------
+
+# Cache em memória do processo: guarda os contadores do limite de tentativas de login
+# (apps/accounts/throttle.py). Suficiente para o uso local com um só processo; com
+# vários processos seria preciso um cache compartilhado (DA-016).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "compasso-default",
+    }
+}
 
 # --- Internacionalização -----------------------------------------------------
 

@@ -1,0 +1,17 @@
+{% extends "auth_base.html" %}
+{% load i18n crispy_forms_tags %}
+{% block title %}{% translate "Entrar" %}{% endblock %}
+{% block content %}
+  <h1 class="h4 mb-1">{% translate "Entrar" %}</h1>
+  <p class="text-body-secondary small mb-4">{% translate "Use o e-mail e a senha da sua conta." %}</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form|crispy }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="btn btn-primary w-100">{% translate "Entrar" %}</button>
+  </form>
+  <div class="d-flex justify-content-between mt-3 small">
+    <a href="{% url 'accounts:password_reset' %}">{% translate "Esqueci minha senha" %}</a>
+    <a href="{% url 'accounts:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% translate "Criar conta" %}</a>
+  </div>
+{% endblock %}

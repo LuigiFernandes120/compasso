@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_tags core_tags %}
+{% block title %}{% translate "Configurações da conta" %}{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-4">{% translate "Configurações da conta" %}</h1>
+  <div class="row g-4">
+    <div class="col-lg-6 col-xl-5">
+      <div class="card h-100"><div class="card-body p-4">
+        <h2 class="h5 mb-3">{% translate "Dados pessoais" %}</h2>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="account-email">{% translate "E-mail" %}</label>
+            <input type="email" id="account-email" class="form-control" value="{{ user.email }}" disabled>
+            <div class="form-text">{% translate "O e-mail é o seu login e não pode ser alterado por aqui." %}</div>
+          </div>
+          {{ form|crispy }}
+          <button type="submit" class="btn btn-primary">{% translate "Salvar" %}</button>
+        </form>
+      </div></div>
+    </div>
+    <div class="col-lg-6 col-xl-5">
+      <div class="card h-100"><div class="card-body p-4">
+        <h2 class="h5 mb-3">{% translate "Segurança" %}</h2>
+        <dl class="row small mb-3">
+          <dt class="col-sm-5">{% translate "Conta criada em" %}</dt>
+          <dd class="col-sm-7">{{ user.date_joined|date_br }}</dd>
+          <dt class="col-sm-5">{% translate "Último acesso" %}</dt>
+          <dd class="col-sm-7">{{ user.last_login|date:"d/m/Y H:i"|default:"—" }}</dd>
+        </dl>
+        <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-primary">
+          <i class="bi bi-key me-1" aria-hidden="true"></i>{% translate "Alterar senha" %}
+        </a>
+      </div></div>
+    </div>
+  </div>
+{% endblock %}
