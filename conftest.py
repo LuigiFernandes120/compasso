@@ -22,3 +22,13 @@ def auth_client(client, user):
     """Cliente de teste já autenticado como `user`."""
     client.force_login(user)
     return client
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    """Cache limpo em cada teste: os contadores de login (throttle) não vazam entre testes."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
