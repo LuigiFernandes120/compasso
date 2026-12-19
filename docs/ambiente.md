@@ -49,4 +49,13 @@ sudo usermod -aG docker $USER
 
 ## Bibliotecas de front-end (static/vendor/)
 
-A preencher nas fases que as adicionarem.
+Adicionadas na fase 01, a partir dos tarballs oficiais do registro npm (DA-011). Hashes
+SHA-256 de cada arquivo em `static/vendor/VERSIONS.md`.
+
+| Biblioteca | Versão | Arquivos |
+|---|---|---|
+| Bootstrap | 5.3.9 | `bootstrap.min.css`, `bootstrap.bundle.min.js` (+ `.map`) |
+| Bootstrap Icons | 1.13.2 | `bootstrap-icons.min.css`, `fonts/bootstrap-icons.woff2`, `.woff` |
+| HTMX | 2.0.11 | `htmx.min.js` |
+| Chart.js | 4.6.3 | `chart.umd.min.js` (+ `.map`) |
+| SortableJS | 1.15.7 | `Sortable.min.js` |

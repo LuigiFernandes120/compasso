@@ -100,11 +100,22 @@ uv run pre-commit run --all-files  # rodar manualmente
 Com o venv ativado (`source .venv/bin/activate` no bash, `.venv\Scripts\Activate.ps1` no
 PowerShell), dá para omitir o `uv run`.
 
+## Tarefas de manutenção
+
+```bash
+uv run python manage.py purge_trash --dry-run   # mostra o que está na lixeira há mais de 30 dias
+uv run python manage.py purge_trash             # apaga esses itens definitivamente (--days N muda o prazo)
+```
+
+Para rodar todo dia, agende o comando no `cron` (Linux/macOS) ou no Agendador de Tarefas
+(Windows).
+
 ## Estrutura
 
 ```
 config/            projeto Django (settings em base/dev/prod/test)
 apps/              os 11 apps do domínio (core, accounts, profiles, projects, ...)
-templates/ static/ arquivos globais de interface
+templates/         base.html, auth_base.html, public_base.html, páginas de erro e components/
+static/            css/app.css (identidade visual), js/theme.js, vendor/ (bibliotecas fixas, sem CDN)
 docs/              plano por fase, decisões, modelo de dados, permissões, relatórios
 ```
