@@ -49,11 +49,17 @@ def test_is_active(url, path, expected):
 
 
 def test_default_menu_shows_only_existing_routes():
-    # Nesta fase só "Início" existe; as demais telas chegam nas próximas fases.
+    # Só aparecem as telas que já existem (fase 03: início, artistas, participantes e
+    # vínculos); as demais chegam nas próximas fases.
     menu = build_menu("/")
 
-    assert [item["url_name"] for s in menu for item in s["items"]] == ["core:home"]
-    assert len(NAV_ITEMS) == 10
+    assert [item["url_name"] for s in menu for item in s["items"]] == [
+        "core:home",
+        "profiles:artist_list",
+        "profiles:participant_list",
+        "profiles:manager_links",
+    ]
+    assert len(NAV_ITEMS) == 13
 
 
 @pytest.mark.django_db

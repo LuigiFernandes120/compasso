@@ -470,3 +470,78 @@ body {
 .cp-lead {
   max-width: 40rem;
 }
+
+/* ---------------------------------------------------------------------------
+ * 5. Fase 03: fotos, passos do assistente, texto com quebras
+ * ------------------------------------------------------------------------- */
+.cp-avatar-img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.cp-avatar-sm {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.85rem;
+}
+
+.cp-avatar-md {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.1rem;
+}
+
+.cp-avatar-lg {
+  width: 4.5rem;
+  height: 4.5rem;
+  font-size: 1.6rem;
+}
+
+.cp-steps .cp-step {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--bs-secondary-color);
+}
+
+.cp-steps .cp-step + .cp-step::before {
+  content: "";
+  width: 1rem;
+  height: 1px;
+  background: var(--bs-border-color);
+}
+
+.cp-steps .cp-step span {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--bs-border-color);
+  font-weight: 600;
+}
+
+.cp-steps .cp-step.active {
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+.cp-steps .cp-step.active span {
+  background: var(--cp-primary);
+  border-color: var(--cp-primary);
+  color: #fff;
+}
+
+.cp-steps .cp-step.done span {
+  background: rgba(var(--cp-accent-rgb), 0.2);
+  border-color: var(--cp-accent);
+}
+
+.cp-pre-line {
+  white-space: pre-line;
+}
+
+.min-w-0 {
+  min-width: 0;
+}

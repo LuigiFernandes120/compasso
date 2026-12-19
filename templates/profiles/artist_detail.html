@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_tags %}
+{% block title %}{{ artist.stage_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center gap-3 mb-4">
+    {% include "profiles/partials/artist_photo.html" with artist=artist size="lg" %}
+    <div class="flex-grow-1">
+      <h1 class="h3 mb-1">{{ artist.stage_name }}</h1>
+      <div class="text-body-secondary small">{{ artist.genres.all|join:", "|default:_("Sem gêneros definidos") }}</div>
+    </div>
+    <div class="d-flex gap-2">
+      {% if is_owner %}
+        <a href="{% url 'profiles:artist_links' artist.pk %}" class="btn btn-outline-primary"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{% translate "Empresários" %}</a>
+        <a href="{% url 'profiles:artist_edit' artist.pk %}" class="btn btn-primary"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{% translate "Editar" %}</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Abas: só "Resumo" funciona nesta fase; as demais chegam com seus módulos. #}
+  <ul class="nav nav-tabs mb-4">
+    <li class="nav-item"><span class="nav-link active" aria-current="page">{% translate "Resumo" %}</span></li>
+    {% translate "em breve" as soon %}
+    <li class="nav-item"><span class="nav-link disabled" title="{{ soon }}">{% translate "Composições" %}</span></li>
+    <li class="nav-item"><span class="nav-link disabled" title="{{ soon }}">{% translate "Lançamentos" %}</span></li>
+    <li class="nav-item"><span class="nav-link disabled" title="{{ soon }}">{% translate "Métricas" %}</span></li>
+    <li class="nav-item"><span class="nav-link disabled" title="{{ soon }}">{% translate "Vínculos" %}</span></li>
+  </ul>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card h-100"><div class="card-body">
+        <h2 class="h5">{% translate "Biografia" %}</h2>
+        {% if artist.bio %}<p class="mb-0 cp-pre-line">{{ artist.bio }}</p>{% else %}<p class="text-body-secondary mb-0">{% translate "Sem biografia." %}</p>{% endif %}
+      </div></div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card"><div class="card-body">
+        <h2 class="h5 mb-3">{% translate "Membros" %}</h2>
+        <ul class="list-unstyled mb-3">
+          {% for member in members %}
+            <li class="d-flex align-items-center gap-2 py-2 border-bottom">
+              {% include "profiles/partials/avatar.html" with profile=member.user.profile %}
+              <div class="flex-grow-1">
+                <div>{{ member.user.profile.name }}</div>
+                <div class="small text-body-secondary">{{ member.user.email }}</div>
+              </div>
+              <span class="cp-badge {% if member.is_owner %}cp-badge-active{% endif %}">{{ member.get_role_display }}</span>
+              {% if is_owner and not member.is_owner %}
+                <form method="post" action="{% url 'profiles:member_remove' artist.pk member.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-link text-danger" title="{% translate 'Remover membro' %}"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">{% translate "Remover membro" %}</span></button>
+                </form>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% if is_owner %}
+          <form method="post" action="{% url 'profiles:member_add' artist.pk %}" class="mb-2" novalidate>
+            {% csrf_token %}
+            <label class="form-label small" for="member-email">{% translate "Adicionar membro (usuário já cadastrado)" %}</label>
+            <div class="input-group input-group-sm">
+              <input type="email" name="email" id="member-email" class="form-control" placeholder="email@exemplo.com" required>
+              <button class="btn btn-outline-primary" type="submit">{% translate "Adicionar" %}</button>
+            </div>
+          </form>
+        {% else %}
+          <form method="post" action="{% url 'profiles:artist_leave' artist.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">{% translate "Sair deste perfil" %}</button>
+          </form>
+        {% endif %}
+      </div></div>
+
+      {% if is_owner %}
+        <div class="card mt-4 border-danger-subtle"><div class="card-body">
+          <h2 class="h6">{% translate "Zona de cuidado" %}</h2>
+          {% if transfer_form.fields.member.queryset.exists %}
+            <form method="post" action="{% url 'profiles:artist_transfer' artist.pk %}" class="mb-3">
+              {% csrf_token %}
+              {{ transfer_form|crispy }}
+              <button type="submit" class="btn btn-sm btn-outline-primary">{% translate "Transferir responsabilidade" %}</button>
+            </form>
+          {% endif %}
+          <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#trash-artist">
+            <i class="bi bi-trash3 me-1" aria-hidden="true"></i>{% translate "Enviar para a lixeira" %}
+          </button>
+        </div></div>
+        {% url "profiles:artist_trash" artist.pk as trash_url %}
+        {% translate "Enviar para a lixeira?" as trash_title %}
+        {% translate "O perfil some para todos os membros. Você pode restaurá-lo pela lixeira em até 30 dias." as trash_message %}
+        {% translate "Enviar para a lixeira" as trash_label %}
+        {% include "components/confirm_modal.html" with modal_id="trash-artist" title=trash_title message=trash_message action_url=trash_url confirm_label=trash_label %}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

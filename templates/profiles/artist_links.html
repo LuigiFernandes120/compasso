@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_tags core_tags %}
+{% block title %}{% translate "Empresários" %} · {{ artist.stage_name }}{% endblock %}
+{% block content %}
+  <nav aria-label="breadcrumb"><ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{% url 'profiles:artist_list' %}">{% translate "Artistas" %}</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'profiles:artist_detail' artist.pk %}">{{ artist.stage_name }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{% translate "Empresários" %}</li>
+  </ol></nav>
+  <h1 class="h3 mb-1">{% translate "Vínculos com empresários" %}</h1>
+  <p class="text-body-secondary mb-4">{% translate "O(a) empresário(a) só vê o que você liberar, sempre em modo de leitura, e você pode revogar a qualquer momento." %}</p>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card"><div class="card-body p-4">
+        <h2 class="h5 mb-3">{% translate "Convidar" %}</h2>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {{ form|crispy }}
+          <button type="submit" class="btn btn-primary">{% translate "Enviar convite" %}</button>
+        </form>
+      </div></div>
+    </div>
+    <div class="col-lg-7">
+      {% for link in links %}
+        <div class="card mb-3"><div class="card-body">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="flex-grow-1">
+              <div class="fw-semibold">{{ link.manager.get_full_name }}</div>
+              <div class="small text-body-secondary">{{ link.manager.email }} · {% translate "convidado em" %} {{ link.created_at|date_br }}</div>
+            </div>
+            {% include "components/badge_status.html" with value=link.status label=link.get_status_display %}
+          </div>
+          {% if link.is_open %}
+            <form method="post" action="{% url 'profiles:link_flags' artist.pk link.pk %}" class="d-flex flex-wrap align-items-center gap-3 mb-2">
+              {% csrf_token %}
+              <span class="small text-body-secondary">{% translate "Pode ver:" %}</span>
+              <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="can_view_compositions" {% if link.can_view_compositions %}checked{% endif %}>{% translate "Composições" %}</label>
+              <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="can_view_metrics" {% if link.can_view_metrics %}checked{% endif %}>{% translate "Métricas" %}</label>
+              <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="can_view_finance" {% if link.can_view_finance %}checked{% endif %}>{% translate "Financeiro" %}</label>
+              <button type="submit" class="btn btn-sm btn-outline-primary ms-auto">{% translate "Salvar permissões" %}</button>
+            </form>
+            <form method="post" action="{% url 'profiles:link_revoke' artist.pk link.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger">{% if link.status == "pending" %}{% translate "Cancelar convite" %}{% else %}{% translate "Revogar vínculo" %}{% endif %}</button>
+            </form>
+          {% elif link.status == "revoked" %}
+            <div class="small text-body-secondary">{% blocktranslate with when=link.revoked_at|date_br who=link.revoked_by.get_full_name %}Revogado em {{ when }} por {{ who }}.{% endblocktranslate %}</div>
+          {% elif link.status == "declined" %}
+            <div class="small text-body-secondary">{% blocktranslate with when=link.responded_at|date_br %}Recusado em {{ when }}.{% endblocktranslate %}</div>
+          {% endif %}
+        </div></div>
+      {% empty %}
+        <div class="card"><div class="card-body">
+          {% translate "Nenhum vínculo ainda." as t %}
+          {% include "components/empty_state.html" with icon="link-45deg" title=t %}
+        </div></div>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

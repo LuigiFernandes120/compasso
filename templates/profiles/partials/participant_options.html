@@ -1,0 +1,4 @@
+{% load i18n %}{# Resposta da busca HTMX: opções para um <select> (fases 04 e 14). #}
+{% for participant in participants %}{% include "profiles/partials/participant_option.html" %}
+{% empty %}<option value="" disabled>{% translate "Nenhum participante encontrado" %}</option>
+{% endfor %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_tags %}
+{% block title %}{% if is_new %}{% translate "Novo participante" %}{% else %}{% translate "Editar participante" %}{% endif %}{% endblock %}
+{% block content %}
+  <div class="row"><div class="col-lg-6">
+    <h1 class="h3 mb-4">{% if is_new %}{% translate "Novo participante" %}{% else %}{% translate "Editar participante" %}{% endif %}</h1>
+    <div class="card"><div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form|crispy }}
+        {% if participant.user %}
+          <p class="small text-body-secondary">{% translate "Este participante está vinculado a uma conta. Se você trocar o e-mail, o vínculo será desfeito." %}</p>
+        {% endif %}
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">{% translate "Salvar" %}</button>
+          <a href="{% url 'profiles:participant_list' %}" class="btn btn-outline-secondary">{% translate "Cancelar" %}</a>
+        </div>
+      </form>
+    </div></div>
+  </div></div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load i18n core_tags %}
+{% block title %}{% translate "Vínculos" %}{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-1">{% translate "Vínculos como empresário(a)" %}</h1>
+  <p class="text-body-secondary mb-4">{% translate "Convites de artistas e os perfis que você gerencia. O conteúdo liberado aparece aqui conforme os módulos forem chegando." %}</p>
+
+  <h2 class="h5 mb-3">{% translate "Convites de vínculo" %}</h2>
+  {% for link in pending %}
+    <div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center gap-3">
+      <div class="flex-grow-1">
+        <div class="fw-semibold">{{ link.artist_profile.stage_name }}</div>
+        <div class="small text-body-secondary">{% blocktranslate with who=link.invited_by.get_full_name when=link.created_at|date_br %}Convite de {{ who }} em {{ when }}{% endblocktranslate %}</div>
+      </div>
+      <form method="post" action="{% url 'profiles:link_accept' link.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary" type="submit">{% translate "Aceitar" %}</button></form>
+      <form method="post" action="{% url 'profiles:link_decline' link.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">{% translate "Recusar" %}</button></form>
+    </div></div>
+  {% empty %}
+    <p class="text-body-secondary">{% translate "Nenhum convite pendente." %}</p>
+  {% endfor %}
+
+  <h2 class="h5 mt-4 mb-3">{% translate "Artistas que você gerencia" %}</h2>
+  {% if active %}
+    <div class="card"><div class="table-responsive">
+      <table class="table table-compact align-middle mb-0">
+        <thead><tr><th>{% translate "Artista" %}</th><th>{% translate "Composições" %}</th><th>{% translate "Métricas" %}</th><th>{% translate "Financeiro" %}</th><th>{% translate "Desde" %}</th></tr></thead>
+        <tbody>
+          {% for link in active %}
+            <tr>
+              <td class="fw-semibold">{{ link.artist_profile.stage_name }}</td>
+              <td>{% if link.can_view_compositions %}<i class="bi bi-check-lg text-accent" aria-label="{% translate 'sim' %}"></i>{% else %}<span class="text-body-secondary">—</span>{% endif %}</td>
+              <td>{% if link.can_view_metrics %}<i class="bi bi-check-lg text-accent" aria-label="{% translate 'sim' %}"></i>{% else %}<span class="text-body-secondary">—</span>{% endif %}</td>
+              <td>{% if link.can_view_finance %}<i class="bi bi-check-lg text-accent" aria-label="{% translate 'sim' %}"></i>{% else %}<span class="text-body-secondary">—</span>{% endif %}</td>
+              <td>{{ link.responded_at|date_br }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  {% else %}
+    <p class="text-body-secondary">{% translate "Você ainda não gerencia nenhum artista." %}</p>
+  {% endif %}
+{% endblock %}

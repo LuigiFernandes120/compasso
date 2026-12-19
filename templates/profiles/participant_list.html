@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Participantes" %}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h3 mb-1">{% translate "Participantes" %}</h1>
+      <p class="text-body-secondary mb-0">{% translate "Pessoas creditadas ou titulares de direitos, com ou sem conta no Compasso." %}</p>
+    </div>
+    <a href="{% url 'profiles:participant_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Novo participante" %}</a>
+  </div>
+
+  <form method="get" class="mb-3" role="search">
+    <div class="input-group">
+      <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+      <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="{% translate 'Buscar por nome ou e-mail' %}" aria-label="{% translate 'Buscar participantes' %}">
+      <button class="btn btn-outline-secondary" type="submit">{% translate "Buscar" %}</button>
+    </div>
+  </form>
+
+  {% if page_obj.object_list %}
+    <div class="card"><div class="table-responsive">
+      <table class="table table-compact align-middle mb-0">
+        <thead><tr><th>{% translate "Nome" %}</th><th>{% translate "E-mail" %}</th><th>{% translate "Conta" %}</th><th class="text-end">{% translate "Ações" %}</th></tr></thead>
+        <tbody>
+          {% for participant in page_obj.object_list %}
+            <tr>
+              <td class="fw-semibold">{{ participant.name }}</td>
+              <td>{{ participant.email|default:"—" }}</td>
+              <td>
+                {% if participant.user %}
+                  <span class="cp-badge cp-badge-active"><i class="bi bi-link-45deg" aria-hidden="true"></i>{% translate "Vinculado" %}</span>
+                  <form method="post" action="{% url 'profiles:participant_unlink' participant.pk %}" class="d-inline">
+                    {% csrf_token %}<button type="submit" class="btn btn-link btn-sm p-0 ms-1">{% translate "desfazer" %}</button>
+                  </form>
+                {% elif participant.suggestion %}
+                  <form method="post" action="{% url 'profiles:participant_link' participant.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-primary" title="{% translate 'Existe uma conta com este e-mail' %}">
+                      {% blocktranslate with name=participant.suggestion.get_full_name %}Vincular à conta de {{ name }}{% endblocktranslate %}
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="text-body-secondary small">{% translate "Sem conta" %}</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <a href="{% url 'profiles:participant_edit' participant.pk %}" class="btn btn-sm btn-link">{% translate "Editar" %}</a>
+                <button type="button" class="btn btn-sm btn-link text-danger" data-bs-toggle="modal" data-bs-target="#delete-participant-{{ participant.pk }}">{% translate "Excluir" %}</button>
+                {% url "profiles:participant_delete" participant.pk as delete_url %}
+                {% translate "Excluir participante?" as delete_title %}
+                {% translate "Excluir" as delete_label %}
+                {% include "components/confirm_modal.html" with modal_id="delete-participant-"|add:participant.pk|stringformat:"s" title=delete_title message=participant.name action_url=delete_url confirm_label=delete_label %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+    {% include "components/pagination.html" %}
+  {% else %}
+    <div class="card"><div class="card-body">
+      {% if q %}
+        {% translate "Nenhum participante encontrado." as t %}
+        {% include "components/empty_state.html" with icon="search" title=t %}
+      {% else %}
+        {% url "profiles:participant_create" as create_url %}
+        {% translate "Nenhum participante cadastrado." as t %}
+        {% translate "Cadastre quem participa das suas músicas, mesmo sem conta no Compasso." as text %}
+        {% translate "Cadastrar participante" as action %}
+        {% include "components/empty_state.html" with icon="people" title=t text=text action_url=create_url action_label=action %}
+      {% endif %}
+    </div></div>
+  {% endif %}
+{% endblock %}

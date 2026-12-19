@@ -1,0 +1,6 @@
+{# Foto da pessoa ou a inicial do nome. Uso: include com profile=... size="sm|lg" #}
+{% if profile.avatar %}
+  <img src="{{ profile.avatar_url }}" alt="" class="cp-avatar-img cp-avatar-{{ size|default:'sm' }}">
+{% else %}
+  <span class="cp-avatar cp-avatar-{{ size|default:'sm' }}" aria-hidden="true">{{ profile.name|slice:":1"|upper }}</span>
+{% endif %}

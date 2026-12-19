@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Perfis artísticos" %}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <h1 class="h3 mb-1">{% translate "Perfis artísticos" %}</h1>
+      <p class="text-body-secondary mb-0">{% translate "Artistas solo e bandas dos quais você participa." %}</p>
+    </div>
+    <a href="{% url 'profiles:artist_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Novo perfil" %}</a>
+  </div>
+  {% if artists %}
+    <div class="row g-3">
+      {% for artist in artists %}
+        <div class="col-md-6 col-xl-4">
+          <a href="{% url 'profiles:artist_detail' artist.pk %}" class="card h-100 text-decoration-none text-body">
+            <div class="card-body d-flex gap-3 align-items-center">
+              {% include "profiles/partials/artist_photo.html" with artist=artist %}
+              <div class="min-w-0">
+                <div class="fw-semibold text-truncate">{{ artist.stage_name }}</div>
+                <div class="small text-body-secondary">
+                  {% if artist.pk in owned_ids %}{% translate "Responsável" %}{% else %}{% translate "Membro" %}{% endif %}
+                  · {% blocktranslate count n=artist.member_count %}{{ n }} membro{% plural %}{{ n }} membros{% endblocktranslate %}
+                </div>
+                <div class="small text-body-secondary text-truncate">{{ artist.genres.all|join:", " }}</div>
+              </div>
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% url "profiles:artist_create" as create_url %}
+    {% translate "Você ainda não participa de nenhum perfil artístico." as empty_title %}
+    {% translate "Crie um perfil para o seu nome artístico ou para a sua banda." as empty_text %}
+    {% translate "Criar perfil artístico" as empty_action %}
+    <div class="card"><div class="card-body">
+      {% include "components/empty_state.html" with icon="person-badge" title=empty_title text=empty_text action_url=create_url action_label=empty_action %}
+    </div></div>
+  {% endif %}
+{% endblock %}

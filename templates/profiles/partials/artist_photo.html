@@ -1,0 +1,6 @@
+{# Foto do perfil artístico ou a inicial do nome artístico. #}
+{% if artist.photo %}
+  <img src="{{ artist.photo_url }}" alt="" class="cp-avatar-img cp-avatar-{{ size|default:'md' }}">
+{% else %}
+  <span class="cp-avatar cp-avatar-{{ size|default:'md' }}" aria-hidden="true">{{ artist.stage_name|slice:":1"|upper }}</span>
+{% endif %}

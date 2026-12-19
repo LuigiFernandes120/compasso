@@ -1,0 +1,22 @@
+{% load i18n %}
+{# Modal de cadastro rápido de participante para usar dentro de outros formulários. #}
+{# Uso: {% include "profiles/partials/participant_quick_modal.html" with target_select="#id_participant" %} #}
+{# O <option> criado é acrescentado ao select indicado e já vem selecionado. #}
+<div class="modal fade" id="participant-quick-modal" tabindex="-1" aria-labelledby="participant-quick-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" hx-post="{% url 'profiles:participant_create' %}"
+          hx-target="{{ target_select }}" hx-swap="beforeend" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="participant-quick-title">{% translate "Novo participante" %}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Fechar' %}"></button>
+      </div>
+      <div class="modal-body">
+        {% include "profiles/partials/participant_quick_form.html" with form=participant_form %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Cancelar" %}</button>
+        <button type="submit" class="btn btn-primary">{% translate "Cadastrar" %}</button>
+      </div>
+    </form>
+  </div>
+</div>

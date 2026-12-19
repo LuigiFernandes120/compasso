@@ -32,9 +32,12 @@ NAV_ITEMS: list[NavItem] = [
     NavItem(_("Projetos"), "collection", "projects:list", SECTION_MAIN),
     NavItem(_("Tarefas"), "kanban", "workflow:task_list", SECTION_MAIN),
     NavItem(_("Lançamentos"), "vinyl", "releases:list", SECTION_MAIN),
+    NavItem(_("Artistas"), "person-badge", "profiles:artist_list", SECTION_MAIN),
     NavItem(_("Painel"), "graph-up", "streaming:dashboard", SECTION_BUSINESS),
     NavItem(_("Direitos"), "file-earmark-text", "rights:overview", SECTION_BUSINESS),
     NavItem(_("Financeiro"), "cash-coin", "finance:overview", SECTION_BUSINESS),
+    NavItem(_("Participantes"), "people", "profiles:participant_list", SECTION_TOOLS),
+    NavItem(_("Vínculos"), "link-45deg", "profiles:manager_links", SECTION_TOOLS),
     NavItem(_("Calendário"), "calendar3", "notifications:calendar", SECTION_TOOLS),
     NavItem(_("Lixeira"), "trash3", "core:trash", SECTION_TOOLS),
 ]
