@@ -68,7 +68,11 @@ def test_nothing_to_remove(registered_note):
 
 
 def test_no_models_registered():
-    out, _ = _run()
+    from apps.core.trash import registry
+
+    # Os apps reais registram modelos no ready(); aqui o registro fica vazio só no teste.
+    with mock.patch.object(registry, "_entries", {}):
+        out, _ = _run()
 
     assert "Nenhum modelo registrado" in out
 
