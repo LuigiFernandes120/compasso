@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Acesso negado" %}{% endblock %}
+{% block content %}
+  <div class="text-center py-5">
+    <div class="cp-error-code cp-gradient-text">403</div>
+    <h1 class="h3 mt-3">{% translate "Você não tem permissão para esta ação" %}</h1>
+    <p class="text-body-secondary">{% translate "Se acha que deveria ter acesso, peça ao responsável pelo item para rever o seu papel." %}</p>
+    <a href="{% url 'core:home' %}" class="btn btn-primary mt-2">{% translate "Voltar ao início" %}</a>
+  </div>
+{% endblock %}

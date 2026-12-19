@@ -1,0 +1,22 @@
+{% load static %}<!DOCTYPE html>
+{# Sem herança, sem i18n e sem variáveis de contexto: esta página precisa funcionar #}
+{# mesmo quando o próprio erro veio do banco, de um context processor ou do layout. #}
+<html lang="pt-br" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Erro interno · Compasso</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <main class="cp-auth-page">
+    <div class="text-center">
+      <div class="cp-error-code cp-gradient-text">500</div>
+      <h1 class="h3 mt-3">Algo deu errado do nosso lado</h1>
+      <p class="text-body-secondary">O erro foi registrado. Tente de novo em instantes.</p>
+      <a href="/" class="btn btn-primary mt-2">Voltar ao início</a>
+    </div>
+  </main>
+</body>
+</html>

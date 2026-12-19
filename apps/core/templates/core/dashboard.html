@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Início" %}{% endblock %}
+
+{% block content %}
+  <div class="mb-4">
+    <h1 class="h3 mb-1">
+      {% blocktranslate with name=user.get_short_name|default:user.email %}Olá, {{ name }}!{% endblocktranslate %}
+    </h1>
+    <p class="text-body-secondary mb-0">{% translate "Este é o seu painel. Os cartões ganham conteúdo conforme você usa o Compasso." %}</p>
+  </div>
+
+  {# Cartões do painel inicial (D-034): placeholders, preenchidos nas fases seguintes. #}
+  <div class="row g-4">
+    {% translate "Músicas em andamento" as t %}{% translate "Nenhuma música em andamento ainda." as e %}
+    <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
+      <div class="card-header"><i class="bi bi-music-note-list" aria-hidden="true"></i> {{ t }}</div>
+      <div class="card-body">{% include "components/empty_state.html" with icon="music-note" title=e %}</div>
+    </div></div>
+
+    {% translate "Minhas tarefas pendentes" as t %}{% translate "Você não tem tarefas pendentes." as e %}
+    <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
+      <div class="card-header"><i class="bi bi-check2-square" aria-hidden="true"></i> {{ t }}</div>
+      <div class="card-body">{% include "components/empty_state.html" with icon="check2-circle" title=e %}</div>
+    </div></div>
+
+    {% translate "Próximos prazos" as t %}{% translate "Nenhum prazo próximo." as e %}
+    <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
+      <div class="card-header"><i class="bi bi-alarm" aria-hidden="true"></i> {{ t }}</div>
+      <div class="card-body">{% include "components/empty_state.html" with icon="calendar-check" title=e %}</div>
+    </div></div>
+
+    {% translate "Notificações recentes" as t %}{% translate "Nenhuma notificação." as e %}
+    <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
+      <div class="card-header"><i class="bi bi-bell" aria-hidden="true"></i> {{ t }}</div>
+      <div class="card-body">{% include "components/empty_state.html" with icon="bell-slash" title=e %}</div>
+    </div></div>
+
+    {% translate "Resumo de métricas" as t %}{% translate "Sem métricas registradas." as e %}
+    <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
+      <div class="card-header"><i class="bi bi-graph-up" aria-hidden="true"></i> {{ t }}</div>
+      <div class="card-body">{% include "components/empty_state.html" with icon="bar-chart" title=e %}</div>
+    </div></div>
+
+    {% translate "Próximos lançamentos" as t %}{% translate "Nenhum lançamento planejado." as e %}
+    <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
+      <div class="card-header"><i class="bi bi-vinyl" aria-hidden="true"></i> {{ t }}</div>
+      <div class="card-body">{% include "components/empty_state.html" with icon="vinyl" title=e %}</div>
+    </div></div>
+  </div>
+{% endblock %}

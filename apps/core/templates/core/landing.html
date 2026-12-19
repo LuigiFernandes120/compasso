@@ -1,0 +1,55 @@
+{% extends "public_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Gestão de produções musicais" %}{% endblock %}
+
+{% block header_actions %}
+  <a class="btn btn-sm btn-outline-primary" href="{{ login_url }}">{% translate "Entrar" %}</a>
+{% endblock %}
+
+{% block content %}
+  <section class="cp-hero text-center">
+    <span class="badge rounded-pill bg-accent mb-3">{% translate "Da composição ao streaming" %}</span>
+    <h1 class="cp-hero-title mb-3">
+      {% translate "Toda a sua produção musical" %}<br>
+      <span class="cp-gradient-text">{% translate "em um só lugar" %}</span>
+    </h1>
+    <p class="lead text-body-secondary mx-auto cp-lead">
+      {% translate "Organize letras, arquivos e versões, colabore com sua equipe, acompanhe cada etapa da produção e veja o desempenho dos seus lançamentos." %}
+    </p>
+    <div class="d-flex justify-content-center gap-2 mt-4">
+      <a class="btn btn-lg btn-primary" href="{{ login_url }}">{% translate "Entrar" %}</a>
+      {# O cadastro chega na fase 02: até lá o botão aparece desativado. #}
+      {% if signup_url %}
+        <a class="btn btn-lg btn-outline-primary" href="{{ signup_url }}">{% translate "Criar conta" %}</a>
+      {% else %}
+        <span class="d-inline-block" tabindex="0" title="{% translate 'Cadastro disponível em breve' %}">
+          <button class="btn btn-lg btn-outline-primary" type="button" disabled>{% translate "Criar conta" %}</button>
+        </span>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="row g-4 pb-5">
+    <div class="col-md-4">
+      <div class="card h-100 cp-feature"><div class="card-body">
+        <i class="bi bi-music-note-list" aria-hidden="true"></i>
+        <h2 class="h5 mt-2">{% translate "Composições" %}</h2>
+        <p class="text-body-secondary mb-0">{% translate "Letras por seções, arquivos, versões e comparação lado a lado." %}</p>
+      </div></div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 cp-feature"><div class="card-body">
+        <i class="bi bi-people" aria-hidden="true"></i>
+        <h2 class="h5 mt-2">{% translate "Colaboração" %}</h2>
+        <p class="text-body-secondary mb-0">{% translate "Convide parceiros com papéis claros e acompanhe tarefas no Kanban." %}</p>
+      </div></div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 cp-feature"><div class="card-body">
+        <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+        <h2 class="h5 mt-2">{% translate "Desempenho e direitos" %}</h2>
+        <p class="text-body-secondary mb-0">{% translate "Métricas de streaming, divisão de direitos, royalties e finanças." %}</p>
+      </div></div>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Página não encontrada" %}{% endblock %}
+{% block content %}
+  <div class="text-center py-5">
+    <div class="cp-error-code cp-gradient-text">404</div>
+    <h1 class="h3 mt-3">{% translate "Página não encontrada" %}</h1>
+    <p class="text-body-secondary">{% translate "O endereço pode estar errado, ou o item foi removido ou não está disponível para você." %}</p>
+    <a href="{% url 'core:home' %}" class="btn btn-primary mt-2">{% translate "Voltar ao início" %}</a>
+  </div>
+{% endblock %}
