@@ -103,9 +103,11 @@ PowerShell), dá para omitir o `uv run`.
 ## Contas
 
 - Cadastro em `/conta/cadastro/` e login em `/conta/entrar/` (por e-mail).
-- Em desenvolvimento, o e-mail de "esqueci a senha" aparece no terminal do `runserver`.
+- Em desenvolvimento, os e-mails ("esqueci a senha", confirmação de troca de e-mail)
+  aparecem no terminal do `runserver`.
 - Após 5 senhas erradas em 15 minutos para o mesmo e-mail e IP, o login fica bloqueado
-  por 15 minutos. Para liberar antes, reinicie o `runserver` (o contador fica na memória).
+  por 15 minutos; "esqueci a senha" aceita 5 pedidos por hora por IP. Para liberar
+  antes, reinicie o `runserver` (os contadores ficam na memória).
 
 ## Tarefas de manutenção
 
