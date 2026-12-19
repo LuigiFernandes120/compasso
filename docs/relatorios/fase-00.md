@@ -2,11 +2,11 @@
 
 - **Data:** 19/12/2026
 - **Branch:** `fase/00-ambiente-esqueleto`
-- **Último commit:** ver `git log -1` (commit final da fase: `docs: add phase 00 report`)
+- **Último commit:** o commit final da fase (`docs: finalize phase 00 with docker database`); ver `git log -1`
 
 ## O que foi entregue
 
-- Ambiente detectado e registrado em `docs/ambiente.md`: Ubuntu 24.04.5, Python 3.12.3, uv 0.5.20. Docker ausente → PostgreSQL 17 nativo na porta 5433 (DA-001).
+- Ambiente detectado e registrado em `docs/ambiente.md`: Ubuntu 24.04.5, Python 3.12.3, uv 0.5.20. Docker ausente na detecção inicial; a pessoa o instalou e o banco roda em Docker (PostgreSQL 17.12, porta 5433, DA-007).
 - Repositório Git com commit inicial dos documentos na `main`; todo o resto na branch da fase.
 - `pyproject.toml` + `uv.lock` (Django 5.2.20 e demais dependências listadas), `docker-compose.yml` (`postgres:17`, healthcheck), `.env.example` e `.env` local com `SECRET_KEY` gerada.
 - Projeto Django com settings `base/dev/prod/test`, os 11 apps em `apps/` (sem models além do `User`).
@@ -16,7 +16,8 @@
 
 ## Decisões do agente
 
-- **DA-001:** PostgreSQL 17 nativo (PGDG), porta 5433; o `docker-compose.yml` continua no repositório.
+- **DA-001:** PostgreSQL 17 nativo, porta 5433 (substituída pela DA-007).
+- **DA-007:** PostgreSQL 17 via Docker Compose, porta 5433 do host, ligada só a `127.0.0.1`.
 - **DA-002:** e-mail gravado inteiro em minúsculas, `UniqueConstraint(Lower("email"))`, login que não diferencia maiúsculas.
 - **DA-003:** usuário sem senha → senha inutilizável; superusuário exige senha; `create_user` valida com `full_clean`.
 - **DA-004:** `LOGIN_URL = "admin:login"` até a fase 02.
@@ -25,11 +26,12 @@
 
 ## Resultado da Definição de pronto
 
-Executada contra um cluster PostgreSQL **temporário** (versão 16, porta 5499, criado só para verificação), porque o PostgreSQL 17 ainda não estava instalado (ver Pendências).
+Executada contra o banco real (contêiner `postgres:17`, PostgreSQL 17.12, `127.0.0.1:5433`), depois de `migrate`.
+Uma primeira rodada, antes da instalação do Docker, num PostgreSQL 16 temporário, também tinha passado.
 
 ```
 $ ruff check .                                      → All checks passed!
-$ ruff format --check .                             → 125 files already formatted
+$ ruff format --check .                             → 126 files already formatted
 $ python manage.py check                            → System check identified no issues (0 silenced).
 $ python manage.py makemigrations --check --dry-run → No changes detected
 $ pytest --cov=apps --cov-fail-under=70             → 24 passed; Total coverage: 100.00%
@@ -43,13 +45,15 @@ $ python manage.py check --deploy --settings=config.settings.prod
 
 | Passo | Resultado |
 |---|---|
-| 1. `docker compose up -d db` → `healthy` | **não executado**: Docker não está instalado (DA-001). Equivalente nativo: pendente da instalação do PostgreSQL 17 |
-| 2. `runserver` → `/` e `/saude/` | ok (banco temporário): `/` → 200 com “Compasso”; `/saude/` → 200 `{"status": "ok", "database": "ok"}`; com o banco parado → 503 `{"status": "error", "database": "error"}` e erro registrado no log |
-| 3. `createsuperuser` por e-mail e login em `/admin/` | ok (banco temporário): o comando pede `E-mail:` (sem username); `Admin@Exemplo.com` salvo como `admin@exemplo.com`; login no Admin → 302 para `/admin/`, lista “Usuários” visível |
+| 1. `docker compose up -d db` → `docker compose ps` mostra `healthy` | ok: `compasso-db-1  postgres:17  Up (healthy)  127.0.0.1:5433->5432/tcp` |
+| 2. `runserver` → `/` e `/saude/` | ok: `/` → 200 com “Compasso”; `/saude/` → 200 `{"status": "ok", "database": "ok"}`. Extra: com `docker compose stop db` → 503 `{"status": "error", "database": "error"}` e erro no log |
+| 3. Superusuário por e-mail e login em `/admin/` | ok: o comando pede `E-mail:` (sem username); `Teste.Admin@Exemplo.com` salvo como `teste.admin@exemplo.com`; login → 302 para `/admin/` e o usuário aparece na lista. O superusuário de teste foi apagado depois; o banco ficou sem usuários |
+
+Os passos foram executados pelo agente via terminal (`curl`), não num navegador; a pessoa confirma na revisão.
 
 ## Pendências, riscos e backlog
 
-- **Pendente (depende da pessoa):** instalar o PostgreSQL 17 e criar o usuário e o banco `compasso` (comandos em `docs/ambiente.md`). Depois, rodar `migrate`, a Definição de pronto e os passos 2–3 do roteiro no banco real.
-- O `docker-compose.yml` e o CI (`.github/workflows/ci.yml`) foram escritos mas não executados (sem Docker local, e sem push por regra).
+- Para começar a usar: `uv run python manage.py createsuperuser` (o banco está migrado e vazio).
+- O CI (`.github/workflows/ci.yml`) foi escrito mas não executado (sem push, por regra).
 - O git deste repositório tem `user.name`/`user.email` configurados só localmente (`git config` sem `--global`), porque a configuração global não tinha esses dados.
 - Backlog: nada novo nesta fase.

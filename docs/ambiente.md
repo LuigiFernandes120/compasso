@@ -7,25 +7,27 @@ Registro do ambiente real detectado na tarefa 00.1 (fase 00), em 19/12/2026.
 | Sistema operacional | `cat /etc/os-release`, `uname -srm` | Ubuntu 24.04.5 LTS (Noble Numbat), kernel Linux 7.0.0-44-generic x86_64 |
 | Python | `python --version` | Python 3.12.3 (`/usr/bin/python3.12`) |
 | Git | `git --version` | git version 2.43.0 |
-| Docker | `docker --version` | **não instalado** (`docker: comando não encontrado`) |
-| Docker Compose | `docker compose version` | **não instalado** |
+| Docker | `docker --version` | não instalado na detecção inicial; depois instalado pela pessoa: **Docker version 29.1.3** (pacote `docker.io` do Ubuntu) |
+| Docker Compose | `docker compose version` | depois instalado: **Docker Compose version 2.40.3** (`docker-compose-v2`) |
 | uv | `uv --version` | uv 0.5.20 |
 | PostgreSQL nativo | `psql --version`, `pg_lsclusters` | PostgreSQL **16.16** (cluster `16/main`, porta 5432, online). Pacote `postgresql-17` não disponível nos repositórios apt configurados |
 
-## Decisão sobre o banco (DA-001)
+## Banco de dados (DA-001 → DA-007)
 
-- Docker ausente e PostgreSQL 17 não instalado. A pessoa escolheu **PostgreSQL 17 nativo**
-  (repositório oficial PGDG), cluster `17/main` na porta **5433**, usuário e banco `compasso`.
-- A porta 5432 continua com o PostgreSQL 16 do sistema, que o projeto não usa.
-- Instalação (feita pela pessoa, porque exige `sudo`):
+- Na detecção inicial não havia Docker nem PostgreSQL 17. A primeira escolha foi PostgreSQL 17
+  nativo (DA-001), mas a pessoa preferiu instalar o Docker:
 
 ```bash
-sudo apt install -y postgresql-common
-sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh
-sudo apt install -y postgresql-17
-sudo -u postgres psql -p 5433 -c "CREATE ROLE compasso LOGIN CREATEDB PASSWORD 'compasso';"
-sudo -u postgres createdb -p 5433 -O compasso compasso
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker $USER
 ```
+
+- Banco em uso: contêiner `postgres:17` (**PostgreSQL 17.12**), volume `compasso_pgdata`,
+  porta `127.0.0.1:5433` (DA-007). A porta 5432 continua com o PostgreSQL 16 do sistema, que o
+  projeto não usa.
+- Enquanto a sessão não for reaberta, o grupo `docker` pode não valer no terminal atual: use
+  `newgrp docker` ou `sg docker -c "docker compose up -d db"`.
 
 ## Pacotes Python instalados (uv.lock)
 

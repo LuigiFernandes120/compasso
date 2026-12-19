@@ -13,7 +13,7 @@ autorais, royalties e finanças. Projeto acadêmico/portfólio, executado **some
 - [uv](https://docs.astral.sh/uv/) (gerenciador de dependências)
 - PostgreSQL **17**, de uma destas formas:
   - **Docker** + Docker Compose (o `docker-compose.yml` sobe só o banco); ou
-  - PostgreSQL 17 **nativo** (é o caso da máquina de desenvolvimento, ver DA-001)
+  - PostgreSQL 17 **nativo** (alternativa sem Docker; a máquina de desenvolvimento usa Docker, DA-007)
 - Git
 
 O banco usa a porta **5433** por padrão, para não conflitar com um PostgreSQL já instalado
