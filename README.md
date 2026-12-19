@@ -108,6 +108,17 @@ PowerShell), dá para omitir o `uv run`.
 - Após 5 senhas erradas em 15 minutos para o mesmo e-mail e IP, o login fica bloqueado
   por 15 minutos; "esqueci a senha" aceita 5 pedidos por hora por IP. Para liberar
   antes, reinicie o `runserver` (os contadores ficam na memória).
+- No primeiro acesso, a pessoa passa pelo assistente em `/bem-vindo/` (funções, perfil
+  artístico opcional e primeiros passos). Contas criadas com `createsuperuser` também
+  passam por ele; o Admin continua liberado.
+
+## Perfis
+
+- `/perfil/`: nome de exibição, bio, funções e foto. `/artistas/`: perfis artísticos,
+  membros e transferência de propriedade. `/artistas/<id>/vinculos/` e `/vinculos/`:
+  convites de empresário. `/participantes/`: pessoas citadas nos créditos.
+- Fotos (JPG, PNG ou WebP, até 2 MB) são reduzidas para 512 px, perdem os metadados e
+  ficam em `media/profiles/`, servidas só a quem está logado.
 
 ## Tarefas de manutenção
 
