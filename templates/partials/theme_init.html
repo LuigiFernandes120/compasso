@@ -1,0 +1,12 @@
+{# Aplica o tema salvo antes da primeira pintura (evita "flash"). Precisa ser inline: #}
+{# um <script src> externo só rodaria depois do download. Lógica completa em js/theme.js. #}
+<script>
+  (function () {
+    var pref = "auto";
+    try { pref = localStorage.getItem("compasso-theme") || "auto"; } catch (e) {}
+    if (pref !== "light" && pref !== "dark") {
+      pref = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    document.documentElement.setAttribute("data-bs-theme", pref);
+  })();
+</script>

@@ -1,0 +1,472 @@
+/*
+ * Identidade visual do Compasso, aplicada sobre o Bootstrap 5.3 (AGENTS.md §4, D-061).
+ *
+ * Estratégia: o Bootstrap 5.3 lê quase tudo de variáveis CSS (--bs-*). Em vez de
+ * recompilar o Sass (exigiria Node, fora da stack), definimos nossas cores em --cp-*
+ * e reapontamos as variáveis do Bootstrap para elas, nos temas claro e escuro.
+ */
+
+/* ---------------------------------------------------------------------------
+ * 1. Paleta e variáveis
+ * ------------------------------------------------------------------------- */
+:root {
+  --cp-primary: #7c5cff; /* violeta: ações principais, item ativo */
+  --cp-primary-rgb: 124, 92, 255;
+  --cp-primary-hover: #6a48f5;
+  --cp-navy: #0f1226; /* azul-marinho profundo: superfícies escuras */
+  --cp-navy-rgb: 15, 18, 38;
+  --cp-navy-2: #171b36; /* cartões no tema escuro */
+  --cp-navy-3: #232849; /* bordas e realces no tema escuro */
+  --cp-accent: #2dd4bf; /* menta: destaques, badges, foco */
+  --cp-accent-rgb: 45, 212, 191;
+
+  --cp-sidebar-width: 15.5rem;
+  --cp-topbar-height: 3.75rem;
+  --cp-radius: 0.75rem;
+}
+
+/* Tema claro (padrão do Bootstrap ajustado). */
+:root,
+[data-bs-theme="light"] {
+  --bs-primary: var(--cp-primary);
+  --bs-primary-rgb: var(--cp-primary-rgb);
+  --bs-primary-text-emphasis: #3d2a99;
+  --bs-primary-bg-subtle: #ece7ff;
+  --bs-primary-border-subtle: #cdbfff;
+  --bs-link-color: #5b3df0;
+  --bs-link-color-rgb: 91, 61, 240;
+  --bs-link-hover-color: #4329c7;
+  --bs-link-hover-color-rgb: 67, 41, 199;
+  --bs-focus-ring-color: rgba(var(--cp-primary-rgb), 0.3);
+  --bs-body-bg: #f6f6fb;
+  --bs-tertiary-bg: #eeeef6;
+
+  --cp-surface: #ffffff;
+  --cp-sidebar-bg: var(--cp-navy);
+  --cp-sidebar-fg: #c9cbe3;
+  --cp-sidebar-muted: #7d82a8;
+}
+
+/* Tema escuro: fundo marinho em vez do cinza padrão do Bootstrap. */
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+  --bs-primary: #9a82ff; /* violeta mais claro: contraste suficiente sobre o marinho */
+  --bs-primary-rgb: 154, 130, 255;
+  --bs-primary-text-emphasis: #c7b8ff;
+  --bs-primary-bg-subtle: #261f52;
+  --bs-primary-border-subtle: #3f338a;
+  --bs-link-color: #b3a1ff;
+  --bs-link-color-rgb: 179, 161, 255;
+  --bs-link-hover-color: #cfc3ff;
+  --bs-link-hover-color-rgb: 207, 195, 255;
+  --bs-focus-ring-color: rgba(var(--cp-accent-rgb), 0.35);
+  --bs-body-bg: var(--cp-navy);
+  --bs-body-bg-rgb: var(--cp-navy-rgb);
+  --bs-secondary-bg: var(--cp-navy-2);
+  --bs-tertiary-bg: #13162e;
+  --bs-border-color: var(--cp-navy-3);
+  --bs-body-color: #dfe1f2;
+
+  --cp-surface: var(--cp-navy-2);
+  --cp-sidebar-bg: #0a0c1b;
+  --cp-sidebar-fg: #c9cbe3;
+  --cp-sidebar-muted: #6f7499;
+}
+
+/* Botão primário: o Bootstrap fixa as cores do .btn-primary em variáveis próprias. */
+.btn-primary {
+  --bs-btn-bg: var(--cp-primary);
+  --bs-btn-border-color: var(--cp-primary);
+  --bs-btn-hover-bg: var(--cp-primary-hover);
+  --bs-btn-hover-border-color: var(--cp-primary-hover);
+  --bs-btn-active-bg: var(--cp-primary-hover);
+  --bs-btn-active-border-color: var(--cp-primary-hover);
+  --bs-btn-disabled-bg: var(--cp-primary);
+  --bs-btn-disabled-border-color: var(--cp-primary);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--cp-primary);
+  --bs-btn-hover-border-color: var(--cp-primary);
+  --bs-btn-active-bg: var(--cp-primary-hover);
+  --bs-btn-active-border-color: var(--cp-primary-hover);
+}
+
+.text-accent {
+  color: var(--cp-accent) !important;
+}
+
+.bg-accent {
+  background-color: var(--cp-accent) !important;
+  color: var(--cp-navy) !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. Estrutura: barra lateral fixa + topo + conteúdo (D-036)
+ * ------------------------------------------------------------------------- */
+body {
+  min-height: 100vh;
+}
+
+.cp-sidebar {
+  background-color: var(--cp-sidebar-bg);
+  color: var(--cp-sidebar-fg);
+}
+
+/* Em telas largas a barra fica fixa à esquerda; em telas estreitas vira offcanvas
+   (classe offcanvas-lg do Bootstrap), aberta pelo botão do topo. */
+@media (min-width: 992px) {
+  .cp-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--cp-sidebar-width);
+    overflow-y: auto;
+    z-index: 1030;
+  }
+
+  .cp-main {
+    margin-left: var(--cp-sidebar-width);
+  }
+}
+
+.cp-sidebar .offcanvas-header,
+.cp-sidebar .offcanvas-body {
+  background-color: var(--cp-sidebar-bg);
+}
+
+.cp-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.cp-brand:hover {
+  color: #fff;
+}
+
+.cp-brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  background: linear-gradient(135deg, var(--cp-primary), var(--cp-accent));
+  color: #fff;
+}
+
+.cp-nav-section {
+  margin: 1.25rem 0 0.4rem;
+  padding: 0 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cp-sidebar-muted);
+}
+
+.cp-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.55rem;
+  color: var(--cp-sidebar-fg);
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cp-nav-link:hover,
+.cp-nav-link:focus-visible {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.cp-nav-link.active {
+  background-color: rgba(var(--cp-primary-rgb), 0.22);
+  color: #fff;
+  box-shadow: inset 3px 0 0 var(--cp-accent);
+}
+
+.cp-nav-link .bi {
+  font-size: 1.05rem;
+}
+
+.cp-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  height: var(--cp-topbar-height);
+  background-color: color-mix(in srgb, var(--bs-body-bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.cp-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--cp-primary), var(--cp-accent));
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.cp-search {
+  max-width: 28rem;
+}
+
+.cp-content {
+  padding: 1.75rem 2rem 2.5rem;
+}
+
+.cp-footer {
+  padding: 1rem 2rem 1.5rem;
+  font-size: 0.8rem;
+  color: var(--bs-secondary-color);
+}
+
+/* Indicador global de carregamento das requisições HTMX: uma barra fina no topo. */
+.cp-loading-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 2000;
+  background: linear-gradient(90deg, var(--cp-primary), var(--cp-accent));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.cp-loading-bar.htmx-request {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. Componentes
+ * ------------------------------------------------------------------------- */
+.card {
+  --bs-card-bg: var(--cp-surface);
+  --bs-card-border-radius: var(--cp-radius);
+  --bs-card-inner-border-radius: calc(var(--cp-radius) - 1px);
+  border-color: var(--bs-border-color);
+}
+
+.cp-widget .card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  font-weight: 600;
+}
+
+.cp-widget .card-header .bi {
+  color: var(--bs-primary);
+}
+
+/* Estado vazio: ícone grande, título e convite à ação. */
+.cp-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--bs-secondary-color);
+}
+
+.cp-empty .bi {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 2rem;
+  color: var(--bs-primary);
+  opacity: 0.7;
+}
+
+.cp-empty-title {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+  color: var(--bs-body-color);
+}
+
+/* Badges de status (composição, tarefa, lançamento...) e de etapa do workflow.
+   Uma classe por valor: os templates só escolhem a classe, a cor fica aqui. */
+.cp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25em 0.6em;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  background-color: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+}
+
+.cp-badge-draft,
+.cp-badge-todo,
+.cp-badge-planned {
+  background-color: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+  border-color: var(--bs-border-color);
+}
+
+.cp-badge-in_progress,
+.cp-badge-doing,
+.cp-badge-scheduled,
+.cp-badge-pending {
+  background-color: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+  border-color: var(--bs-primary-border-subtle);
+}
+
+.cp-badge-finished,
+.cp-badge-done,
+.cp-badge-released,
+.cp-badge-paid,
+.cp-badge-active {
+  background-color: rgba(var(--cp-accent-rgb), 0.15);
+  color: #0f766e;
+  border-color: rgba(var(--cp-accent-rgb), 0.45);
+}
+
+[data-bs-theme="dark"] .cp-badge-finished,
+[data-bs-theme="dark"] .cp-badge-done,
+[data-bs-theme="dark"] .cp-badge-released,
+[data-bs-theme="dark"] .cp-badge-paid,
+[data-bs-theme="dark"] .cp-badge-active {
+  color: var(--cp-accent);
+}
+
+.cp-badge-archived,
+.cp-badge-cancelled,
+.cp-badge-declined {
+  background-color: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+  border-color: var(--bs-danger-border-subtle);
+}
+
+.cp-badge-stage {
+  background-color: rgba(var(--cp-primary-rgb), 0.12);
+  color: var(--bs-primary-text-emphasis);
+  border-color: rgba(var(--cp-primary-rgb), 0.3);
+}
+
+/* Tabela compacta para listas densas (métricas, receitas, importações). */
+.table-compact {
+  --bs-table-bg: transparent;
+  font-size: 0.875rem;
+}
+
+.table-compact > :not(caption) > * > * {
+  padding: 0.4rem 0.6rem;
+}
+
+.table-compact thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+  border-bottom-width: 1px;
+}
+
+/* Kanban: só a estrutura base (colunas roláveis e cartões). O comportamento de
+   arrastar e soltar chega com o workflow. */
+.cp-kanban {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(16rem, 1fr);
+  gap: 1rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.cp-kanban-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 12rem;
+  padding: 0.75rem;
+  border-radius: var(--cp-radius);
+  background-color: var(--bs-tertiary-bg);
+}
+
+.cp-kanban-column-title {
+  margin-bottom: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--bs-secondary-color);
+}
+
+.cp-kanban-card {
+  margin-bottom: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.6rem;
+  background-color: var(--cp-surface);
+  cursor: grab;
+}
+
+.cp-kanban-card.sortable-ghost {
+  opacity: 0.45;
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. Páginas sem barra lateral (autenticação, apresentação, erro 500)
+ * ------------------------------------------------------------------------- */
+.cp-auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 2rem 1rem;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(var(--cp-primary-rgb), 0.18), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(var(--cp-accent-rgb), 0.14), transparent 45%),
+    var(--bs-body-bg);
+}
+
+.cp-auth-card {
+  width: 100%;
+  max-width: 26rem;
+}
+
+.cp-hero {
+  padding: 4rem 0 3rem;
+}
+
+.cp-hero-title {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cp-gradient-text {
+  background: linear-gradient(90deg, var(--cp-primary), var(--cp-accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.cp-feature .bi {
+  font-size: 1.6rem;
+  color: var(--bs-primary);
+}
+
+.cp-error-code {
+  font-size: 4.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.cp-lead {
+  max-width: 40rem;
+}

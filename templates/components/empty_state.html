@@ -1,0 +1,9 @@
+{# Uso: {% include "components/empty_state.html" with icon="music-note" title="..." text="..." action_url=url action_label="..." %} #}
+<div class="cp-empty">
+  <i class="bi bi-{{ icon|default:'inbox' }}" aria-hidden="true"></i>
+  <p class="cp-empty-title">{{ title }}</p>
+  {% if text %}<p class="mb-0 small">{{ text }}</p>{% endif %}
+  {% if action_url %}
+    <a href="{{ action_url }}" class="btn btn-sm btn-primary mt-3">{{ action_label }}</a>
+  {% endif %}
+</div>

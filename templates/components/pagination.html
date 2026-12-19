@@ -1,0 +1,31 @@
+{% load i18n core_tags %}
+{# Uso: {% include "components/pagination.html" %} com `page_obj` no contexto. #}
+{# Mantém os demais parâmetros da URL (busca, filtros) ao trocar de página. #}
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+  <nav aria-label="{% translate 'Paginação' %}" class="d-flex align-items-center justify-content-between gap-3 mt-3">
+    <small class="text-body-secondary">
+      {% blocktranslate with start=page_obj.start_index end=page_obj.end_index total=page_obj.paginator.count %}{{ start }}–{{ end }} de {{ total }}{% endblocktranslate %}
+    </small>
+    <ul class="pagination pagination-sm mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="{% query_string page=page_obj.previous_page_number %}" aria-label="{% translate 'Anterior' %}">&laquo;</a></li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+      {% endif %}
+      {% for number in page_obj.paginator.get_elided_page_range %}
+        {% if number == page_obj.paginator.ELLIPSIS %}
+          <li class="page-item disabled"><span class="page-link">{{ number }}</span></li>
+        {% elif number == page_obj.number %}
+          <li class="page-item active" aria-current="page"><span class="page-link">{{ number }}</span></li>
+        {% else %}
+          <li class="page-item"><a class="page-link" href="{% query_string page=number %}">{{ number }}</a></li>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="{% query_string page=page_obj.next_page_number %}" aria-label="{% translate 'Próxima' %}">&raquo;</a></li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}

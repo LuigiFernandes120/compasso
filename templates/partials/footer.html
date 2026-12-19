@@ -1,0 +1,10 @@
+{% load i18n core_tags %}
+{# Termos e privacidade chegam na fase 19; até lá aparecem como texto, sem link. #}
+{% url_if_exists "core:terms" as terms_url %}{% url_if_exists "core:privacy" as privacy_url %}
+<footer class="cp-footer d-flex flex-wrap gap-3 justify-content-between">
+  <span>© {% now "Y" %} Compasso</span>
+  <span class="d-flex gap-3">
+    {% if terms_url %}<a href="{{ terms_url }}" class="link-secondary">{% translate "Termos de uso" %}</a>{% else %}<span>{% translate "Termos de uso" %}</span>{% endif %}
+    {% if privacy_url %}<a href="{{ privacy_url }}" class="link-secondary">{% translate "Privacidade" %}</a>{% else %}<span>{% translate "Privacidade" %}</span>{% endif %}
+  </span>
+</footer>

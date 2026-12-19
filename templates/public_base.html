@@ -1,0 +1,28 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  {% include "partials/head_assets.html" %}
+  <title>{% block title %}Compasso{% endblock %} · Compasso</title>
+  {% block extra_head %}{% endblock %}
+</head>
+{# Páginas abertas a visitantes (apresentação; perfis públicos completam na fase 18). #}
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <header class="border-bottom">
+    <div class="container d-flex align-items-center py-3 gap-2">
+      <a class="cp-brand text-body" href="{% url 'core:home' %}">
+        <span class="cp-brand-mark"><i class="bi bi-music-note-beamed" aria-hidden="true"></i></span>
+        Compasso
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        {% include "partials/theme_toggle.html" %}
+        {% block header_actions %}{% endblock %}
+      </div>
+    </div>
+  </header>
+  <main class="container">
+    {% include "partials/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+  <div class="container">{% include "partials/footer.html" %}</div>
+</body>
+</html>

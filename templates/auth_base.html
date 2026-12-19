@@ -1,0 +1,28 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  {% include "partials/head_assets.html" %}
+  <title>{% block title %}Compasso{% endblock %} · Compasso</title>
+</head>
+{# Telas sem barra lateral (login, cadastro, convite): um cartão centralizado. #}
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <div class="cp-auth-page">
+    <div class="cp-auth-card">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <a class="cp-brand text-body" href="{% url 'core:home' %}">
+          <span class="cp-brand-mark"><i class="bi bi-music-note-beamed" aria-hidden="true"></i></span>
+          Compasso
+        </a>
+        {% include "partials/theme_toggle.html" %}
+      </div>
+      <div class="card shadow-sm">
+        <div class="card-body p-4">
+          {% include "partials/messages.html" %}
+          {% block content %}{% endblock %}
+        </div>
+      </div>
+      {% block below_card %}{% endblock %}
+    </div>
+  </div>
+</body>
+</html>

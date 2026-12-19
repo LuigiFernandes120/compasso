@@ -1,0 +1,17 @@
+{% load i18n %}
+{# Seletor de tema: claro, escuro ou automático (segue o sistema). Ver js/theme.js. #}
+<div class="dropdown">
+  <button class="btn btn-link nav-link px-2" type="button" data-bs-toggle="dropdown"
+          aria-expanded="false" title="{% translate 'Alternar tema' %}">
+    <i class="bi bi-circle-half" data-theme-icon aria-hidden="true"></i>
+    <span class="visually-hidden">{% translate "Alternar tema" %}</span>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-theme-value="light" aria-pressed="false">
+      <i class="bi bi-sun-fill" aria-hidden="true"></i> {% translate "Claro" %}</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-theme-value="dark" aria-pressed="false">
+      <i class="bi bi-moon-stars-fill" aria-hidden="true"></i> {% translate "Escuro" %}</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-theme-value="auto" aria-pressed="false">
+      <i class="bi bi-circle-half" aria-hidden="true"></i> {% translate "Automático (sistema)" %}</button></li>
+  </ul>
+</div>

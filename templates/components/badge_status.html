@@ -1,0 +1,4 @@
+{# Badge de status: a cor vem da classe cp-badge-<valor> em css/app.css. #}
+{# Uso: {% include "components/badge_status.html" with value=obj.status label=obj.get_status_display %} #}
+{# Para etapas do workflow: with value="stage" label=obj.get_current_stage_display #}
+<span class="cp-badge cp-badge-{{ value }}">{{ label|default:value }}</span>

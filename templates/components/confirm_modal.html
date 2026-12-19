@@ -1,0 +1,20 @@
+{% load i18n %}
+{# Modal de confirmação para ações destrutivas, com formulário POST (nunca GET). #}
+{# Uso: {% include "components/confirm_modal.html" with modal_id="excluir-123" title="..." message="..." action_url=url confirm_label="Excluir" %} #}
+{# Botão que abre: <button data-bs-toggle="modal" data-bs-target="#excluir-123">…</button> #}
+<div class="modal fade" id="{{ modal_id }}" tabindex="-1" aria-labelledby="{{ modal_id }}-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{{ action_url }}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="{{ modal_id }}-title">{{ title|default:_("Confirmar ação") }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Fechar' %}"></button>
+      </div>
+      <div class="modal-body">{{ message }}</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Cancelar" %}</button>
+        <button type="submit" class="btn btn-{{ confirm_style|default:'danger' }}">{{ confirm_label|default:_("Confirmar") }}</button>
+      </div>
+    </form>
+  </div>
+</div>
