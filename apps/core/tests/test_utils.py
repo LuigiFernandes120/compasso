@@ -95,3 +95,12 @@ def test_bootstrap_mixin_marks_invalid_fields():
     # Validar de novo não duplica a classe.
     form.full_clean()
     assert form.fields["name"].widget.attrs["class"].count("is-invalid") == 1
+
+
+def test_post_data_binds_only_on_post():
+    from apps.core.forms import post_data
+
+    empty_post = rf.post("/", {})
+    assert post_data(empty_post)["data"] is empty_post.POST  # POST vazio também vincula
+    assert "files" in post_data(empty_post)
+    assert post_data(rf.get("/", {"a": "1"})) == {}

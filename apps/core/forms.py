@@ -47,3 +47,16 @@ class BootstrapFormMixin:
         for name in self.errors:
             if name in self.fields:
                 _add_class(self.fields[name].widget, "is-invalid")
+
+
+def post_data(request) -> dict:
+    """
+    Argumentos `data`/`files` para um formulário: preenchidos só em POST.
+
+    Evita o padrão `Form(request.POST or None)`, que trata um POST **vazio** (ex.: nenhum
+    checkbox marcado) como GET: o formulário ficaria sem dados e não mostraria erros.
+    Uso: `MyForm(**post_data(request), instance=obj)`.
+    """
+    if request.method == "POST":
+        return {"data": request.POST, "files": request.FILES}
+    return {}

@@ -1,0 +1,73 @@
+"""
+Entrega de imagens enviadas pelos usuários, sempre por view autenticada (D-072).
+
+`MEDIA_ROOT` nunca é servido por URL pública (AGENTS.md §9). Cada app registra aqui os
+tipos de imagem que possui, dizendo como achar o arquivo a partir de um id:
+
+    media.register_image("avatar", lambda pk: Profile.objects.get(pk=pk).avatar)
+
+e os templates apontam para `/midia/imagem/<tipo>/<id>/`. O `core` não importa os
+outros apps: quem conhece o modelo é o app dono (ele registra no próprio `ready()`).
+"""
+
+import mimetypes
+from collections.abc import Callable
+
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ObjectDoesNotExist
+from django.http import FileResponse, Http404
+from django.urls import reverse
+from django.views.decorators.http import require_GET
+
+_image_getters: dict[str, Callable[[int], object]] = {}
+
+
+def register_image(kind: str, getter: Callable[[int], object]) -> None:
+    """`getter(pk)` devolve o `FieldFile` da imagem ou lança `DoesNotExist`."""
+    _image_getters[kind] = getter
+
+
+def unregister_image(kind: str) -> None:
+    _image_getters.pop(kind, None)
+
+
+def image_url(kind: str, pk: int, field_file) -> str:
+    """
+    URL da imagem com um "versionador" (`?v=`) baseado no nome do arquivo.
+
+    Como cada upload ganha um nome novo (UUID), a URL muda quando a imagem muda, e o
+    navegador pode guardar a imagem em cache sem nunca mostrar uma versão velha.
+    """
+    version = (field_file.name or "").rsplit("/", 1)[-1].split(".", 1)[0]
+    return f"{reverse('core:image', kwargs={'kind': kind, 'pk': pk})}?v={version}"
+
+
+@require_GET
+@login_required
+def image_view(request, kind, pk):
+    """
+    Devolve a imagem para usuários logados (a versão pública vem na fase 18).
+
+    Tipo desconhecido, objeto inexistente (ou na lixeira) e objeto sem imagem dão 404.
+    """
+    getter = _image_getters.get(kind)
+    if getter is None:
+        raise Http404
+    try:
+        field_file = getter(pk)
+    except ObjectDoesNotExist as exc:
+        raise Http404 from exc
+    if not field_file:
+        raise Http404
+    try:
+        handle = field_file.open("rb")
+    except FileNotFoundError as exc:
+        raise Http404 from exc
+
+    content_type = mimetypes.guess_type(field_file.name)[0] or "application/octet-stream"
+    response = FileResponse(handle, content_type=content_type)
+    # private: só o navegador da pessoa guarda (nunca um proxy compartilhado).
+    response["Cache-Control"] = "private, max-age=86400"
+    # Impede o navegador de "adivinhar" outro tipo e executar o conteúdo.
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
