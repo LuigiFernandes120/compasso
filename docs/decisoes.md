@@ -130,4 +130,4 @@ Formato: `DA-NNN | fase | decisão | motivo`
 
 | ID | Fase | Decisão | Motivo |
 |---|---|---|---|
-| — | — | — | — |
+| DA-001 | 00 | Docker ausente: PostgreSQL 17 **nativo** (repositório oficial PGDG), cluster `17/main` na porta **5433**, usuário/banco `compasso`. O `docker-compose.yml` continua no repositório (mesmas variáveis do `.env`, porta do host 5433) para quem tiver Docker. | Regra da tarefa 00.1 e escolha da pessoa (opção 2). A porta 5432 já é usada pelo PostgreSQL 16 do sistema. |

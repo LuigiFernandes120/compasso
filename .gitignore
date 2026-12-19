@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Ambiente virtual e segredos
+.venv/
+.env
+
+# Dados locais (nunca versionar)
+media/
+*.sqlite3
+*.dump
+*.sql.gz
+*.mp3
+*.wav
+
+# Ferramentas
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+staticfiles/
+.idea/
+.vscode/*
+!.vscode/settings.json
