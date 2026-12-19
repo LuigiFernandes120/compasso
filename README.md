@@ -1,0 +1,110 @@
+# Compasso
+
+Aplicação web em Django para gerenciar produções musicais: da composição ao desempenho em
+plataformas de streaming, passando por colaboração, fluxo de produção, lançamentos, direitos
+autorais, royalties e finanças. Projeto acadêmico/portfólio, executado **somente localmente**.
+
+> Regras do projeto: [`AGENTS.md`](AGENTS.md) · Decisões: [`docs/decisoes.md`](docs/decisoes.md) ·
+> Ambiente usado no desenvolvimento: [`docs/ambiente.md`](docs/ambiente.md)
+
+## Pré-requisitos
+
+- Python **3.12+**
+- [uv](https://docs.astral.sh/uv/) (gerenciador de dependências)
+- PostgreSQL **17**, de uma destas formas:
+  - **Docker** + Docker Compose (o `docker-compose.yml` sobe só o banco); ou
+  - PostgreSQL 17 **nativo** (é o caso da máquina de desenvolvimento, ver DA-001)
+- Git
+
+O banco usa a porta **5433** por padrão, para não conflitar com um PostgreSQL já instalado
+na 5432. Ajuste `POSTGRES_PORT` e `DATABASE_URL` no `.env` se precisar.
+
+## Primeiros passos
+
+### 1. Configuração
+
+```bash
+cp .env.example .env
+```
+
+PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edite o `.env` e troque `SECRET_KEY` por uma chave nova. Para gerar uma, depois de instalar as
+dependências (passo 3):
+
+```bash
+uv run python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
+```
+
+### 2. Banco de dados
+
+**Com Docker:**
+
+```bash
+docker compose up -d db
+docker compose ps        # o serviço db deve aparecer como "healthy"
+```
+
+**Com PostgreSQL 17 nativo (Ubuntu):** crie o usuário e o banco com as credenciais do `.env`.
+`CREATEDB` é necessário porque os testes criam um banco temporário.
+
+```bash
+sudo -u postgres psql -p 5433 -c "CREATE ROLE compasso LOGIN CREATEDB PASSWORD 'compasso';"
+sudo -u postgres createdb -p 5433 -O compasso compasso
+```
+
+### 3. Dependências, migrations e superusuário
+
+```bash
+uv sync                               # cria .venv e instala tudo (inclusive dev)
+uv run python manage.py migrate
+uv run python manage.py createsuperuser   # pede e-mail e senha (não há username)
+uv run python manage.py runserver
+```
+
+Abra:
+
+- <http://127.0.0.1:8000/>: página inicial
+- <http://127.0.0.1:8000/saude/>: verificação de saúde (`{"status": "ok", "database": "ok"}`,
+  ou HTTP 503 se o banco estiver fora)
+- <http://127.0.0.1:8000/admin/>: Admin (entre com o e-mail do superusuário)
+
+Os arquivos enviados ficam fora do repositório, por padrão em `../compasso_media`
+(variável `MEDIA_ROOT`).
+
+## Qualidade e testes
+
+Os comandos são iguais em bash e PowerShell:
+
+```bash
+uv run ruff check .                                   # lint
+uv run ruff format --check .                          # formatação (sem --check para corrigir)
+uv run python manage.py check
+uv run python manage.py makemigrations --check --dry-run
+uv run pytest --cov=apps --cov-fail-under=70          # testes com cobertura mínima de 70%
+```
+
+Os testes usam `config.settings.test` (definido no `pyproject.toml`) e precisam do banco no ar.
+
+### Pre-commit
+
+```bash
+uv run pre-commit install          # uma vez por clone
+uv run pre-commit run --all-files  # rodar manualmente
+```
+
+Com o venv ativado (`source .venv/bin/activate` no bash, `.venv\Scripts\Activate.ps1` no
+PowerShell), dá para omitir o `uv run`.
+
+## Estrutura
+
+```
+config/            projeto Django (settings em base/dev/prod/test)
+apps/              os 11 apps do domínio (core, accounts, profiles, projects, ...)
+templates/ static/ arquivos globais de interface
+docs/              plano por fase, decisões, modelo de dados, permissões, relatórios
+```
