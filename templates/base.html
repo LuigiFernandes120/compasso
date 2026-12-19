@@ -1,4 +1,4 @@
-{% load i18n static %}<!DOCTYPE html>
+{% load i18n static core_tags %}<!DOCTYPE html>
 <html lang="pt-br">
 <head>
   {% include "partials/head_assets.html" %}
@@ -84,7 +84,16 @@
               <span class="d-none d-md-inline small">{{ user.get_short_name|default:user.email }}</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-              <li><h6 class="dropdown-header">{{ user.email }}</h6></li>
+              <li class="px-3 py-2">
+                <div class="fw-semibold">{{ user.get_full_name }}</div>
+                <div class="small text-body-secondary">{{ user.email }}</div>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              {% url_if_exists "accounts:settings" as settings_url %}
+              {% if settings_url %}
+                <li><a class="dropdown-item" href="{{ settings_url }}">
+                  <i class="bi bi-gear me-2" aria-hidden="true"></i>{% translate "Configurações da conta" %}</a></li>
+              {% endif %}
               {% if user.is_staff %}
                 <li><a class="dropdown-item" href="{% url 'admin:index' %}">
                   <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>{% translate "Administração" %}</a></li>
