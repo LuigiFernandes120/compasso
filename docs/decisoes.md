@@ -1,0 +1,133 @@
+# Registro de decisões
+
+Todas as respostas do questionário (blocos 1 a 23) estão consolidadas aqui. O agente consulta este arquivo para resolver dúvidas e **acrescenta** suas próprias decisões na seção final. Referências `Qn` = número da pergunta do questionário.
+
+## A. Produto e escopo (Q1–Q4)
+
+| ID | Decisão |
+|---|---|
+| D-001 | Público: todos (artistas independentes, compositores, produtores/estúdios, gravadoras/selos). |
+| D-002 | Plataforma colaborativa **e** individual: cada usuário gerencia sua carreira e também colabora com outros. |
+| D-003 | Diferencial: centralizar toda a produção musical em um só lugar + organizar projetos e colaborações. |
+| D-004 | Natureza: projeto acadêmico/portfólio. Local apenas; sem deploy. |
+
+## B. Usuários e colaboração (Q5–Q8, Q32–Q38)
+
+| ID | Decisão |
+|---|---|
+| D-010 | Tipos: Administrador da plataforma, Artista, Compositor, Produtor, Empresário/manager. O administrador usa o **Django Admin personalizado** (gerenciar usuários, métricas gerais, moderar perfis públicos). |
+| D-011 | Um usuário pode ter várias funções (campo `Profile.functions`). Funções não concedem acesso. |
+| D-012 | Acesso por **papel por composição/projeto**: owner, admin, editor, commenter, viewer (Q32 B, Q33 A). Matriz em `docs/permissoes.md`. |
+| D-013 | Convites **por e-mail com link (token)**, inclusive para quem não tem conta. Em desenvolvimento o e-mail sai no console. Validade de 7 dias. |
+| D-014 | Perfis públicos: URL amigável `/a/<slug>/`, visíveis sem login, conteúdo controlado pelo usuário bloco a bloco; discografia mostra **só lançamentos publicados**. |
+| D-015 | Manager vê somente o que o artista liberar (flags no `ManagerLink`). Somente leitura. |
+| D-016 | Autenticação: login por **e-mail**, cadastro aberto, recuperação de senha por e-mail, **sem 2FA**. |
+| D-017 | Existe **Perfil artístico** separado do usuário (solo ou banda, com vários membros). Métricas, lançamentos, perfil público e vínculo com manager ficam no perfil artístico (Q75 B). |
+| D-018 | Pessoas sem conta (intérprete, músico, produtor, titular de direitos) = **Participant** (nome + e-mail opcional), vinculável a uma conta depois (Q76 A). Sem CPF. |
+| D-019 | A unidade principal é a **composição**. **Projeto** é uma coleção opcional que agrupa composições e compartilha membros (Q74 C). |
+
+## C. Composições, arquivos e versões (Q9–Q13, Q39–Q43, Q77–Q79)
+
+| ID | Decisão |
+|---|---|
+| D-020 | Campos da composição: título, letra (seções), gênero, data de criação, compositor(es)/intérprete(s)/produtor(es) via `Credit` e `artist_profiles`, tom, BPM (20–300), status, arquivos, **ISRC, idioma, tags, letra explícita, notas e referências**. “Views” é **métrica de streaming** por plataforma (D-043), não campo fixo. |
+| D-021 | Letra por **seções** com tipos pré-definidos (intro, verso, pré-refrão, refrão, ponte, outro), reordenáveis e repetíveis. Cifras ficam para depois. |
+| D-022 | **Status** (rascunho, em andamento, finalizada, arquivada) é separado da **etapa** do workflow (Q77 A). |
+| D-023 | Gênero: lista pré-definida editável pelo admin + **tags livres**. Tom: lista (nota + maior/menor). |
+| D-024 | Anexos: MP3, WAV, PDF, imagens, ZIP. Limite **100 MB** por arquivo. Categorias: demo, instrumental, stem, master, capa, documento, projeto de DAW. Player HTML5 no navegador; forma de onda **depois** (backlog). |
+| D-025 | Versionamento de **letra, metadados e arquivos**; versões **manuais com nota**; comparação lado a lado; restaurar (cria nova versão). Cada upload de arquivo vira uma versão do anexo. |
+| D-026 | Comentários em música, tarefa e arquivo. Marcação de tempo no áudio **depois**. Log de atividades **sim**. |
+| D-027 | Exclusão lógica (**lixeira de 30 dias**) com restauração. Se o proprietário sair da plataforma, a propriedade é **transferida** para outro membro. |
+
+## D. Workflow, tarefas, notificações (Q14–Q16, Q44–Q48, Q80–Q84)
+
+| ID | Decisão |
+|---|---|
+| D-030 | 9 etapas **fixas**: ideia inicial, composição, pré-produção, gravação, edição, mixagem, masterização, finalizada, lançada. Pode pular e voltar; Editor ou acima altera; histórico com data guardado. |
+| D-031 | Tarefa: título, descrição, responsável, prazo, prioridade, status (a fazer/em andamento/concluída), etapa relacionada, comentários. Visualização em **lista e Kanban** (arrastar e soltar). |
+| D-032 | Notificações **somente dentro do sistema** (sino). Eventos: tarefa atribuída, prazo próximo (2 dias), tarefa concluída, convite, comentário, mudança de etapa. Prazos via **comando Django agendado** (`check_deadlines`), sem Celery/Redis. |
+| D-033 | **Calendário** com prazos de tarefas e datas de lançamento. |
+| D-034 | Home pós-login: músicas em andamento, minhas tarefas pendentes, próximos prazos, notificações recentes, resumo de métricas, próximos lançamentos. |
+| D-035 | Busca global (músicas, projetos, lançamentos, pessoas); filtros por status/etapa/gênero/tag; ordenação e paginação. Busca insensível a acentos (`unaccent`). |
+| D-036 | Navegação: **barra lateral fixa** + topo com busca, notificações, tema e perfil. |
+| D-037 | Onboarding curto no primeiro acesso: escolher funções, criar perfil artístico (opcional), ver primeiros passos. |
+
+## E. Streaming, dashboard e lançamentos (Q17–Q21, Q49–Q54, Q88–Q89)
+
+| ID | Decisão |
+|---|---|
+| D-040 | Plataformas: Spotify, YouTube Music, Apple Music, Deezer, Amazon Music, SoundCloud. |
+| D-041 | Dados via **registro manual + importação CSV/Excel** agora; **estrutura de provedores por plataforma preparada** (interface), sem integração real (as APIs públicas geralmente não expõem streams por faixa; verificar em fase futura). |
+| D-042 | Métricas do artista: ouvintes mensais, seguidores. Da música: streams, views, curtidas, salvamentos, compartilhamentos. **Cidades/países ficam fora** (backlog). Inclui evolução temporal e comparação entre músicas. |
+| D-043 | Valor registrado é o **valor do período** (não acumulado). Granularidade padrão **mensal**; o modelo aceita também dia e semana (`granularity`), e os gráficos só mostram a granularidade escolhida, sem interpolar. |
+| D-044 | Importação: **template próprio** com modelo para baixar; mapeamento de colunas, pré-visualização, relatório de erros por linha; cada importação é um **lote com desfazer**. Valor duplicado (mesmo item/plataforma/métrica/período) é **substituído** com aviso na pré-visualização. |
+| D-045 | Dashboard com Chart.js; filtros: período, plataforma, música, lançamento; exportação **CSV**. |
+| D-046 | Lançamento: tipo (single/EP/álbum), tracklist, data, capa, UPC, distribuidora (texto), status (planejado/agendado/lançado), links por plataforma, participações. Marcar “lançado” leva as músicas à etapa **Lançada**. |
+
+## F. Direitos, royalties e finanças (Q22–Q24, Q55–Q57, Q85–Q87)
+
+| ID | Decisão |
+|---|---|
+| D-050 | Duas divisões independentes por composição: **autoral** (letra/melodia) e **fonograma** (gravação), cada uma somando 100%. Papel dentro da divisão, aceite de cada colaborador, histórico. |
+| D-051 | Divisão **por composição/faixa**; mudanças valem **a partir de uma data** (`effective_from`); receitas antigas mantêm a divisão da época. |
+| D-052 | Receita lançada **manualmente** (por faixa, plataforma e período). Informar **bruto, taxa da distribuidora e impostos**; divide-se o **líquido**. O tipo da receita (`master`/`publishing`) define a divisão aplicada. |
+| D-053 | Cálculo automático da parte de cada colaborador pelo **método do maior resto** (soma exata). Pagamento: pendente/pago, data, comprovante opcional. |
+| D-054 | Moeda: **BRL e USD**, com cotação informada manualmente. |
+| D-055 | Financeiro geral: escopo **pessoal e por projeto/lançamento**; categorias **fixas** (estúdio, produtor, divulgação, videoclipe, equipamento, outros); orçamento previsto × realizado por lançamento; financeiro de projeto compartilhado visível só para owner/admin. Relatórios: saldo, gastos por categoria, por período e retorno por lançamento. |
+
+## G. Interface (Q25–Q27, Q58–Q60, Q83)
+
+| ID | Decisão |
+|---|---|
+| D-060 | Estilo C: profissional, mistura gerenciamento de projetos com identidade musical. Tema claro **e** escuro com alternância. Apenas desktop. |
+| D-061 | Bootstrap 5.3 + CSS próprio + HTMX. Identidade definida pelo plano: violeta/azul-marinho/menta (AGENTS.md §4). |
+| D-062 | Interface em pt-BR, código em inglês, textos com `gettext`. Datas `dd/mm/aaaa`, moeda `R$`. |
+
+## H. Arquitetura, qualidade e ambiente (Q28–Q31, Q61–Q66, Q90–Q94)
+
+| ID | Decisão |
+|---|---|
+| D-070 | Stack: Python, Django, PostgreSQL, HTML5, CSS3, JavaScript, Bootstrap, Django ORM. Frontend com Django Templates (sem API REST agora). |
+| D-071 | Execução somente local; arquivos de música no servidor local (pasta fora do repositório, ignorada no git); **sem cota** por usuário. |
+| D-072 | Arquivos servidos **somente por view autenticada** com checagem de permissão e suporte a `Range` (para busca no player). |
+| D-073 | PostgreSQL via Docker Compose; Django em venv. Dependências com `uv`. |
+| D-074 | 11 apps: accounts, profiles, projects, compositions, workflow, releases, streaming, rights, finance, notifications, core. |
+| D-075 | Settings separados (base/dev/prod/test) + `.env`. |
+| D-076 | Qualidade: pytest-django, ruff, pre-commit, **GitHub Actions** (testes + ruff a cada push), cobertura mínima **70%** com foco em regras críticas. |
+| D-077 | Entrega de portfólio: comando de dados de demonstração, README, diagrama do banco, capturas de tela. |
+| D-078 | LGPD: página de termos e privacidade, **exportar meus dados**, **excluir minha conta**. |
+
+## I. Agente e processo (Q67–Q70, Q95–Q99)
+
+| ID | Decisão |
+|---|---|
+| D-080 | Instruções fixas em `AGENTS.md` (com `CLAUDE.md` apontando para ele) + `docs/plano/` com um arquivo por fase. |
+| D-081 | Autonomia: o agente executa a **fase inteira** (código, migrations, testes) e **para para revisão** ao final. |
+| D-082 | Fases pequenas, cada uma com entregável testável. Ordem acordada: base → autenticação → perfis → composições/arquivos/versões → colaboração e permissões → workflow e tarefas → lançamentos → streaming/dashboard → direitos/royalties → financeiro → notificações → perfis públicos → polimento. |
+| D-083 | Verificação por fase: testes, ruff, `makemigrations --check`, `manage.py check` e roteiro manual no navegador. |
+| D-084 | Em ambiguidade o agente decide pela recomendação do plano e registra em `DA-xxx` (seção K). |
+| D-085 | Git: GitHub, branch por fase, commits pequenos; agente commita ao fim da fase, **sem push/merge**. |
+| D-086 | Documentos do plano em pt-BR; código, commits e branches em inglês. |
+
+## J. Decisões tomadas pelo plano (campos que ficaram em aberto ou em conflito)
+
+| ID | Decisão | Motivo |
+|---|---|---|
+| D-090 | Nome provisório **Compasso** (slug `compasso`). Trocar exige apenas renomear textos/templates e `README`. | Q71 sem nome informado. |
+| D-091 | Sistema operacional, versão do Python e Docker **não informados**. A fase 00 detecta o ambiente e registra em `docs/ambiente.md`. Comandos do plano são dados em bash e, onde diferem, em PowerShell. | Q72 em branco. |
+| D-092 | **Django 5.2 LTS** (suporte de segurança até abril/2028; a série 6.x exige Python 3.12+). Atualização para LTS posterior é opcional e fora do escopo. | Recomendação “LTS mais recente”. |
+| D-093 | Fuso padrão **America/Manaus** (variável `TIME_ZONE`). | Q83 sem escolha entre A e B. |
+| D-094 | Equipe: 1 pessoa, nível intermediário; comentários detalhados no código; sem prazo externo. | Q73 em branco. |
+| D-095 | Agente-alvo: **Claude Code** (`CLAUDE.md` + `AGENTS.md`); instruções para Copilot/Cursor no `CLAUDE.md`. | Q95 sem escolha. |
+| D-096 | Conflito Q49 (granularidade mensal) × Q50 (evolução diária/semanal/mensal): resolvido com **`granularity` no `MetricEntry`**, padrão mensal (D-043). | Atender ambos sem interpolar dados. |
+| D-097 | URLs em português, nomes de URL e de código em inglês. | Coerência com D-062. |
+| D-098 | Tags: modelo próprio `Tag` (sem dependência extra). Permissões por objeto: modelo próprio `Membership` + serviço (sem `django-guardian`). | Menos dependências e controle total para o portfólio. |
+| D-099 | Não-resposta “aceito todas as sugestões” nas perguntas sem ⭐ (Q72, Q73, Q95) foi tratada por D-091, D-094 e D-095. | Sem ⭐ nessas perguntas. |
+
+## K. Decisões do agente (preencher durante a execução)
+
+Formato: `DA-NNN | fase | decisão | motivo`
+
+| ID | Fase | Decisão | Motivo |
+|---|---|---|---|
+| — | — | — | — |
