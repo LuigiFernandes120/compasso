@@ -29,3 +29,30 @@ dev = [
 # O projeto é uma aplicação, não um pacote instalável: o uv só gerencia o ambiente.
 [tool.uv]
 package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv", "staticfiles"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Migrations são geradas pelo Django: linhas longas são aceitáveis ali.
+"**/migrations/*.py" = ["E501"]
+# Settings em camadas: dev/prod/test herdam tudo de base com import *.
+"config/settings/*.py" = ["F403", "F405"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py", "*_tests.py", "tests.py"]
+addopts = "-ra --strict-markers"
+testpaths = ["apps", "tests"]
+
+[tool.coverage.run]
+branch = true
+omit = ["*/migrations/*", "*/tests/*"]
