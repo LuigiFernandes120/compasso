@@ -19,6 +19,7 @@ from django.urls import reverse
         ("accounts:password_change", {}, "/conta/senha/alterar/"),
         ("accounts:password_change_done", {}, "/conta/senha/alterar/concluido/"),
         ("accounts:settings", {}, "/conta/configuracoes/"),
+        ("accounts:email_change", {}, "/conta/configuracoes/email/"),
     ],
 )
 def test_account_paths_are_in_portuguese(name, kwargs, path):

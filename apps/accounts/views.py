@@ -17,9 +17,16 @@ from django.shortcuts import redirect, resolve_url
 from django.urls import reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
-from django.views.generic import CreateView, UpdateView
+from django.views.generic import CreateView, FormView, TemplateView, UpdateView
 
-from .forms import AccountSettingsForm, EmailAuthenticationForm, SignUpForm
+from . import services
+from .forms import (
+    AccountSettingsForm,
+    EmailAuthenticationForm,
+    EmailChangeForm,
+    SignUpForm,
+    ThrottledPasswordResetForm,
+)
 
 
 def safe_next_url(request, default=None):
@@ -83,11 +90,16 @@ class LogoutView(auth_views.LogoutView):
 
 
 class PasswordResetView(auth_views.PasswordResetView):
+    form_class = ThrottledPasswordResetForm
     template_name = "accounts/password_reset_form.html"
     subject_template_name = "registration/password_reset_subject.txt"
     email_template_name = "registration/password_reset_email.txt"
     html_email_template_name = "registration/password_reset_email.html"
     success_url = reverse_lazy("accounts:password_reset_done")
+
+    def get_form_kwargs(self):
+        # O formulário precisa do IP para aplicar o limite de pedidos.
+        return {**super().get_form_kwargs(), "request": self.request}
 
 
 class PasswordResetDoneView(auth_views.PasswordResetDoneView):
@@ -125,3 +137,58 @@ class AccountSettingsView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     def get_object(self, queryset=None):
         # Sempre a própria conta: não há id na URL para alguém trocar.
         return self.request.user
+
+
+class EmailChangeView(LoginRequiredMixin, FormView):
+    """Pede a troca de e-mail; a troca só acontece após a confirmação no endereço novo."""
+
+    form_class = EmailChangeForm
+    template_name = "accounts/email_change_form.html"
+    success_url = reverse_lazy("accounts:settings")
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "user": self.request.user}
+
+    def form_valid(self, form):
+        new_email = form.cleaned_data["new_email"]
+        services.send_email_change_confirmation(self.request, self.request.user, new_email)
+        messages.info(
+            self.request,
+            _(
+                "Enviamos um link de confirmação para %(email)s. O e-mail da conta só muda "
+                "depois que você abrir esse link (válido por 24 horas)."
+            )
+            % {"email": new_email},
+        )
+        return super().form_valid(form)
+
+
+class EmailChangeConfirmView(LoginRequiredMixin, TemplateView):
+    """
+    GET mostra o que será trocado; POST confirma.
+
+    A troca não acontece no GET: leitores de e-mail e antivírus costumam abrir links
+    sozinhos para pré-visualizar, e isso não pode alterar a conta.
+    """
+
+    template_name = "accounts/email_change_confirm.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        try:
+            context["new_email"] = services.read_email_change_token(
+                self.kwargs["token"], self.request.user
+            )
+        except services.EmailChangeError as exc:
+            context["error"] = str(exc)
+        return context
+
+    def post(self, request, *args, **kwargs):
+        try:
+            new_email = services.confirm_email_change(request.user, kwargs["token"])
+        except services.EmailChangeError as exc:
+            return self.render_to_response({"error": str(exc)})
+        messages.success(
+            request, _("E-mail da conta alterado para %(email)s.") % {"email": new_email}
+        )
+        return redirect("accounts:settings")

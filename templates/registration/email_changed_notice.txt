@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.get_short_name %}Olá, {{ name }}!{% endblocktranslate %}
+
+{% blocktranslate %}O e-mail da sua conta no Compasso foi alterado de {{ old_email }} para {{ new_email }}.{% endblocktranslate %}
+{% translate "A partir de agora, use o novo endereço para entrar." %}
+
+{% translate "Se não foi você quem fez esta alteração, responda a este e-mail ou procure o administrador da plataforma." %}
+
+{% translate "Equipe Compasso" %}
+{% endautoescape %}

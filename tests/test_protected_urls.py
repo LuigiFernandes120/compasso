@@ -14,6 +14,7 @@ PROTECTED_URLS = [
     ("accounts:settings", {}),
     ("accounts:password_change", {}),
     ("accounts:password_change_done", {}),
+    ("accounts:email_change", {}),
 ]
 
 

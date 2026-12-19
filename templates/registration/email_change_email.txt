@@ -1,0 +1,12 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.get_short_name %}Olá, {{ name }}!{% endblocktranslate %}
+
+{% blocktranslate %}Recebemos um pedido para trocar o e-mail da sua conta no Compasso para {{ new_email }}.{% endblocktranslate %}
+{% translate "Para confirmar, entre na sua conta e abra o link abaixo:" %}
+
+{{ confirm_url }}
+
+{% translate "O link vale por 24 horas e só pode ser usado uma vez." %}
+{% translate "Se você não pediu esta troca, ignore este e-mail: nada muda na conta." %}
+
+{% translate "Equipe Compasso" %}
+{% endautoescape %}

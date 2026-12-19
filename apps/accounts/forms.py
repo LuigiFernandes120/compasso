@@ -2,7 +2,7 @@
 
 from django import forms
 from django.contrib.auth import authenticate
-from django.contrib.auth.forms import BaseUserCreationForm
+from django.contrib.auth.forms import BaseUserCreationForm, PasswordResetForm
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
@@ -83,20 +83,20 @@ class EmailAuthenticationForm(forms.Form):
 
         # O bloqueio vem antes de conferir a senha: durante o bloqueio nem a senha
         # correta entra, senão o atacante saberia que acertou.
-        seconds = throttle.blocked_seconds_left(email, ip)
+        seconds = throttle.LOGIN.seconds_left(email, ip)
         if seconds:
             raise self._blocked_error(seconds)
 
         self.user_cache = authenticate(self.request, email=email, password=password)
         if self.user_cache is None:
             # O ModelBackend devolve None também para conta desativada (is_active=False).
-            throttle.register_failure(email, ip)
-            seconds = throttle.blocked_seconds_left(email, ip)
+            throttle.LOGIN.hit(email, ip)
+            seconds = throttle.LOGIN.seconds_left(email, ip)
             if seconds:
                 raise self._blocked_error(seconds)
             raise forms.ValidationError(self.error_messages["invalid_login"], code="invalid_login")
 
-        throttle.reset(email, ip)
+        throttle.LOGIN.reset(email, ip)
         return self.cleaned_data
 
     def _blocked_error(self, seconds):
@@ -123,3 +123,73 @@ class AccountSettingsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["full_name"].required = True
+
+
+class ThrottledPasswordResetForm(PasswordResetForm):
+    """
+    "Esqueci a senha" com limite por IP (5 pedidos por hora, `throttle.PASSWORD_RESET`).
+
+    O limite vale para qualquer e-mail digitado, exista ou não a conta: a resposta
+    continua sem revelar quais e-mails estão cadastrados.
+    """
+
+    def __init__(self, *args, request=None, **kwargs):
+        self.request = request
+        super().__init__(*args, **kwargs)
+        self.fields["email"].label = _("E-mail")
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.errors:
+            return cleaned
+        ip = throttle.client_ip(self.request)
+        seconds = throttle.PASSWORD_RESET.seconds_left(ip)
+        if seconds:
+            minutes = throttle.minutes_left(seconds)
+            message = ngettext(
+                "Muitos pedidos de redefinição de senha. Tente novamente em %(minutes)d minuto.",
+                "Muitos pedidos de redefinição de senha. Tente novamente em %(minutes)d minutos.",
+                minutes,
+            ) % {"minutes": minutes}
+            raise forms.ValidationError(message, code="too_many_requests")
+        throttle.PASSWORD_RESET.hit(ip)
+        return cleaned
+
+
+class EmailChangeForm(forms.Form):
+    """
+    Pedido de troca do e-mail (que também é o login).
+
+    Exige a senha atual: quem pegar um computador com a sessão aberta não consegue
+    trocar o e-mail e, com isso, tomar a conta pelo "esqueci a senha". A troca só vale
+    depois da confirmação no endereço novo (`services.confirm_email_change`).
+    """
+
+    new_email = forms.EmailField(
+        label=_("Novo e-mail"), widget=forms.EmailInput(attrs={"autocomplete": "email"})
+    )
+    password = forms.CharField(
+        label=_("Senha atual"),
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_new_email(self):
+        email = User.objects.normalize_email(self.cleaned_data["new_email"])
+        if email == self.user.email:
+            raise forms.ValidationError(_("Este já é o seu e-mail."), code="same_email")
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                _("Já existe uma conta com este e-mail."), code="duplicate_email"
+            )
+        return email
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError(_("Senha incorreta."), code="wrong_password")
+        return password

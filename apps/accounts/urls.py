@@ -39,4 +39,10 @@ urlpatterns = [
         name="password_change_done",
     ),
     path("configuracoes/", views.AccountSettingsView.as_view(), name="settings"),
+    path("configuracoes/email/", views.EmailChangeView.as_view(), name="email_change"),
+    path(
+        "configuracoes/email/confirmar/<str:token>/",
+        views.EmailChangeConfirmView.as_view(),
+        name="email_change_confirm",
+    ),
 ]

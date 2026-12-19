@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Confirmar novo e-mail" %}{% endblock %}
+{% block content %}
+  <div class="row"><div class="col-lg-6 col-xl-5">
+    <div class="card"><div class="card-body p-4">
+      {% if error %}
+        <h1 class="h4 mb-3"><i class="bi bi-exclamation-triangle text-danger me-2" aria-hidden="true"></i>{% translate "Não foi possível confirmar" %}</h1>
+        <p>{{ error }}</p>
+        <a href="{% url 'accounts:email_change' %}" class="btn btn-primary">{% translate "Pedir a troca de novo" %}</a>
+      {% else %}
+        <h1 class="h4 mb-3">{% translate "Confirmar novo e-mail" %}</h1>
+        <p>{% blocktranslate with old=user.email new=new_email %}O e-mail da conta vai mudar de <strong>{{ old }}</strong> para <strong>{{ new }}</strong>, e você passará a entrar com o novo endereço.{% endblocktranslate %}</p>
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary">{% translate "Confirmar troca" %}</button>
+          <a href="{% url 'accounts:settings' %}" class="btn btn-outline-secondary">{% translate "Cancelar" %}</a>
+        </form>
+      {% endif %}
+    </div></div>
+  </div></div>
+{% endblock %}
