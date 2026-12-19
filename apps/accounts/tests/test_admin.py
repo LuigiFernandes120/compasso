@@ -47,3 +47,39 @@ def test_admin_add_user_by_email(staff_client):
     assert response.status_code == 302
     created = User.objects.get(email="nova@exemplo.com")
     assert created.check_password("uma-senha-bem-forte-42")
+
+
+def test_changelist_shows_last_login_and_filters(staff_client, user):
+    response = staff_client.get(reverse("admin:accounts_user_changelist"))
+
+    assert "Último login" in response.text or "último login" in response.text
+    assert "?is_active__exact=" in response.text
+    assert "?is_staff__exact=" in response.text
+
+
+def test_search_by_email(staff_client, user, other_user):
+    response = staff_client.get(reverse("admin:accounts_user_changelist"), {"q": "bruno"})
+
+    assert "bruno@exemplo.com" in response.text
+    assert "ana@exemplo.com" not in response.text
+
+
+def test_deactivate_action_skips_own_account(staff_client, user, other_user):
+    admin = User.objects.get(email="admin@exemplo.com")
+
+    response = staff_client.post(
+        reverse("admin:accounts_user_changelist"),
+        {
+            "action": "deactivate_users",
+            "_selected_action": [user.pk, other_user.pk, admin.pk],
+        },
+        follow=True,
+    )
+
+    assert "2 usuários desativados." in response.text
+    user.refresh_from_db()
+    other_user.refresh_from_db()
+    admin.refresh_from_db()
+    assert not user.is_active
+    assert not other_user.is_active
+    assert admin.is_active
