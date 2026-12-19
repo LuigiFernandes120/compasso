@@ -90,6 +90,8 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                # Menu lateral e alvo da busca do topo (apps/core/navigation.py).
+                "apps.core.context_processors.navigation",
             ],
         },
     },
