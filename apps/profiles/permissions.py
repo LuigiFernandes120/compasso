@@ -12,7 +12,7 @@ mora em `apps.projects.permissions` (fases 04 e 07).
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 
-from .models import ArtistMember, ArtistProfile
+from .models import ArtistMember, ArtistProfile, Participant
 
 
 def artist_profiles_for(user):
@@ -44,3 +44,13 @@ def require_artist_owner(user, artist_pk) -> ArtistProfile:
     if not membership.is_owner:
         raise PermissionDenied
     return membership.artist_profile
+
+
+def participants_for(user):
+    """
+    Participantes que o usuário enxerga nesta fase: os que ele cadastrou.
+
+    A partir da colaboração (fase 07), a visibilidade cresce para os participantes das
+    composições compartilhadas (DA-027).
+    """
+    return Participant.objects.filter(created_by=user)

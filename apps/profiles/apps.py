@@ -13,7 +13,7 @@ class ProfilesConfig(AppConfig):
         from apps.core import media
         from apps.core.trash import registry
 
-        from . import signals  # noqa: F401  (conecta os receptores)
+        from . import search, signals  # noqa: F401  (signals: conecta os receptores)
         from .models import ArtistMember, ArtistProfile, Profile
 
         # Imagens servidas por /midia/imagem/<tipo>/<id>/ (só para usuários logados).
@@ -36,3 +36,4 @@ class ProfilesConfig(AppConfig):
             queryset_for=owner_trash,
             can_restore=owner_can_restore,
         )
+        search.register()

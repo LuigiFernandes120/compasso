@@ -29,6 +29,7 @@ RESERVED_SLUGS = frozenset(
         "bem-vindo",
         "busca",
         "compasso",
+        "composicoes",
         "conta",
         "editar",
         "excluir",

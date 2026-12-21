@@ -33,8 +33,13 @@ from .forms import (
     ProfileForm,
     TransferOwnershipForm,
 )
-from .models import ArtistMember, ManagerLink, Participant
-from .permissions import artist_profiles_for, get_membership_or_404, require_artist_owner
+from .models import ArtistMember, ManagerLink
+from .permissions import (
+    artist_profiles_for,
+    get_membership_or_404,
+    participants_for,
+    require_artist_owner,
+)
 
 # --- Perfil do usuário -----------------------------------------------------------------
 
@@ -334,16 +339,6 @@ def link_decline(request, link_pk):
 
 
 # --- Participantes ---------------------------------------------------------------------
-
-
-def participants_for(user):
-    """
-    Participantes que o usuário enxerga nesta fase: os que ele cadastrou.
-
-    Nas fases de composições e direitos, a visibilidade cresce para os participantes das
-    composições compartilhadas (DA-027).
-    """
-    return Participant.objects.filter(created_by=user)
 
 
 def _search(user, term):
