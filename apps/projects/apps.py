@@ -13,7 +13,7 @@ class ProjectsConfig(AppConfig):
         from apps.core import media
         from apps.core.trash import registry
 
-        from . import search, signals  # noqa: F401  (signals: conecta os receptores)
+        from . import search, services, signals  # noqa: F401  (signals: conecta os receptores)
         from .models import Project
         from .permissions import Action, Role, can, project_role_q
 
@@ -31,4 +31,5 @@ class ProjectsConfig(AppConfig):
                 project_role_q(user, Role.OWNER)
             ),
             can_restore=lambda user, obj: can(user, Action.RESTORE, obj),
+            restore=lambda obj, user: services.restore_project(obj, by=user),
         )

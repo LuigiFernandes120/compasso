@@ -37,7 +37,12 @@ EDITOR_UP = {
     Action.MANAGE_TASKS,
     Action.VIEW_RIGHTS,
 }
-ADMIN_UP = {Action.EDIT_RIGHTS, Action.VIEW_FINANCE, Action.MANAGE_MEMBERS}
+ADMIN_UP = {
+    Action.EDIT_RIGHTS,
+    Action.VIEW_FINANCE,
+    Action.MANAGE_MEMBERS,
+    Action.MODERATE_COMMENTS,
+}
 ALLOWED = {
     Role.VIEWER: VIEWER_UP,
     Role.COMMENTER: VIEWER_UP | COMMENTER_UP,
@@ -94,6 +99,7 @@ DOC_ROWS = {
     "Editar divisão": [Action.EDIT_RIGHTS],
     "Ver financeiro": [Action.VIEW_FINANCE],
     "Convidar/remover": [Action.MANAGE_MEMBERS],
+    "Excluir comentário": [Action.MODERATE_COMMENTS],
     "Enviar para a lixeira": [Action.TRASH],
     "Restaurar da lixeira": [Action.RESTORE, Action.TRANSFER],
 }

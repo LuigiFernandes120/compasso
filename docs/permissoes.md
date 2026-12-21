@@ -36,6 +36,7 @@ Participantes com conta que constam em divisão de direitos **não** ganham aces
 | Editar divisão de direitos | ✔ | ✔ | — | — | — |
 | Ver financeiro/receitas da composição | ✔ | ✔ | — | — | — |
 | Convidar/remover membros e alterar papéis | ✔ | ✔* | — | — | — |
+| Excluir comentário de outra pessoa | ✔ | ✔ | — | — | — |
 | Enviar para a lixeira | ✔ | — | — | — | — |
 | Restaurar da lixeira, transferir propriedade | ✔ | — | — | — | — |
 
@@ -62,7 +63,7 @@ Mesma matriz, aplicada ao projeto (ver, editar nome/descrição, gerenciar membr
 # apps/projects/permissions.py
 class Action(StrEnum): VIEW, COMMENT, EDIT, MANAGE_FILES, CREATE_VERSION, CHANGE_STAGE,
     MANAGE_TASKS, UPDATE_OWN_TASK, VIEW_RIGHTS, EDIT_RIGHTS, VIEW_FINANCE,
-    MANAGE_MEMBERS, TRASH, RESTORE, TRANSFER
+    MANAGE_MEMBERS, MODERATE_COMMENTS, TRASH, RESTORE, TRANSFER
 
 def effective_role(user, obj) -> Role | None
 def can(user, action, obj) -> bool

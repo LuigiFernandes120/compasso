@@ -1,25 +1,34 @@
 """
-Regras que gravam projetos, membros e convites.
+Regras que gravam projetos, membros, convites, comentários e o registro de atividades.
 
 Em todas, a permissão é conferida aqui, e não só na view. As que mexem em membros travam
 antes a linha do **alvo** (composição ou projeto): assim duas mudanças simultâneas no
 mesmo alvo acontecem uma depois da outra, e nunca sobram dois proprietários ou nenhum.
 """
 
+from collections.abc import Callable
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
+from django.http import Http404
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.core.images import delete_replaced_file
 
-from .models import Invitation, Membership, Project, invitation_deadline
-from .permissions import Action, Role, can, manageable_roles, require
+from .models import ActivityLog, Comment, Invitation, Membership, Project, invitation_deadline
+from .permissions import ROLE_LABELS, Action, Role, can, manageable_roles, require
 
 User = get_user_model()
+Verb = ActivityLog.Verb
+
+COMMENT_MAX_LENGTH = 2000
+# Eventos iguais e seguidos da mesma pessoa neste intervalo viram um só (`merge=True`).
+MERGE_WINDOW = timedelta(minutes=10)
 
 
 class CollaborationError(Exception):
@@ -35,6 +44,50 @@ def _lock(target):
     return type(target).all_objects.select_for_update().get(pk=target.pk)
 
 
+# --- Atividades ------------------------------------------------------------------------
+
+
+def person_name(user) -> str:
+    """Nome para textos que outras pessoas leem. Nunca o e-mail, ao contrário de `profile.name`."""
+    return user.profile.display_name or user.full_name or _("Alguém")
+
+
+def log_activity(
+    actor, verb: str, summary: str, *, composition=None, project=None, data=None, merge=False
+) -> ActivityLog:
+    """
+    **Única** forma de gravar em `ActivityLog`. Chame dentro da transação da ação.
+
+    `summary` é o que a pessoa fez, sem o nome dela: "alterou a letra" é gravado como
+    "Ana alterou a letra". Não cite e-mails nem o conteúdo de comentários: todo mundo que
+    vê a composição lê este registro.
+
+    `merge=True` serve a ações que se repetem em sequência, como salvar cada seção da
+    letra: em vez de criar outra linha, atualiza a hora da última se ela for igual.
+    """
+    summary = f"{person_name(actor)} {summary}"[:255]
+    now = timezone.now()
+    if merge:
+        last = ActivityLog.objects.filter(composition=composition, project=project).first()
+        if (
+            last
+            and (last.actor_id, last.verb, last.summary) == (actor.pk, verb, summary)
+            and now - last.created_at < MERGE_WINDOW
+        ):
+            last.created_at = now
+            last.save(update_fields=["created_at"])
+            return last
+    return ActivityLog.objects.create(
+        actor=actor,
+        verb=verb,
+        summary=summary,
+        composition=composition,
+        project=project,
+        data=data or {},
+        created_at=now,
+    )
+
+
 # --- Projetos --------------------------------------------------------------------------
 
 
@@ -42,28 +95,56 @@ def _lock(target):
 def create_project(*, by, name: str, description: str = "", cover=None) -> Project:
     project = Project.objects.create(name=name, description=description, cover=cover or "")
     Membership.objects.create(project=project, user=by, role=Role.OWNER)
+    log_activity(by, Verb.CREATED, _("criou o projeto"), project=project)
     return project
 
 
+@transaction.atomic
 def update_project(project: Project, *, by, name: str, description: str, cover=None) -> Project:
     """`cover`: arquivo novo troca a capa, `False` a remove e `None` mantém a atual."""
     require(by, Action.EDIT, project)
     # Relido do banco: o formulário já pôs a capa nova na instância recebida.
     project = Project.objects.get(pk=project.pk)
     old_cover = project.cover.name
+    changed = [
+        name
+        for name, differs in (
+            (_("nome"), project.name != name),
+            (_("descrição"), project.description != description),
+            (_("capa"), cover is not None),
+        )
+        if differs
+    ]
     project.name, project.description = name, description
     if cover is not None:
         project.cover = cover or ""
     project.save()
-    delete_replaced_file(old_cover, project.cover)
+    if changed:
+        log_activity(
+            by,
+            Verb.UPDATED,
+            _("alterou o projeto: %(fields)s") % {"fields": ", ".join(changed)},
+            project=project,
+        )
+    # Depois do commit: se a gravação falhar, o projeto ainda precisa da capa antiga.
+    transaction.on_commit(lambda: delete_replaced_file(old_cover, project.cover))
     return project
 
 
+@transaction.atomic
 def trash_project(project: Project, *, by) -> None:
     require(by, Action.TRASH, project)
     # As composições continuam vivas e ligadas ao projeto; só o acesso herdado para de
     # valer, e volta se o projeto for restaurado.
     project.soft_delete()
+    log_activity(by, Verb.DELETED, _("enviou o projeto para a lixeira"), project=project)
+
+
+@transaction.atomic
+def restore_project(project: Project, *, by) -> None:
+    require(by, Action.RESTORE, project)
+    project.restore()
+    log_activity(by, Verb.RESTORED, _("restaurou o projeto"), project=project)
 
 
 @transaction.atomic
@@ -87,6 +168,14 @@ def add_composition(project: Project, composition, *, by) -> None:
         )
     composition.project = project
     composition.save(update_fields=["project", "updated_at"])
+    log_activity(
+        by,
+        Verb.COMPOSITION_ADDED,
+        _("colocou “%(title)s” no projeto “%(project)s”")
+        % {"title": composition.title, "project": project.name},
+        composition=composition,
+        project=project,
+    )
 
 
 @transaction.atomic
@@ -103,11 +192,31 @@ def remove_composition(composition, *, by) -> None:
         return
     if not can(by, Action.TRANSFER, composition) and not can(by, Action.EDIT, composition.project):
         raise PermissionDenied
-    composition.project = None
+    project, composition.project = composition.project, None
     composition.save(update_fields=["project", "updated_at"])
+    log_activity(
+        by,
+        Verb.COMPOSITION_REMOVED,
+        _("tirou “%(title)s” do projeto “%(project)s”")
+        % {"title": composition.title, "project": project.name},
+        composition=composition,
+        project=project,
+    )
 
 
 # --- Membros ---------------------------------------------------------------------------
+
+
+def _log_member(by, verb, template: str, membership: Membership) -> None:
+    """`template` pode usar `%(name)s` e `%(role)s`."""
+    values = {"name": person_name(membership.user), "role": ROLE_LABELS[Role(membership.role)]}
+    log_activity(
+        by,
+        verb,
+        template % values,
+        **_link(membership.target),
+        data={"user": membership.user_id, "role": str(membership.role)},
+    )
 
 
 def _require_manage(by, target, *roles: str) -> None:
@@ -136,15 +245,20 @@ def add_member(target, *, user, role: str, by) -> Membership:
     _require_manage(by, target, role)
     if Membership.objects.filter(**_link(target), user=user).exists():
         raise CollaborationError(_("%(name)s já é membro.") % {"name": user.get_full_name()})
-    return Membership.objects.create(**_link(target), user=user, role=role)
+    membership = Membership.objects.create(**_link(target), user=user, role=role)
+    _log_member(by, Verb.MEMBER_ADDED, _("adicionou %(name)s como %(role)s"), membership)
+    return membership
 
 
 @transaction.atomic
 def change_role(membership: Membership, *, role: str, by) -> Membership:
     target, membership = _locked_membership(membership)
     _require_manage(by, target, membership.role, role)
+    if membership.role == role:
+        return membership
     membership.role = role
     membership.save(update_fields=["role", "updated_at"])
+    _log_member(by, Verb.ROLE_CHANGED, _("mudou o papel de %(name)s para %(role)s"), membership)
     return membership
 
 
@@ -152,6 +266,7 @@ def change_role(membership: Membership, *, role: str, by) -> Membership:
 def remove_member(membership: Membership, *, by) -> None:
     target, membership = _locked_membership(membership)
     _require_manage(by, target, membership.role)
+    _log_member(by, Verb.MEMBER_REMOVED, _("removeu o acesso de %(name)s"), membership)
     membership.delete()
 
 
@@ -163,6 +278,7 @@ def leave(target, *, user) -> None:
         raise CollaborationError(_("Você não é membro direto."))
     if membership.is_owner:
         raise CollaborationError(_("O proprietário não pode sair. Transfira a propriedade antes."))
+    _log_member(user, Verb.MEMBER_REMOVED, _("saiu"), membership)
     membership.delete()
 
 
@@ -185,6 +301,7 @@ def transfer_ownership(target, *, to, by) -> None:
     for membership, role in ((current, Role.ADMIN), (new, Role.OWNER)):
         membership.role = role
         membership.save(update_fields=["role", "updated_at"])
+    _log_member(by, Verb.OWNER_CHANGED, _("transferiu a propriedade para %(name)s"), new)
 
 
 # --- Convites --------------------------------------------------------------------------
@@ -289,6 +406,9 @@ def accept_invitation(invitation: Invitation, *, user) -> Membership:
             membership.role = invitation.role
             membership.save(update_fields=["role", "updated_at"])
         _close(invitation, Invitation.Status.ACCEPTED, accepted_by=user)
+        _log_member(
+            user, Verb.MEMBER_ADDED, _("aceitou o convite e entrou como %(role)s"), membership
+        )
         return membership
 
 
@@ -316,3 +436,85 @@ def resend_invitation(invitation: Invitation, *, by) -> Invitation:
         invitation.expires_at = invitation_deadline()
         invitation.save(update_fields=["expires_at", "updated_at"])
         return invitation
+
+
+# --- Comentários -----------------------------------------------------------------------
+
+# Tipo de alvo → função (id) → (objeto vivo, composição dona), que lança `ObjectDoesNotExist`
+# se ele não existe. Cada app registra os seus no `ready()`; "task" chega na fase 09.
+_target_resolvers: dict[str, Callable[[int], tuple]] = {}
+
+
+def register_comment_target(target_type: str, resolver: Callable[[int], tuple]) -> None:
+    _target_resolvers[Comment.TargetType(target_type).value] = resolver
+
+
+def resolve_target(target_type: str, target_id: int) -> tuple:
+    """
+    Objeto comentado e a composição dona, na qual a permissão é conferida.
+
+    Tipo sem suporte, objeto inexistente ou na lixeira → 404.
+    """
+    resolver = _target_resolvers.get(target_type)
+    if resolver is None:
+        raise Http404
+    try:
+        return resolver(target_id)
+    except ObjectDoesNotExist as exc:
+        raise Http404 from exc
+
+
+def _clean_body(body: str) -> str:
+    # O navegador conta a quebra de linha como um caractere, mas envia \r\n.
+    body = body.replace("\r\n", "\n").strip()
+    if not body:
+        raise CollaborationError(_("Escreva alguma coisa."))
+    if len(body) > COMMENT_MAX_LENGTH:
+        raise CollaborationError(
+            _("O comentário passa de %(max)s caracteres.") % {"max": COMMENT_MAX_LENGTH}
+        )
+    if "\0" in body:  # o PostgreSQL não guarda este caractere
+        raise CollaborationError(_("O texto tem caracteres inválidos."))
+    return body
+
+
+@transaction.atomic
+def add_comment(target_type: str, target_id: int, *, by, body: str) -> Comment:
+    target, composition = resolve_target(target_type, target_id)
+    require(by, Action.COMMENT, composition)
+    comment = Comment.objects.create(
+        target_type=target_type, target_id=target.pk, author=by, body=_clean_body(body)
+    )
+    summary = (
+        _("comentou")
+        if target == composition
+        else _("comentou em “%(title)s”") % {"title": target.title}
+    )
+    # Só a referência: o texto pode ser editado ou excluído, e o registro não acompanharia.
+    log_activity(by, Verb.COMMENTED, summary, composition=composition, data={"comment": comment.pk})
+    return comment
+
+
+def require_author(comment: Comment, user) -> None:
+    if comment.author_id != user.pk:
+        raise PermissionDenied
+
+
+def edit_comment(comment: Comment, *, by, body: str) -> Comment:
+    """Só o autor edita, e enquanto ainda puder comentar."""
+    _target, composition = resolve_target(comment.target_type, comment.target_id)
+    require(by, Action.COMMENT, composition)
+    require_author(comment, by)
+    body = _clean_body(body)
+    if body != comment.body:
+        comment.body, comment.edited_at = body, timezone.now()
+        comment.save(update_fields=["body", "edited_at", "updated_at"])
+    return comment
+
+
+def delete_comment(comment: Comment, *, by) -> None:
+    """O autor apaga o próprio; administradores e proprietário apagam qualquer um."""
+    _target, composition = resolve_target(comment.target_type, comment.target_id)
+    is_author = comment.author_id == by.pk
+    require(by, Action.VIEW if is_author else Action.MODERATE_COMMENTS, composition)
+    comment.delete()

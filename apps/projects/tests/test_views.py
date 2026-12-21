@@ -38,7 +38,9 @@ def project(user):
 
 
 class TestProjects:
-    def test_create_edit_and_cover(self, auth_client, user, media_root):
+    def test_create_edit_and_cover(
+        self, auth_client, user, media_root, django_capture_on_commit_callbacks
+    ):
         cover = upload("capa.png", image_bytes())
         auth_client.post(url("create"), {"name": "EP", "description": "", "cover": cover})
         project = Project.objects.get()
@@ -52,12 +54,15 @@ class TestProjects:
         project.refresh_from_db()
         assert (project.name, project.cover.name) == ("EP 2", first)
 
-        auth_client.post(page, {"name": "EP 2", "cover": upload("nova.png", image_bytes())})
+        # A capa antiga só sai do disco depois do commit.
+        with django_capture_on_commit_callbacks(execute=True):
+            auth_client.post(page, {"name": "EP 2", "cover": upload("nova.png", image_bytes())})
         project.refresh_from_db()
         assert project.cover.name != first
         assert not (media_root / first).exists()
 
-        auth_client.post(page, {"name": "EP 2", "cover-clear": "on"})
+        with django_capture_on_commit_callbacks(execute=True):
+            auth_client.post(page, {"name": "EP 2", "cover-clear": "on"})
         project.refresh_from_db()
         assert not project.cover and not [p for p in media_root.rglob("*") if p.is_file()]
 

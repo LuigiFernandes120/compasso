@@ -55,6 +55,8 @@ class Action(StrEnum):
     EDIT_RIGHTS = "edit_rights"
     VIEW_FINANCE = "view_finance"
     MANAGE_MEMBERS = "manage_members"
+    # Excluir comentário de outra pessoa; o próprio autor não precisa dela.
+    MODERATE_COMMENTS = "moderate_comments"
     TRASH = "trash"
     RESTORE = "restore"
     TRANSFER = "transfer"
@@ -75,6 +77,7 @@ MINIMUM_ROLE: dict[Action, Role] = {
     Action.EDIT_RIGHTS: Role.ADMIN,
     Action.VIEW_FINANCE: Role.ADMIN,
     Action.MANAGE_MEMBERS: Role.ADMIN,
+    Action.MODERATE_COMMENTS: Role.ADMIN,
     Action.TRASH: Role.OWNER,
     Action.RESTORE: Role.OWNER,
     Action.TRANSFER: Role.OWNER,

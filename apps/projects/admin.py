@@ -4,7 +4,7 @@ from django.contrib import admin
 
 from apps.profiles.admin import ReadOnlyAdmin
 
-from .models import Invitation, Membership, Project
+from .models import ActivityLog, Comment, Invitation, Membership, Project
 
 
 @admin.register(Project)
@@ -33,3 +33,19 @@ class InvitationAdmin(ReadOnlyAdmin):
     search_fields = ("email",)
     # O link é pessoal: nem o suporte precisa dele.
     exclude = ("token",)
+
+
+@admin.register(Comment)
+class CommentAdmin(ReadOnlyAdmin):
+    list_display = ("author", "target_type", "target_id", "created_at", "edited_at")
+    list_filter = ("target_type",)
+    list_select_related = ("author",)
+    search_fields = ("author__email",)
+
+
+@admin.register(ActivityLog)
+class ActivityLogAdmin(ReadOnlyAdmin):
+    list_display = ("created_at", "summary", "verb", "composition", "project")
+    list_filter = ("verb",)
+    list_select_related = ("composition", "project")
+    search_fields = ("actor__email", "composition__title", "project__name")

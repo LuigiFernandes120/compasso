@@ -1,14 +1,16 @@
-"""Consultas de leitura de projetos, membros e convites."""
+"""Consultas de leitura de projetos, membros, convites, comentários e atividades."""
 
 import uuid
 
+from django.contrib.auth import get_user_model
 from django.db.models import Count, Q, QuerySet
+from django.utils import timezone
 
 from apps.compositions.models import Composition
 from apps.core.search import icontains_unaccent
 from apps.profiles.models import ManagerLink
 
-from .models import Invitation, Membership, Project
+from .models import ActivityLog, Comment, Invitation, Membership, Project
 from .permissions import Action, Role, allowed_actions, can, manageable_roles, role_q
 
 
@@ -101,3 +103,69 @@ def managed_links(user) -> QuerySet:
         .select_related("artist_profile")
         .order_by("artist_profile__stage_name")
     )
+
+
+# --- Comentários -----------------------------------------------------------------------
+
+
+def comments_of(target_type: str, target_id: int) -> QuerySet:
+    """Do mais antigo para o mais novo. A permissão é conferida na composição dona."""
+    return Comment.objects.filter(target_type=target_type, target_id=target_id).select_related(
+        "author__profile"
+    )
+
+
+def comment_counts(target_type: str, target_ids) -> dict[int, int]:
+    """Quantos comentários cada alvo tem, numa consulta só; sem comentários, fica de fora."""
+    return dict(
+        Comment.objects.filter(target_type=target_type, target_id__in=target_ids)
+        .order_by()
+        .values_list("target_id")
+        .annotate(total=Count("pk"))
+    )
+
+
+# --- Atividades ------------------------------------------------------------------------
+
+
+def composition_activity(user, composition) -> QuerySet:
+    return ActivityLog.objects.visible_to(user).filter(composition=composition)
+
+
+def project_activity(user, project) -> QuerySet:
+    """Eventos do projeto e das composições que estão nele agora."""
+    return ActivityLog.objects.visible_to(user).filter(
+        Q(project=project) | Q(composition__project=project)
+    )
+
+
+def recent_activity(user, limit: int = 10) -> QuerySet:
+    """Cartão "Atividade recente" do painel: só eventos de composições."""
+    return (
+        ActivityLog.objects.visible_to(user)
+        .filter(composition__isnull=False)
+        .select_related("actor__profile", "composition")[:limit]
+    )
+
+
+def activity_actors(events: QuerySet) -> QuerySet:
+    """Quem aparece em `events`, para o filtro por pessoa."""
+    return (
+        get_user_model()
+        .objects.filter(pk__in=events.order_by().values("actor"))
+        .select_related("profile")
+        .order_by("full_name", "pk")
+    )
+
+
+def with_local_day(events) -> list[ActivityLog]:
+    """
+    Anota `day` em cada evento, para agrupar na tela.
+
+    O dia é o do fuso da aplicação: em UTC, o que foi feito às 21h em Manaus cairia no
+    dia seguinte.
+    """
+    events = list(events)
+    for event in events:
+        event.day = timezone.localdate(event.created_at)
+    return events

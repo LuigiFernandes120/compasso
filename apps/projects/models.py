@@ -4,6 +4,8 @@ Colaboração e acesso (docs/permissoes.md, D-012, D-013 e D-019).
 - `Project`: coleção opcional de composições que compartilha membros com todas elas.
 - `Membership`: papel de uma pessoa em **uma** composição ou em **um** projeto.
 - `Invitation`: convite por e-mail que vira `Membership` quando aceito.
+- `Comment`: comentário numa composição, arquivo ou (fase 09) tarefa.
+- `ActivityLog`: quem fez o quê; só `services.log_activity` grava.
 
 Quem pode o quê é decidido em `permissions.py`; as gravações ficam em `services.py`.
 """
@@ -226,3 +228,130 @@ class Invitation(TargetedModel):
 
     def get_absolute_url(self):
         return reverse("projects:invitation", kwargs={"token": self.token})
+
+
+class Comment(TimeStampedModel):
+    """
+    Alvo genérico por (`target_type`, `target_id`), validado em `services.resolve_target`.
+
+    Sem chave estrangeira, o banco não apaga comentários em cascata: quem faz isso, quando
+    o alvo é excluído definitivamente, é o sinal em `signals.py`.
+    """
+
+    class TargetType(models.TextChoices):
+        COMPOSITION = "composition", _("Composição")
+        TASK = "task", _("Tarefa")
+        ATTACHMENT = "attachment", _("Arquivo")
+
+    target_type = models.CharField(_("tipo do alvo"), max_length=12, choices=TargetType.choices)
+    target_id = models.PositiveBigIntegerField(_("id do alvo"))
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="comments",
+        verbose_name=_("autor"),
+    )
+    # Texto simples; o HTML é gerado (e escapado) só ao exibir, em `comment_html`.
+    body = models.TextField(_("texto"), max_length=2000)
+    edited_at = models.DateTimeField(_("editado em"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("comentário")
+        verbose_name_plural = _("comentários")
+        ordering = ["created_at", "pk"]
+        indexes = [
+            models.Index(
+                fields=["target_type", "target_id", "created_at"], name="projects_comment_target"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.author} em {self.get_target_type_display()} {self.target_id}"
+
+
+class ActivityLogQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        """
+        Eventos que `user` pode ler: ele precisa ver **todos** os alvos do evento.
+
+        "Colocou a música X no projeto Y" cita os dois; quem só vê a música não deve
+        descobrir o projeto por aqui, nem o contrário.
+        """
+        from apps.compositions.models import Composition
+
+        return self.filter(
+            Q(composition__isnull=True) | Q(composition__in=Composition.objects.visible_to(user)),
+            Q(project__isnull=True) | Q(project__in=Project.objects.visible_to(user)),
+        )
+
+
+class ActivityLog(models.Model):
+    class Verb(models.TextChoices):
+        CREATED = "created", _("Criação")
+        UPDATED = "updated", _("Edição")
+        DELETED = "deleted", _("Exclusão")
+        RESTORED = "restored", _("Restauração")
+        LYRICS_UPDATED = "lyrics_updated", _("Letra alterada")
+        CREDIT_ADDED = "credit_added", _("Crédito adicionado")
+        CREDIT_REMOVED = "credit_removed", _("Crédito removido")
+        FILE_UPLOADED = "file_uploaded", _("Arquivo enviado")
+        FILE_UPDATED = "file_updated", _("Nova versão de arquivo")
+        FILE_DELETED = "file_deleted", _("Arquivo excluído")
+        FILE_RESTORED = "file_restored", _("Arquivo restaurado")
+        VERSION_CREATED = "version_created", _("Versão salva")
+        VERSION_RESTORED = "version_restored", _("Versão restaurada")
+        MEMBER_ADDED = "member_added", _("Entrada de membro")
+        MEMBER_REMOVED = "member_removed", _("Saída de membro")
+        ROLE_CHANGED = "role_changed", _("Papel alterado")
+        OWNER_CHANGED = "owner_changed", _("Propriedade transferida")
+        COMPOSITION_ADDED = "composition_added", _("Composição no projeto")
+        COMPOSITION_REMOVED = "composition_removed", _("Composição fora do projeto")
+        COMMENTED = "commented", _("Comentário")
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="activities",
+        verbose_name=_("quem fez"),
+    )
+    verb = models.CharField(_("evento"), max_length=20, choices=Verb.choices)
+    # Um evento pode citar os dois (uma composição que entrou num projeto).
+    composition = models.ForeignKey(
+        "compositions.Composition",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="activities",
+        verbose_name=_("composição"),
+    )
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="activities",
+        verbose_name=_("projeto"),
+    )
+    summary = models.CharField(_("resumo"), max_length=255)
+    data = models.JSONField(_("detalhes"), default=dict, blank=True)
+    created_at = models.DateTimeField(_("quando"), default=timezone.now)
+
+    objects = ActivityLogQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = _("atividade")
+        verbose_name_plural = _("atividades")
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(composition__isnull=False) | Q(project__isnull=False),
+                name="projects_activity_has_target",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["composition", "-created_at"], name="projects_activity_comp"),
+            models.Index(fields=["project", "-created_at"], name="projects_activity_proj"),
+        ]
+
+    def __str__(self):
+        return self.summary
