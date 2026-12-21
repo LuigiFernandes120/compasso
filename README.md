@@ -149,6 +149,14 @@ PowerShell), dá para omitir o `uv run`.
   diferenciar acentos. Mínimo de 2 caracteres.
 - `/lixeira/`: restaura ou apaga de vez o que você excluiu nos últimos 30 dias.
 
+## Lançamentos
+
+- `/lancamentos/`: singles, EPs e álbuns de um perfil artístico, com tracklist, capa, UPC, participantes e
+  links por plataforma. É preciso ter um perfil artístico.
+- O status vai de planejado a agendado (exige data e uma faixa) e a lançado (exige que a data tenha
+  chegado). Marcar como lançado leva as músicas à etapa "Lançada".
+- O acesso vem do perfil artístico: membros editam; só o responsável exclui ou desfaz um lançamento.
+
 ## Tarefas de manutenção
 
 ```bash

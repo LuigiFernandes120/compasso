@@ -18,6 +18,10 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 08 | Clicar num evento da aba Atividade e ir ao que mudou (versão, arquivo, comentário); os ids já ficam em `ActivityLog.data`. |
 | Fase 09 | Esconder do Kanban as tarefas concluídas há muito tempo, se a coluna ficar longa (DA-066). |
 | Fase 09 | Mover cartões do Kanban pelo teclado; hoje o caminho sem mouse é o campo de status da visão em lista. |
+| Fase 10 | Escolher como participante (feat.) o perfil de outra pessoa, por busca entre os perfis públicos da fase 18 (DA-068). |
+| Fase 10 | Cadastrar links de plataformas também para artistas e composições; o modelo já aceita os três alvos, mas só o lançamento tem tela. |
+| Fase 10 | Reordenar a tracklist pelo teclado (hoje só arrastando). |
+| Fase 10 | Capa em resolução original para download; hoje é reduzida para 512 px, como as demais imagens. |
 
 ## Implementadas
 

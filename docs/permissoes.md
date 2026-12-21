@@ -54,6 +54,7 @@ Mesma matriz, aplicada ao projeto (ver, editar nome/descrição, gerenciar membr
 - **Financeiro de projeto:** despesas/orçamento/receitas de um projeto ou lançamento: apenas `owner` e `admin`. Despesas pessoais: apenas o próprio usuário (e o gerente vinculado se `can_view_finance`).
 - **Gerente (`ManagerLink`):** o artista concede flags — `can_view_compositions`, `can_view_metrics`, `can_view_finance`. Tudo **somente leitura**. O vínculo precisa ser aceito pelo gerente e pode ser revogado pelo artista a qualquer momento.
 - **Perfil artístico:** membros com papel `owner` ou `member` (ver modelo de dados). Só `owner` edita o perfil, define o que é público e gerencia vínculos com gerentes.
+- **Lançamentos:** o papel vem do perfil artístico do lançamento (`apps/releases/permissions.py`). `member` vê e edita; `owner` também exclui, restaura e desfaz um lançamento publicado; o gerente com `can_view_compositions` só vê. Só entra na tracklist uma composição que a pessoa pode ver. Artistas participantes (feat.) não dão acesso a ninguém (DA-067 a DA-072).
 - **Métricas:** ver métricas de uma composição exige ao menos `viewer` na composição; ver métricas do artista exige ser membro do perfil artístico ou gerente com `can_view_metrics`. Editar/importar métricas: `editor`+ na composição, ou `owner` do perfil artístico.
 - **Lixeira:** itens em lixeira ficam invisíveis para todos exceto o `owner`, na tela “Lixeira”.
 
@@ -69,9 +70,13 @@ def effective_role(user, obj) -> Role | None
 def can(user, action, obj) -> bool
 def require(user, action, obj) -> None   # lança Http404 se não pode ver; PermissionDenied se pode ver mas não agir
 
+# Modelos cujo papel não vem de Membership (fase 10: Release)
+def register_policy(model, *, view, allowed_actions) -> None
+
 # QuerySets
 Composition.objects.visible_to(user)     # já aplica papel efetivo, lixeira e gerente
 Project.objects.visible_to(user)
+Release.objects.visible_to(user)
 ```
 
 Na **fase 04** (anterior à colaboração) a mesma API já existe com regra provisória “somente o criador é `owner`”; a fase 07 apenas amplia a implementação, sem mudar quem a chama.
