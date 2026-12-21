@@ -1,0 +1,206 @@
+"""
+Varredura de segurança (IDOR): cada rota com id é aberta por quem não devia.
+
+`ROUTES` é a tabela única das rotas que mexem em composições, arquivos, versões e
+projetos. **Ao criar uma rota, acrescente-a aqui**: `test_table_is_complete` falha se
+alguma ficar de fora. Para cada uma, conferimos:
+
+- pessoa sem vínculo → 404, sem revelar que o objeto existe;
+- leitor (`viewer`) → 200 na leitura e 403 na escrita;
+- proprietário → funciona.
+"""
+
+from dataclasses import dataclass, field
+
+import pytest
+from django.urls import get_resolver, reverse
+
+from apps.accounts.tests.factories import UserFactory
+from apps.compositions import services as compositions
+from apps.compositions.tests.factories import CompositionFactory
+from apps.compositions.tests.files import upload, wav_bytes
+from apps.profiles.models import Participant
+from apps.projects import services as projects
+from apps.projects.permissions import Role
+from apps.projects.tests.factories import ProjectFactory, join
+
+pytestmark = pytest.mark.django_db
+
+READ, WRITE = "GET", "POST"
+
+
+@dataclass(frozen=True)
+class Route:
+    name: str
+    method: str
+    # Nomes de atributos de `world` (ou textos fixos) que preenchem a URL.
+    args: tuple = ("song",)
+    data: dict = field(default_factory=dict)  # valores que começam com "@" vêm do `world`
+
+    def __str__(self):
+        return f"{self.name} {self.method} {'/'.join(self.args)}"
+
+
+def sharing_routes(kind, target, member, invite):
+    base = (f"={kind}", target)
+    return [
+        Route("projects:invite", WRITE, base, {"email": "novo@exemplo.com", "role": "viewer"}),
+        Route("projects:member_role", WRITE, (*base, member), {"role": "editor"}),
+        Route("projects:member_remove", WRITE, (*base, member)),
+        Route("projects:transfer", WRITE, base, {"member": f"@{member}"}),
+        Route("projects:invitation_cancel", WRITE, (*base, invite)),
+        Route("projects:invitation_resend", WRITE, (*base, invite)),
+    ]
+
+
+SECTION = ("song", "section")
+ATTACHMENT = ("song", "attachment")
+SECTION_DATA = {"kind": "verse", "label": "", "text": "x"}
+ROUTES = [
+    Route("compositions:detail", READ),
+    *(
+        Route("compositions:tab", READ, ("song", f"={slug}"))
+        for slug in ("resumo", "letra", "arquivos", "versoes", "compartilhamento")
+    ),
+    Route("compositions:edit", WRITE, data={"title": "X", "status": "draft"}),
+    Route("compositions:trash", WRITE),
+    Route("compositions:credit_add", WRITE, data={"participant": "@person", "role": "composer"}),
+    Route("compositions:credit_remove", WRITE, ("song", "credit")),
+    Route("compositions:attachment_add", WRITE, data={"category": "demo", "title": "X"}),
+    Route("compositions:version_add", WRITE, ATTACHMENT),
+    Route("compositions:attachment_trash", WRITE, ATTACHMENT),
+    Route("compositions:version_create", WRITE, data={"note": "outra"}),
+    Route("compositions:version_compare", READ),
+    Route("compositions:version_detail", READ, ("song", "=1")),
+    Route("compositions:version_restore", WRITE, ("song", "=1")),
+    Route("compositions:lyrics_editor", "GET-EDIT"),
+    Route("compositions:lyrics_full", READ),
+    Route("compositions:section_order", WRITE, data={"order": "@section"}),
+    Route("compositions:section_add", WRITE, data={"kind": "verse"}),
+    Route("compositions:section", WRITE, SECTION, SECTION_DATA),
+    Route("compositions:section_edit", "GET-EDIT", SECTION),
+    Route("compositions:section_remove", WRITE, SECTION),
+    Route("compositions:section_duplicate", WRITE, SECTION),
+    Route("files:serve", READ, ("file",)),
+    Route("projects:detail", READ, ("project",)),
+    Route("projects:edit", WRITE, ("project",), {"name": "X"}),
+    Route("projects:trash", WRITE, ("project",)),
+    Route("projects:composition_add", WRITE, ("project",), {"composition": "@loose"}),
+    Route("projects:composition_remove", WRITE, ("song",)),
+    *sharing_routes("composicao", "song", "song_member", "song_invite"),
+    *sharing_routes("projeto", "project", "project_member", "project_invite"),
+]
+
+# Rotas com argumentos que seguem outra regra, com o teste que as cobre.
+EXEMPT = {
+    # Qualquer membro pode sair, inclusive o leitor (apps/projects/tests/test_views.py).
+    "projects:leave",
+    # Acesso pelo token do e-mail, e não pelo papel (test_views.py, TestInvitationPages).
+    "projects:invitation",
+    "projects:invitation_accept",
+    "projects:invitation_decline",
+    # Só do empresário vinculado (test_views.py, TestManagedArea).
+    "projects:managed_artist",
+}
+
+
+@pytest.fixture
+def world(user, media_root):
+    """Uma composição com tudo dentro, num projeto, cada um com membro e convite."""
+    song = CompositionFactory(by=user, title="Maré")
+    person = Participant.objects.create(created_by=user, name="Rui")
+    section = compositions.add_section(song, kind="verse", text="o mar")
+    credit = compositions.add_credit(song, participant=person, role="producer")
+    attachment = compositions.upload_new_attachment(
+        song, by=user, file=upload("a.wav", wav_bytes()), title="Guia", category="demo"
+    )
+    compositions.create_version(song, author=user, note="primeira")
+    # Muda algo depois da versão: restaurar e salvar outra precisam ter efeito.
+    compositions.update_composition(song, bpm=100)
+    project = ProjectFactory(by=user)
+    projects.add_composition(project, song, by=user)
+
+    def invite(target):
+        return projects.invite(target, email="convite@exemplo.com", role=Role.VIEWER, by=user)
+
+    objects = {
+        "song": song,
+        "loose": CompositionFactory(by=user),
+        "person": person,
+        "section": section,
+        "credit": credit,
+        "attachment": attachment,
+        "file": attachment.current_version,
+        "project": project,
+        "song_member": join(song, UserFactory(), Role.COMMENTER),
+        "project_member": join(project, UserFactory(), Role.COMMENTER),
+        "song_invite": invite(song),
+        "project_invite": invite(project),
+    }
+    return {name: obj.pk for name, obj in objects.items()} | {"song_obj": song, "proj_obj": project}
+
+
+def request(client, route, world):
+    args = [arg[1:] if arg.startswith("=") else world[arg] for arg in route.args]
+    url = reverse(route.name, args=args)
+    if route.method != WRITE:
+        return client.get(url)
+    data = {
+        key: world[value[1:]] if value.startswith("@") else value
+        for key, value in route.data.items()
+    }
+    return client.post(url, data)
+
+
+@pytest.mark.parametrize("route", ROUTES, ids=str)
+def test_stranger_gets_404(client, other_user, world, route):
+    client.force_login(other_user)
+
+    assert request(client, route, world).status_code == 404
+
+
+@pytest.mark.parametrize("route", ROUTES, ids=str)
+def test_viewer_reads_but_does_not_write(client, other_user, world, route):
+    join(world["song_obj"], other_user, Role.VIEWER)
+    join(world["proj_obj"], other_user, Role.VIEWER)
+    client.force_login(other_user)
+
+    expected = 200 if route.method == READ else 403
+
+    assert request(client, route, world).status_code == expected
+
+
+@pytest.mark.parametrize("route", ROUTES, ids=str)
+def test_owner_is_allowed(auth_client, world, route):
+    assert request(auth_client, route, world).status_code in (200, 204, 302)
+
+
+@pytest.mark.parametrize("route", ROUTES, ids=str)
+def test_anonymous_goes_to_login(client, world, route):
+    response = request(client, route, world)
+
+    assert response.status_code == 302 and response.url.startswith(reverse("accounts:login"))
+
+
+def test_child_of_another_target_gets_404(auth_client, user, world):
+    """Ser proprietário de uma composição não abre os filhos de outra pela mesma rota."""
+    mine = CompositionFactory(by=user).pk
+    my_project = ProjectFactory(by=user).pk
+    children = [route for route in ROUTES if len([a for a in route.args if a[0] != "="]) == 2]
+    assert len(children) >= 12
+
+    for route in children:
+        target = my_project if route.args[1] == "project" else mine
+        mixed = {**world, "song": mine, "project": target}
+        assert request(auth_client, route, mixed).status_code == 404, route
+
+
+def test_table_is_complete():
+    names = set()
+    for namespace in ("compositions", "files", "projects"):
+        _prefix, resolver = get_resolver().namespace_dict[namespace]
+        for name, matches in resolver.reverse_dict.lists():
+            if isinstance(name, str) and any(params for match in matches for _, params in match[0]):
+                names.add(f"{namespace}:{name}")
+
+    assert names == {route.name for route in ROUTES} | EXEMPT
