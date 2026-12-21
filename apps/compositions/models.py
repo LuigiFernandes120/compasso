@@ -107,6 +107,16 @@ class Composition(TimeStampedModel, SoftDeleteModel):
         ARCHIVED = "archived", _("Arquivada")
 
     title = models.CharField(_("título"), max_length=200)
+    # Coleção opcional (D-019). Os membros do projeto têm nela o mesmo papel.
+    project = models.ForeignKey(
+        "projects.Project",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="compositions",
+        verbose_name=_("projeto"),
+    )
     # SET_NULL: o administrador pode remover um gênero da lista sem afetar as músicas.
     genre = models.ForeignKey(
         "profiles.Genre",

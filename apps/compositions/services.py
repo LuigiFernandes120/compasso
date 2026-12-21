@@ -22,7 +22,8 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
 from apps.profiles.models import ArtistProfile, Genre, Participant
-from apps.projects.permissions import Action, require
+from apps.projects.models import Membership
+from apps.projects.permissions import Action, Role, require
 
 from .models import (
     Attachment,
@@ -82,6 +83,7 @@ def create_composition(*, by, tags: Iterable[str] = (), artist_profiles=(), **fi
     _apply(composition, fields)
     set_tags(composition, tags)
     composition.artist_profiles.set(artist_profiles)
+    Membership.objects.create(composition=composition, user=by, role=Role.OWNER)
     return composition
 
 

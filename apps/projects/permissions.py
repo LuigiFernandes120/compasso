@@ -3,19 +3,20 @@
 
 Views, templates, selectors e serviços perguntam aqui; ninguém compara papéis "na mão".
 
-**Regra provisória (fase 04):** só existe um papel, o de `owner`, dado a quem criou o
-objeto. A fase 07 amplia `effective_role` e `visible_q` com memberships, projetos e
-empresários, sem mudar quem chama esta API.
+O papel efetivo é o **maior** entre o papel direto, o herdado do projeto e o de leitura
+do empresário vinculado. A regra existe em duas formas que precisam mudar juntas:
+`effective_role` (um objeto) e `role_q`/`project_role_q` (consultas).
 
-Este módulo não importa modelos de outros apps de propósito: os próprios modelos usam
-`visible_q`, e um import de volta seria circular.
+Este módulo só importa modelos dentro das funções: os próprios modelos usam `visible_q`,
+e um import no topo seria circular.
 """
 
 from enum import StrEnum
 
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import Http404
+from django.utils.translation import gettext_lazy as _
 
 
 class Role(StrEnum):
@@ -30,6 +31,15 @@ class Role(StrEnum):
     @property
     def rank(self) -> int:
         return list(type(self)).index(self)
+
+
+ROLE_LABELS = {
+    Role.VIEWER: _("Leitor(a)"),
+    Role.COMMENTER: _("Comentarista"),
+    Role.EDITOR: _("Editor(a)"),
+    Role.ADMIN: _("Administrador(a)"),
+    Role.OWNER: _("Proprietário(a)"),
+}
 
 
 class Action(StrEnum):
@@ -71,34 +81,102 @@ MINIMUM_ROLE: dict[Action, Role] = {
 }
 
 
-def visible_q(user) -> Q:
-    """
-    Filtro com os objetos em que `user` tem algum papel, para uso em QuerySets.
+def _roles_from(minimum: Role) -> list[str]:
+    return [role.value for role in Role if role.rank >= minimum.rank]
 
-    É a versão "em lote" de `effective_role`: as duas precisam mudar juntas.
+
+def _memberships(user, minimum: Role):
+    from .models import Membership
+
+    return Membership.objects.filter(user=user, role__in=_roles_from(minimum))
+
+
+def _manager_links(user):
+    """Vínculos que dão leitura das composições: ativos, com a flag e artista fora da lixeira."""
+    from apps.profiles.models import ManagerLink
+
+    return ManagerLink.objects.filter(
+        manager=user,
+        status=ManagerLink.Status.ACTIVE,
+        can_view_compositions=True,
+        artist_profile__deleted_at__isnull=True,
+    )
+
+
+def role_q(user, minimum: Role = Role.VIEWER) -> Q:
+    """
+    Filtro com as **composições** em que o papel efetivo de `user` é pelo menos `minimum`.
+
+    São subconsultas `EXISTS`, e não JOINs: tudo cabe numa consulta só e uma composição
+    alcançada por dois caminhos não aparece repetida.
     """
     if not user.is_authenticated:
         return Q(pk__in=[])
-    return Q(created_by=user)
+    memberships = _memberships(user, minimum)
+    q = Q(Exists(memberships.filter(composition=OuterRef("pk")))) | Q(
+        # Um projeto na lixeira não dá acesso a ninguém até ser restaurado.
+        Exists(memberships.filter(project=OuterRef("project"), project__deleted_at__isnull=True))
+    )
+    if minimum == Role.VIEWER:
+        q |= Q(Exists(_manager_links(user).filter(artist_profile__compositions=OuterRef("pk"))))
+    return q
+
+
+def project_role_q(user, minimum: Role = Role.VIEWER) -> Q:
+    """Como `role_q`, para **projetos** (neles só vale o papel direto)."""
+    if not user.is_authenticated:
+        return Q(pk__in=[])
+    return Q(Exists(_memberships(user, minimum).filter(project=OuterRef("pk"))))
+
+
+# Nomes usados pelos `visible_to` dos QuerySets.
+visible_q = role_q
+project_visible_q = project_role_q
 
 
 def effective_role(user, obj) -> Role | None:
-    """Maior papel de `user` em `obj`, ou `None` se ele não tem acesso."""
+    """Maior papel de `user` em `obj` (composição ou projeto), ou `None` sem acesso."""
+    from .models import Project
+
     if not user.is_authenticated:
         return None
-    if obj.created_by_id == user.pk:
-        return Role.OWNER
+    memberships = _memberships(user, Role.VIEWER)
+    if isinstance(obj, Project):
+        roles = memberships.filter(project=obj)
+    else:
+        roles = memberships.filter(
+            Q(composition=obj)
+            | Q(
+                project__isnull=False,
+                project=obj.project_id,
+                project__deleted_at__isnull=True,
+            )
+        )
+    found = [Role(role) for role in roles.values_list("role", flat=True)]
+    if found:
+        return max(found, key=lambda role: role.rank)
+    if (
+        not isinstance(obj, Project)
+        and _manager_links(user).filter(artist_profile__compositions=obj).exists()
+    ):
+        return Role.VIEWER
     return None
 
 
-def can(user, action: Action, obj) -> bool:
+def allowed_actions(user, obj) -> frozenset[Action]:
+    """Tudo o que `user` pode fazer em `obj`, calculando o papel uma vez só."""
     role = effective_role(user, obj)
     if role is None:
-        return False
+        return frozenset()
+    allowed = {action for action in Action if role.rank >= MINIMUM_ROLE[action].rank}
     # Na lixeira o item só pode ser restaurado (ou apagado de vez, que usa a mesma regra).
-    if getattr(obj, "is_deleted", False) and action != Action.RESTORE:
-        return False
-    return role.rank >= MINIMUM_ROLE[action].rank
+    if obj.is_deleted:
+        allowed &= {Action.RESTORE}
+    return frozenset(allowed)
+
+
+def can(user, action: Action, obj) -> bool:
+    return action in allowed_actions(user, obj)
 
 
 def require(user, action: Action, obj) -> None:
@@ -108,8 +186,23 @@ def require(user, action: Action, obj) -> None:
     Quem não pode nem ver recebe 404 (não revelamos que o objeto existe); quem vê mas
     não pode agir recebe 403.
     """
-    if can(user, action, obj):
+    allowed = allowed_actions(user, obj)
+    if action in allowed:
         return
-    if can(user, Action.VIEW, obj):
+    if Action.VIEW in allowed:
         raise PermissionDenied
     raise Http404
+
+
+def manageable_roles(user, obj) -> list[Role]:
+    """
+    Papéis que `user` pode conceder, alterar e remover em `obj` (nota da matriz, §3).
+
+    O `owner` nunca entra: ele só muda por transferência de propriedade.
+    """
+    actions = allowed_actions(user, obj)
+    if Action.MANAGE_MEMBERS not in actions:
+        return []
+    roles = [Role.EDITOR, Role.COMMENTER, Role.VIEWER]
+    # Só quem pode transferir (o owner) mexe em administradores.
+    return [Role.ADMIN, *roles] if Action.TRANSFER in actions else roles
