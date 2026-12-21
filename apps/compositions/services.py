@@ -1,6 +1,8 @@
 """
 Regras de negócio que gravam composições, letra, créditos e tags.
 
+`by` é quem faz a ação: ela vai para o registro de atividades (`log_activity`).
+
 As views validam a entrada, conferem a permissão e chamam estas funções. Recusas
 previsíveis viram `CompositionError`, com a mensagem pronta para a interface.
 
@@ -22,8 +24,9 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
 from apps.profiles.models import ArtistProfile, Genre, Participant
-from apps.projects.models import Membership
+from apps.projects.models import ActivityLog, Membership
 from apps.projects.permissions import Action, Role, require
+from apps.projects.services import log_activity
 
 from .models import (
     Attachment,
@@ -39,6 +42,8 @@ from .uploads import validate_upload
 from .validators import normalize_isrc
 
 logger = logging.getLogger(__name__)
+
+Verb = ActivityLog.Verb
 
 NOTE_MIN_LENGTH = 3
 
@@ -84,17 +89,43 @@ def create_composition(*, by, tags: Iterable[str] = (), artist_profiles=(), **fi
     set_tags(composition, tags)
     composition.artist_profiles.set(artist_profiles)
     Membership.objects.create(composition=composition, user=by, role=Role.OWNER)
+    log_activity(by, Verb.CREATED, _("criou a composição"), composition=composition)
     return composition
 
 
-@transaction.atomic
-def update_composition(composition, *, tags=None, artist_profiles=None, **fields):
-    """Atualiza só o que foi passado; `None` em tags/artistas mantém os atuais."""
+def _update(composition, *, tags=None, artist_profiles=None, **fields) -> list[str]:
+    """Atualiza só o que foi passado e devolve os nomes, para a tela, do que mudou."""
+    # Relida do banco: o formulário já pôs os valores novos na instância recebida.
+    before = Composition.objects.get(pk=composition.pk)
     _apply(composition, fields)
+    changed = [
+        str(Composition._meta.get_field(name).verbose_name)
+        for name in fields
+        if getattr(before, name) != getattr(composition, name)
+    ]
     if tags is not None:
-        set_tags(composition, tags)
+        old = set(composition.tags.all())
+        if old != set(set_tags(composition, tags)):
+            changed.append(_("tags"))
     if artist_profiles is not None:
+        old = set(composition.artist_profiles.all())
         composition.artist_profiles.set(artist_profiles)
+        if old != set(artist_profiles):
+            changed.append(_("artistas"))
+    return changed
+
+
+@transaction.atomic
+def update_composition(composition, *, by, tags=None, artist_profiles=None, **fields):
+    """Atualiza só o que foi passado; `None` em tags/artistas mantém os atuais."""
+    changed = _update(composition, tags=tags, artist_profiles=artist_profiles, **fields)
+    if changed:
+        log_activity(
+            by,
+            Verb.UPDATED,
+            _("alterou: %(fields)s") % {"fields": ", ".join(changed)},
+            composition=composition,
+        )
     return composition
 
 
@@ -103,12 +134,14 @@ def trash_composition(composition: Composition, *, by) -> None:
     require(by, Action.TRASH, composition)
     # Letra, créditos e tags continuam ligados à composição: restaurar traz tudo de volta.
     composition.soft_delete()
+    log_activity(by, Verb.DELETED, _("enviou a composição para a lixeira"), composition=composition)
 
 
 @transaction.atomic
 def restore_composition(composition: Composition, *, by) -> None:
     require(by, Action.RESTORE, composition)
     composition.restore()
+    log_activity(by, Verb.RESTORED, _("restaurou a composição"), composition=composition)
 
 
 # --- Tags ------------------------------------------------------------------------------
@@ -153,14 +186,26 @@ def set_tags(composition: Composition, names: Iterable[str]) -> list[Tag]:
 # --- Letra -----------------------------------------------------------------------------
 
 
+def _log_lyrics(composition: Composition, by) -> None:
+    # O editor salva uma seção por vez: sem `merge`, uma revisão encheria a lista.
+    log_activity(by, Verb.LYRICS_UPDATED, _("alterou a letra"), composition=composition, merge=True)
+
+
 @transaction.atomic
-def set_lyrics(composition: Composition, sections: Iterable[dict]) -> list[LyricSection]:
+def set_lyrics(composition: Composition, sections: Iterable[dict], *, by) -> list[LyricSection]:
     """
     Substitui a letra inteira por `sections` (dicts com `kind`, `label` e `text`).
 
     A ordem recebida vira `position` 1, 2, 3... Usada quando a letra vem pronta (dados de
-    demonstração, restauração de versões); o editor altera uma seção por vez.
+    demonstração); o editor altera uma seção por vez.
     """
+    created = _replace_lyrics(composition, sections)
+    _log_lyrics(composition, by)
+    return created
+
+
+def _replace_lyrics(composition, sections) -> list[LyricSection]:
+    """Exige uma transação aberta por quem chama."""
     _lock(composition)
     composition.lyric_sections.all().delete()
     created = []
@@ -181,7 +226,7 @@ def set_lyrics(composition: Composition, sections: Iterable[dict]) -> list[Lyric
 
 
 @transaction.atomic
-def add_section(composition, *, kind: str, label: str = "", text: str = "") -> LyricSection:
+def add_section(composition, *, by, kind: str, label: str = "", text: str = "") -> LyricSection:
     """Acrescenta uma seção no fim da letra."""
     _lock(composition)
     last = composition.lyric_sections.aggregate(last=Max("position"))["last"] or 0
@@ -189,20 +234,25 @@ def add_section(composition, *, kind: str, label: str = "", text: str = "") -> L
         kind=kind, label=label, text=text, position=last + 1
     )
     _touch(composition)
+    _log_lyrics(composition, by)
     return section
 
 
 @transaction.atomic
-def update_section(section: LyricSection, *, kind: str, label: str, text: str) -> LyricSection:
+def update_section(section: LyricSection, *, by, kind: str, label: str, text: str) -> LyricSection:
+    # Relida do banco, como em `_update`. Salvar sem mudar nada não vira atividade.
+    before = LyricSection.objects.values_list("kind", "label", "text").get(pk=section.pk)
     section.kind, section.label, section.text = kind, label, text
     # Sem `position`: outra aba pode ter reordenado a letra enquanto o texto era editado.
     section.save(update_fields=["kind", "label", "text", "updated_at"])
     _touch(section.composition)
+    if before != (kind, label, text):
+        _log_lyrics(section.composition, by)
     return section
 
 
 @transaction.atomic
-def remove_section(section: LyricSection) -> None:
+def remove_section(section: LyricSection, *, by) -> None:
     composition = section.composition
     _lock(composition)
     # Relida depois da trava: a posição em memória pode estar velha.
@@ -212,10 +262,11 @@ def remove_section(section: LyricSection) -> None:
     # Fecha o buraco para `position` continuar contínuo.
     composition.lyric_sections.filter(position__gt=position).update(position=F("position") - 1)
     _touch(composition)
+    _log_lyrics(composition, by)
 
 
 @transaction.atomic
-def duplicate_section(section: LyricSection) -> LyricSection:
+def duplicate_section(section: LyricSection, *, by) -> LyricSection:
     """Copia a seção logo abaixo da original (refrões repetidos); depois é só arrastar."""
     composition = section.composition
     _lock(composition)
@@ -230,11 +281,12 @@ def duplicate_section(section: LyricSection) -> LyricSection:
         position=section.position + 1,
     )
     _touch(composition)
+    _log_lyrics(composition, by)
     return copy
 
 
 @transaction.atomic
-def reorder_sections(composition: Composition, ordered_ids: list[int]) -> None:
+def reorder_sections(composition: Composition, ordered_ids: list[int], *, by) -> None:
     """
     Aplica a ordem enviada pelo arrastar e soltar.
 
@@ -250,13 +302,19 @@ def reorder_sections(composition: Composition, ordered_ids: list[int]) -> None:
         sections[pk].position = position
     LyricSection.objects.bulk_update(sections.values(), ["position"])
     _touch(composition)
+    _log_lyrics(composition, by)
 
 
 # --- Créditos --------------------------------------------------------------------------
 
 
+def _log_credit(by, verb, template: str, credit: Credit) -> None:
+    values = {"name": credit.participant.name, "role": credit.get_role_display()}
+    log_activity(by, verb, template % values, composition=credit.composition)
+
+
 @transaction.atomic
-def add_credit(composition: Composition, *, participant, role: str) -> Credit:
+def add_credit(composition: Composition, *, participant, role: str, by) -> Credit:
     credit, created = Credit.objects.get_or_create(
         composition=composition, participant=participant, role=role
     )
@@ -266,17 +324,29 @@ def add_credit(composition: Composition, *, participant, role: str) -> Credit:
             % {"name": participant.name, "role": credit.get_role_display()}
         )
     _touch(composition)
+    _log_credit(by, Verb.CREDIT_ADDED, _("adicionou o crédito de %(name)s (%(role)s)"), credit)
     return credit
 
 
 @transaction.atomic
-def remove_credit(credit: Credit) -> None:
+def remove_credit(credit: Credit, *, by) -> None:
     composition = credit.composition
+    _log_credit(by, Verb.CREDIT_REMOVED, _("removeu o crédito de %(name)s (%(role)s)"), credit)
     credit.delete()
     _touch(composition)
 
 
 # --- Arquivos --------------------------------------------------------------------------
+
+
+def _log_file(by, verb, template: str, attachment: Attachment, **values) -> None:
+    log_activity(
+        by,
+        verb,
+        template % {"title": attachment.title, **values},
+        composition=attachment.composition,
+        data={"attachment": attachment.pk},
+    )
 
 
 def _clean_original_name(name: str) -> str:
@@ -334,6 +404,7 @@ def upload_new_attachment(
         composition=composition, category=category, title=title, created_by=by
     )
     _create_version(attachment, by=by, file=file, note=note)
+    _log_file(by, Verb.FILE_UPLOADED, _("enviou o arquivo “%(title)s”"), attachment)
     return attachment
 
 
@@ -341,7 +412,10 @@ def upload_new_attachment(
 def upload_new_version(attachment: Attachment, *, by, file, note: str = "") -> AttachmentVersion:
     # Trava o anexo: dois envios simultâneos não podem calcular o mesmo número.
     Attachment.objects.select_for_update().get(pk=attachment.pk)
-    return _create_version(attachment, by=by, file=file, note=note)
+    version = _create_version(attachment, by=by, file=file, note=note)
+    template = _("enviou a versão %(number)s do arquivo “%(title)s”")
+    _log_file(by, Verb.FILE_UPDATED, template, attachment, number=version.number)
+    return version
 
 
 @transaction.atomic
@@ -349,6 +423,7 @@ def trash_attachment(attachment: Attachment, *, by) -> None:
     require(by, Action.MANAGE_FILES, attachment.composition)
     attachment.soft_delete()
     _touch(attachment.composition)
+    _log_file(by, Verb.FILE_DELETED, _("excluiu o arquivo “%(title)s”"), attachment)
 
 
 @transaction.atomic
@@ -356,6 +431,7 @@ def restore_attachment(attachment: Attachment, *, by) -> None:
     require(by, Action.RESTORE, attachment.composition)
     attachment.restore()
     _touch(attachment.composition)
+    _log_file(by, Verb.FILE_RESTORED, _("restaurou o arquivo “%(title)s”"), attachment)
 
 
 # --- Versões da composição -------------------------------------------------------------
@@ -394,6 +470,13 @@ def create_version(composition: Composition, *, author, note: str) -> Compositio
             _("Nada mudou desde a versão %(number)s.")
             % {"number": composition.versions.first().number}
         )
+    log_activity(
+        author,
+        Verb.VERSION_CREATED,
+        _("salvou a versão %(number)s") % {"number": version.number},
+        composition=composition,
+        data={"version": version.number},
+    )
     return version
 
 
@@ -435,7 +518,7 @@ def _restore(version: CompositionVersion, actor, copied_files: list) -> RestoreR
     snapshot, warnings = version.snapshot, []
     _restore_metadata(composition, snapshot, warnings)
     _restore_credits(composition, snapshot, warnings)
-    set_lyrics(composition, snapshot["sections"])
+    _replace_lyrics(composition, snapshot["sections"])
     for item in snapshot["attachments"]:
         _restore_attachment_version(composition, item, actor, copied_files, warnings)
 
@@ -453,6 +536,16 @@ def _restore(version: CompositionVersion, actor, copied_files: list) -> RestoreR
         raise CompositionError(
             _("A composição já está igual à versão %(number)s.") % {"number": version.number}
         )
+    # Um evento só: as funções internas usadas acima não registram letra, dados e arquivos
+    # um a um, porque para quem lê foi uma única ação.
+    log_activity(
+        actor,
+        Verb.VERSION_RESTORED,
+        _("restaurou a versão %(old)s (resultado salvo como versão %(new)s)")
+        % {"old": version.number, "new": result.number},
+        composition=composition,
+        data={"version": result.number, "restored_from": version.number},
+    )
     return RestoreResult(version=result, warnings=warnings)
 
 
@@ -472,7 +565,7 @@ def _restore_metadata(composition, snapshot, warnings) -> None:
         for pk in wanted
         if pk not in found
     ]
-    update_composition(
+    _update(
         composition,
         tags=metadata["tags"],
         artist_profiles=artists,

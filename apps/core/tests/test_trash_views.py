@@ -24,7 +24,7 @@ KEY = "compositions.composition"
 @pytest.fixture
 def trashed(user):
     composition = CompositionFactory(by=user, title="Descartada", tags=["rock"])
-    services.set_lyrics(composition, [{"kind": "verse", "text": "Texto"}])
+    services.set_lyrics(composition, [{"kind": "verse", "text": "Texto"}], by=user)
     services.trash_composition(composition, by=user)
     return composition
 

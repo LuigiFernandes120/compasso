@@ -128,3 +128,19 @@ def current_file_versions(composition, snapshot: dict) -> dict[tuple[int, int], 
         for version in versions
         if (version.attachment_id, version.number) in wanted
     }
+
+
+# --- Alvos de comentário (registrados em CompositionsConfig.ready) ---------------------
+
+
+def composition_comment_target(pk: int) -> tuple:
+    composition = Composition.objects.get(pk=pk)
+    return composition, composition
+
+
+def attachment_comment_target(pk: int) -> tuple:
+    """Fora da lixeira, tanto o arquivo quanto a composição dele."""
+    attachment = Attachment.objects.select_related("composition").get(
+        pk=pk, composition__deleted_at__isnull=True
+    )
+    return attachment, attachment.composition

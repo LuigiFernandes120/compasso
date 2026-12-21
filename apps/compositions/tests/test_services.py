@@ -23,7 +23,7 @@ SONG = [
 @pytest.fixture
 def song(user):
     composition = CompositionFactory(by=user, title="Canção", tags=["rock"])
-    services.set_lyrics(composition, SONG)
+    services.set_lyrics(composition, SONG, by=user)
     return composition
 
 
@@ -57,7 +57,7 @@ class TestComposition:
         assert not Composition.objects.exists() and not Tag.objects.exists()
 
     def test_update_keeps_what_was_not_sent(self, song):
-        services.update_composition(song, title="Outro título")
+        services.update_composition(song, title="Outro título", by=song.created_by)
 
         song.refresh_from_db()
         assert song.title == "Outro título"
@@ -65,7 +65,7 @@ class TestComposition:
 
     def test_trash_and_restore_keep_everything(self, song, user):
         services.add_credit(
-            song, participant=create_participant(by=user, name="Bia"), role="composer"
+            song, participant=create_participant(by=user, name="Bia"), role="composer", by=user
         )
 
         services.trash_composition(song, by=user)
@@ -106,29 +106,31 @@ class TestTags:
 
 class TestLyrics:
     def test_set_lyrics_replaces_and_numbers_from_one(self, song):
-        services.set_lyrics(song, [{"kind": "outro"}, {"kind": "verse"}])
+        services.set_lyrics(song, [{"kind": "outro"}, {"kind": "verse"}], by=song.created_by)
 
         assert order(song) == [(1, "outro"), (2, "verse")]
 
     def test_set_lyrics_with_invalid_kind_changes_nothing(self, song):
         with pytest.raises(ValidationError):
-            services.set_lyrics(song, [{"kind": "verse"}, {"kind": "solo"}])
+            services.set_lyrics(song, [{"kind": "verse"}, {"kind": "solo"}], by=song.created_by)
 
         assert len(order(song)) == 3
 
     def test_add_goes_to_the_end(self, song):
-        assert services.add_section(song, kind="outro").position == 4
+        assert services.add_section(song, kind="outro", by=song.created_by).position == 4
 
     def test_first_section_of_empty_lyrics(self, user):
-        assert services.add_section(CompositionFactory(by=user), kind="intro").position == 1
+        assert (
+            services.add_section(CompositionFactory(by=user), kind="intro", by=user).position == 1
+        )
 
     def test_remove_closes_the_gap(self, song):
-        services.remove_section(song.lyric_sections.get(kind="verse"))
+        services.remove_section(song.lyric_sections.get(kind="verse"), by=song.created_by)
 
         assert order(song) == [(1, "intro"), (2, "chorus")]
 
     def test_duplicate_goes_right_below(self, song):
-        copy = services.duplicate_section(song.lyric_sections.get(kind="verse"))
+        copy = services.duplicate_section(song.lyric_sections.get(kind="verse"), by=song.created_by)
 
         assert (copy.position, copy.label, copy.text) == (3, "Verso 1", "Primeiro")
         assert order(song) == [(1, "intro"), (2, "verse"), (3, "verse"), (4, "chorus")]
@@ -136,13 +138,13 @@ class TestLyrics:
     def test_reorder(self, song):
         intro, verse, chorus = song.lyric_sections.all()
 
-        services.reorder_sections(song, [chorus.pk, intro.pk, verse.pk])
+        services.reorder_sections(song, [chorus.pk, intro.pk, verse.pk], by=song.created_by)
 
         assert order(song) == [(1, "chorus"), (2, "intro"), (3, "verse")]
 
     @pytest.mark.parametrize("case", ["missing", "repeated", "foreign", "extra"])
     def test_invalid_order_changes_nothing(self, song, user, case):
-        foreign = services.add_section(CompositionFactory(by=user), kind="verse").pk
+        foreign = services.add_section(CompositionFactory(by=user), kind="verse", by=user).pk
         a, b, c = song.lyric_sections.values_list("pk", flat=True)
         ids = {
             "missing": [b, a],
@@ -152,16 +154,16 @@ class TestLyrics:
         }[case]
 
         with pytest.raises(CompositionError):
-            services.reorder_sections(song, ids)
+            services.reorder_sections(song, ids, by=user)
 
         assert order(song) == [(1, "intro"), (2, "verse"), (3, "chorus")]
 
     def test_editing_text_keeps_a_newer_position(self, song):
         stale = song.lyric_sections.get(kind="intro")
         ids = list(song.lyric_sections.values_list("pk", flat=True))
-        services.reorder_sections(song, ids[::-1])
+        services.reorder_sections(song, ids[::-1], by=song.created_by)
 
-        services.update_section(stale, kind="intro", label="", text="Novo")
+        services.update_section(stale, kind="intro", label="", text="Novo", by=song.created_by)
 
         stale.refresh_from_db()
         assert (stale.position, stale.text) == (3, "Novo")
@@ -169,7 +171,7 @@ class TestLyrics:
     def test_lyric_changes_update_the_composition_date(self, song):
         before = song.updated_at
 
-        services.add_section(song, kind="outro")
+        services.add_section(song, kind="outro", by=song.created_by)
 
         assert Composition.objects.get(pk=song.pk).updated_at > before
 
@@ -179,22 +181,22 @@ class TestCredits:
     def participant(self, user):
         return create_participant(by=user, name="Bia")
 
-    def test_same_person_can_have_several_roles_once_each(self, song, participant):
-        services.add_credit(song, participant=participant, role="composer")
-        credit = services.add_credit(song, participant=participant, role="performer")
+    def test_same_person_can_have_several_roles_once_each(self, user, song, participant):
+        services.add_credit(song, participant=participant, role="composer", by=user)
+        credit = services.add_credit(song, participant=participant, role="performer", by=user)
 
         with pytest.raises(CompositionError, match="já tem o crédito"):
-            services.add_credit(song, participant=participant, role="composer")
+            services.add_credit(song, participant=participant, role="composer", by=user)
 
         assert str(credit) == "Bia (Intérprete)"
         assert song.credits.count() == 2
 
-    def test_credited_participant_is_protected(self, song, participant):
-        credit = services.add_credit(song, participant=participant, role="composer")
+    def test_credited_participant_is_protected(self, user, song, participant):
+        credit = services.add_credit(song, participant=participant, role="composer", by=user)
         with pytest.raises(ProtectedError):
             participant.delete()
 
-        services.remove_credit(credit)
+        services.remove_credit(credit, by=user)
         participant.delete()
         assert not Credit.objects.exists()
 

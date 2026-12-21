@@ -58,5 +58,17 @@
       <div class="card-header"><i class="bi bi-vinyl" aria-hidden="true"></i> {{ t }}</div>
       <div class="card-body">{% include "components/empty_state.html" with icon="vinyl" title=e %}</div>
     </div></div>
+
+    {% translate "Atividade recente" as t %}{% translate "Nenhuma atividade ainda." as e %}
+    <div class="col-12"><div class="card cp-widget">
+      <div class="card-header"><i class="bi bi-activity" aria-hidden="true"></i> {{ t }}</div>
+      <div class="card-body">
+        {% if recent_activity %}
+          <ul class="list-unstyled mb-0">{% for event in recent_activity %}{% include "projects/partials/activity_item.html" with show_composition=True when=event.created_at|date:"d/m H:i" %}{% endfor %}</ul>
+        {% else %}
+          {% include "components/empty_state.html" with icon="activity" title=e %}
+        {% endif %}
+      </div>
+    </div></div>
   </div>
 {% endblock %}

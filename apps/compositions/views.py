@@ -23,6 +23,8 @@ from apps.core.forms import post_data
 from apps.core.http import ranged_file_response
 from apps.core.pagination import paginate
 from apps.profiles.forms import ParticipantForm
+from apps.projects.comment_views import comments_panel
+from apps.projects.models import Comment
 from apps.projects.permissions import (
     ROLE_LABELS,
     Action,
@@ -31,7 +33,8 @@ from apps.projects.permissions import (
     effective_role,
     require,
 )
-from apps.projects.views import sharing_panel
+from apps.projects.selectors import comment_counts, composition_activity
+from apps.projects.views import activity_panel, sharing_panel
 
 from . import diff, services
 from .forms import (
@@ -95,7 +98,7 @@ def composition_edit(request, pk):
     composition = _composition(request, pk, Action.EDIT)
     form = CompositionForm(**post_data(request), instance=composition, user=request.user)
     if request.method == "POST" and form.is_valid():
-        services.update_composition(composition, **form.service_data())
+        services.update_composition(composition, by=request.user, **form.service_data())
         messages.success(request, _("Composição atualizada."))
         return redirect(composition)
     return render(
@@ -189,7 +192,7 @@ def credit_add(request, pk):
     if not form.is_valid():
         return _render_credits(request, composition, form)
     try:
-        services.add_credit(composition, **form.cleaned_data)
+        services.add_credit(composition, by=request.user, **form.cleaned_data)
     except services.CompositionError as exc:
         form.add_error(None, str(exc))
         return _render_credits(request, composition, form)
@@ -200,7 +203,7 @@ def credit_add(request, pk):
 @login_required
 def credit_remove(request, pk, credit_pk):
     composition = _composition(request, pk, Action.EDIT)
-    services.remove_credit(get_object_or_404(composition.credits, pk=credit_pk))
+    services.remove_credit(get_object_or_404(composition.credits, pk=credit_pk), by=request.user)
     return _render_credits(request, composition)
 
 
@@ -209,6 +212,17 @@ def credit_remove(request, pk, credit_pk):
 
 def sharing_tab_context(request, composition) -> dict:
     return {"composition": composition, **sharing_panel(request, composition)}
+
+
+# --- Comentários e atividade -----------------------------------------------------------
+
+
+def comments_context(request, composition) -> dict:
+    return comments_panel(request.user, composition, Comment.TargetType.COMPOSITION, composition.pk)
+
+
+def activity_context(request, composition) -> dict:
+    return activity_panel(request, composition_activity(request.user, composition))
 
 
 # --- Letra -----------------------------------------------------------------------------
@@ -272,7 +286,7 @@ def section_add(request, pk):
     if not form.is_valid():
         # A tela só oferece tipos válidos e limita o rótulo: isto é um pedido adulterado.
         return HttpResponseBadRequest(_("Tipo ou rótulo de seção inválido."))
-    section = services.add_section(composition, **form.cleaned_data)
+    section = services.add_section(composition, by=request.user, **form.cleaned_data)
     return _render_section_form(request, composition, section, SectionForm(instance=section))
 
 
@@ -284,7 +298,7 @@ def section_detail(request, pk, section_pk):
         form = SectionForm(request.POST, instance=section)
         if not form.is_valid():
             return _render_section_form(request, composition, section, form)
-        services.update_section(section, **form.cleaned_data)
+        services.update_section(section, by=request.user, **form.cleaned_data)
     return _render_section(request, composition, section)
 
 
@@ -299,7 +313,7 @@ def section_edit(request, pk, section_pk):
 @login_required
 def section_remove(request, pk, section_pk):
     _parent, section = _section(request, pk, section_pk)
-    services.remove_section(section)
+    services.remove_section(section, by=request.user)
     # Corpo vazio com 200: o HTMX troca o cartão por nada (com 204 ele não trocaria).
     return HttpResponse("")
 
@@ -308,7 +322,8 @@ def section_remove(request, pk, section_pk):
 @login_required
 def section_duplicate(request, pk, section_pk):
     composition, section = _section(request, pk, section_pk)
-    return _render_section(request, composition, services.duplicate_section(section))
+    copy = services.duplicate_section(section, by=request.user)
+    return _render_section(request, composition, copy)
 
 
 @require_POST
@@ -318,7 +333,7 @@ def section_order(request, pk):
     composition = _composition(request, pk, Action.EDIT)
     try:
         ordered_ids = [int(value) for value in request.POST.getlist("order")]
-        services.reorder_sections(composition, ordered_ids)
+        services.reorder_sections(composition, ordered_ids, by=request.user)
     except ValueError:
         return HttpResponseBadRequest(_("Ordem inválida."))
     except services.CompositionError as exc:
@@ -333,13 +348,14 @@ def files_context(request, composition, *, form=None, version_form=None) -> dict
     """`version_form` é o formulário de nova versão que voltou com erro, se houver."""
     groups = attachments_by_category(composition)
     can_manage = can(request.user, Action.MANAGE_FILES, composition)
+    everything = [attachment for _label, attachments in groups for attachment in attachments]
+    counts = comment_counts(Comment.TargetType.ATTACHMENT, [item.pk for item in everything])
+    for attachment in everything:
+        attachment.comment_count = counts.get(attachment.pk, 0)
     if can_manage:
-        for _label, attachments in groups:
-            for attachment in attachments:
-                failed = version_form and version_form.attachment.pk == attachment.pk
-                attachment.version_form = (
-                    version_form if failed else VersionForm(attachment=attachment)
-                )
+        for attachment in everything:
+            failed = version_form and version_form.attachment.pk == attachment.pk
+            attachment.version_form = version_form if failed else VersionForm(attachment=attachment)
     return {
         "composition": composition,
         "groups": groups,

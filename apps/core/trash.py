@@ -38,6 +38,8 @@ class TrashEntry:
     queryset_for: Callable[[object], QuerySet]
     # Recebe (usuário, objeto) e diz se ele pode restaurá-lo.
     can_restore: Callable[[object, Model], bool]
+    # Restaura (objeto, usuário). O app pode usar o próprio serviço, para registrar quem fez.
+    restore: Callable[[Model, object], None]
 
     @property
     def key(self) -> str:
@@ -54,7 +56,7 @@ class TrashRegistry:
         # dict mantém a ordem de registro, que é a ordem exibida e a do expurgo.
         self._entries: dict[type[Model], TrashEntry] = {}
 
-    def register(self, model, *, label=None, queryset_for=None, can_restore=None):
+    def register(self, model, *, label=None, queryset_for=None, can_restore=None, restore=None):
         if not issubclass(model, SoftDeleteModel):
             raise TypeError(f"{model.__name__} precisa herdar de SoftDeleteModel.")
         if model in self._entries:
@@ -69,6 +71,7 @@ class TrashRegistry:
             label=str(label or model._meta.verbose_name_plural),
             queryset_for=queryset_for or default_queryset,
             can_restore=can_restore or _deny_all,
+            restore=restore or (lambda obj, user: obj.restore()),
         )
         self._entries[model] = entry
         return entry

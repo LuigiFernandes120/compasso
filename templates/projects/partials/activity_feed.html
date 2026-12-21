@@ -1,0 +1,26 @@
+{% load i18n %}
+{# Contexto: apps.projects.views.activity_panel; `show_composition` cita a música de cada evento. #}
+<form method="get" class="d-flex flex-wrap align-items-end gap-3 mb-3">
+  {% for field in activity_form %}
+    <div><label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+  {% endfor %}
+  <button type="submit" class="btn btn-outline-primary">{% translate "Filtrar" %}</button>
+  {% if is_filtered %}<a class="btn btn-link" href="?">{% translate "Limpar" %}</a>{% endif %}
+</form>
+<div class="card"><div class="card-body">
+  {% if events %}
+    {% regroup events by day as days %}
+    {% for day in days %}
+      <h2 class="h6 text-body-secondary{% if not forloop.first %} mt-4{% endif %}">{% if day.grouper == today %}{% translate "Hoje" %}{% elif day.grouper == yesterday %}{% translate "Ontem" %}{% else %}{{ day.grouper|date:"d/m/Y" }}{% endif %}</h2>
+      <ul class="list-unstyled mb-0">{% for event in day.list %}{% include "projects/partials/activity_item.html" with when=event.created_at|date:"H:i" %}{% endfor %}</ul>
+    {% endfor %}
+    {% include "components/pagination.html" %}
+  {% elif is_filtered %}
+    {% translate "Nenhuma atividade com estes filtros." as t %}
+    {% include "components/empty_state.html" with icon="funnel" title=t %}
+  {% else %}
+    {% translate "Nenhuma atividade registrada." as t %}
+    {% translate "As mudanças feitas a partir de agora aparecem aqui." as text %}
+    {% include "components/empty_state.html" with icon="activity" title=t text=text %}
+  {% endif %}
+</div></div>

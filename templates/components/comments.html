@@ -1,0 +1,29 @@
+{% load i18n l10n %}
+{% comment %}
+Comentários de um alvo; a view devolve este mesmo arquivo após comentar ou excluir.
+Contexto: apps.projects.comment_views.comments_panel.
+{% endcomment %}
+{% with kind=comment_kind id=comment_target_id|unlocalize %}
+<section id="comments-{{ kind }}-{{ id }}" aria-label="{% translate 'Comentários' %}">
+  {% if hidden_comments %}
+    <button type="button" class="btn btn-sm btn-link px-0 mb-2" hx-get="{% url 'projects:comments' kind comment_target_id %}?todos=1"
+            hx-target="closest section" hx-swap="outerHTML">{% blocktranslate count total=hidden_comments %}Ver {{ total }} comentário anterior{% plural %}Ver {{ total }} comentários anteriores{% endblocktranslate %}</button>
+  {% endif %}
+  {% if comments %}
+    <ol class="list-unstyled mb-0">{% for comment in comments %}{% include "projects/partials/comment.html" %}{% endfor %}</ol>
+  {% else %}
+    <p class="text-body-secondary mb-0">{% translate "Nenhum comentário ainda." %}</p>
+  {% endif %}
+  {% if can_comment %}
+    <form class="mt-3" hx-post="{% url 'projects:comments' kind comment_target_id %}" hx-target="closest section" hx-swap="outerHTML"
+          hx-disabled-elt="find button[type=submit]">
+      <label class="form-label small" for="comment-body-{{ kind }}-{{ id }}">{% translate "Novo comentário" %}</label>
+      <textarea class="form-control{% if comment_error %} is-invalid{% endif %}" id="comment-body-{{ kind }}-{{ id }}" name="body" rows="3" required
+                maxlength="{{ comment_max_length|unlocalize }}"{% if comment_error %} aria-describedby="comment-error-{{ kind }}-{{ id }}"{% endif %}>{{ comment_body }}</textarea>
+      {% if comment_error %}<div class="invalid-feedback" id="comment-error-{{ kind }}-{{ id }}">{{ comment_error }}</div>{% endif %}
+      <button type="submit" class="btn btn-sm btn-primary mt-2">{% translate "Comentar" %}</button>
+    </form>
+  {% endif %}
+</section>
+{% if update_counter %}<span id="comment-count-{{ id }}" hx-swap-oob="true">{{ comment_total }}</span>{% endif %}
+{% endwith %}

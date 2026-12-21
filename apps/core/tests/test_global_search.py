@@ -17,7 +17,7 @@ def groups(response):
 
 def test_groups_results_ignoring_accents(auth_client, user):
     song = CompositionFactory(by=user, title="Sem relação")
-    services.set_lyrics(song, [{"kind": "verse", "text": "Meu coração bate"}])
+    services.set_lyrics(song, [{"kind": "verse", "text": "Meu coração bate"}], by=user)
     CompositionFactory(by=user, title="Coração")
     create_artist_profile(owner=user, stage_name="Banda Coração")
     create_participant(by=user, name="João Coração")

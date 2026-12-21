@@ -19,8 +19,8 @@ def url(name, *args):
 def changed(song, user):  # noqa: F811
     """v1 salva e, depois, BPM e letra alterados sem salvar."""
     save(song, user)
-    services.update_composition(song, bpm=100)
-    services.set_lyrics(song, [{"kind": "verse", "text": "o mar verde"}])
+    services.update_composition(song, bpm=100, by=user)
+    services.set_lyrics(song, [{"kind": "verse", "text": "o mar verde"}], by=user)
     return song
 
 
@@ -49,7 +49,7 @@ class TestTab:
     def test_summary_across_pages(self, auth_client, user):
         composition = CompositionFactory(by=user)
         for bpm in range(60, 82):
-            services.update_composition(composition, bpm=bpm)
+            services.update_composition(composition, bpm=bpm, by=user)
             save(composition, user)
         tab = url("tab", composition.pk, "versoes")
 
@@ -111,9 +111,11 @@ class TestCompare:
         assert (context["before"], context["after"]) == ("1", "atual")
         assert context["comparison"]["metadata"][0]["after"] == "100"
 
-    def test_escapes_html(self, auth_client, changed):
-        services.set_lyrics(changed, [{"kind": "verse", "text": "<script>alert(1)</script>"}])
-        services.update_composition(changed, title="<script>alert(2)</script>")
+    def test_escapes_html(self, auth_client, user, changed):
+        services.set_lyrics(
+            changed, [{"kind": "verse", "text": "<script>alert(1)</script>"}], by=user
+        )
+        services.update_composition(changed, title="<script>alert(2)</script>", by=user)
 
         text = auth_client.get(url("version_compare", changed.pk)).text
 
@@ -148,7 +150,7 @@ class TestRestore:
         guide = add_file(changed, user)
         save(changed, user)
         guide.hard_delete()
-        services.update_composition(changed, bpm=120)
+        services.update_composition(changed, bpm=120, by=user)
 
         response = auth_client.post(url("version_restore", changed.pk, 2), follow=True)
 

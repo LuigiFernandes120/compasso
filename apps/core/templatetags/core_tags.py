@@ -13,6 +13,8 @@ from django import template
 from django.http import QueryDict
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
+from django.utils.html import Urlizer, linebreaks
+from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -118,3 +120,31 @@ def url_if_exists(url_name, *args, **kwargs):
         return reverse(url_name, args=args, kwargs=kwargs)
     except NoReverseMatch:
         return ""
+
+
+class _ExternalUrlizer(Urlizer):
+    """
+    `urlize` do Django com os links abrindo em outra aba.
+
+    `noopener` impede a página aberta de mexer na nossa, e `nofollow` tira o ganho de usar
+    comentários para divulgar endereços.
+    """
+
+    url_template = '<a href="{href}" rel="nofollow noopener" target="_blank"{attrs}>{url}</a>'
+
+
+_external_urlizer = _ExternalUrlizer()
+
+
+@register.filter
+def user_text(value):
+    """
+    `{{ comment.body|user_text }}`: texto de pessoas, com parágrafos e links clicáveis.
+
+    Todo HTML digitado aparece como texto. Só http(s), "www." e e-mails viram link, então
+    `javascript:` continua sendo texto.
+    """
+    # `"".join` descarta uma eventual marca de "seguro", que aqui nunca seria verdadeira.
+    linked = _external_urlizer("".join(str(value)), autoescape=True)
+    # Já está escapado: `autoescape=False` evita escapar os links que acabaram de ser criados.
+    return mark_safe(linebreaks(linked, autoescape=False))

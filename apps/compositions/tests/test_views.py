@@ -29,6 +29,7 @@ def song(user):
             {"kind": "verse", "label": "Verso 1", "text": "Manhã de verão"},
             {"kind": "chorus", "text": "Refrão"},
         ],
+        by=user,
     )
     return composition
 
@@ -52,7 +53,10 @@ class TestAccess:
     def endpoints(self, song):
         section = song.lyric_sections.first()
         credit = services.add_credit(
-            song, participant=create_participant(by=song.created_by, name="Bia"), role="composer"
+            song,
+            participant=create_participant(by=song.created_by, name="Bia"),
+            role="composer",
+            by=song.created_by,
         )
         return [
             ("get", url("detail", song.pk)),
@@ -131,7 +135,7 @@ class TestList:
         assert titles(auth_client.get(LIST, {"q": term})) == ["Coração"]
 
     def test_text_filter_does_not_repeat_results(self, auth_client, song):
-        services.duplicate_section(song.lyric_sections.get(kind="verse"))
+        services.duplicate_section(song.lyric_sections.get(kind="verse"), by=song.created_by)
 
         assert titles(auth_client.get(LIST, {"q": "verao"})) == ["Coração"]
 
@@ -175,7 +179,7 @@ class TestList:
         first = CompositionFactory(by=user, title="casa", bpm=140)
         CompositionFactory(by=user, title="Água")
         CompositionFactory(by=user, title="Barco", bpm=90)
-        services.update_composition(first, notes="mexida por último")
+        services.update_composition(first, notes="mexida por último", by=user)
 
         assert titles(auth_client.get(LIST, {"sort": sort})) == expected
 
@@ -283,6 +287,8 @@ class TestDetail:
             "letra",
             "arquivos",
             "versoes",
+            "comentarios",
+            "atividade",
             "compartilhamento",
         ]
         assert "HX-Request" in response["Vary"]
@@ -376,7 +382,7 @@ class TestLyricsEditor:
         assert [section.pk for section in page.context["sections"]] == ids
 
     def test_invalid_order_is_400_and_changes_nothing(self, auth_client, user, song):
-        foreign = services.add_section(CompositionFactory(by=user), kind="verse")
+        foreign = services.add_section(CompositionFactory(by=user), kind="verse", by=user)
         ids = list(song.lyric_sections.values_list("pk", flat=True))
 
         for bad in ([*ids[1:], foreign.pk], ["x"], []):
@@ -431,10 +437,12 @@ def test_dashboard_shows_five_latest_in_progress(auth_client, user, other_user):
     CompositionFactory(by=user, title="Só rascunho")
     CompositionFactory(by=other_user, title="Alheia", status="in_progress")
 
-    html = auth_client.get("/").text
+    response = auth_client.get("/")
 
-    assert "Andamento 0" not in html and all(f"Andamento {n}" in html for n in range(1, 6))
-    assert "Só rascunho" not in html and "Alheia" not in html
+    # Pelo contexto: os títulos também aparecem no cartão de atividade recente.
+    titles = [composition.title for composition in response.context["in_progress"]]
+    assert titles == [f"Andamento {n}" for n in range(5, 0, -1)]
+    assert "Alheia" not in response.text
 
 
 def test_admin_is_read_only_and_shows_trash(client, song):

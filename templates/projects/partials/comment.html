@@ -1,0 +1,15 @@
+{% load i18n core_tags %}
+<li class="cp-comment d-flex gap-2">
+  {% include "profiles/partials/avatar.html" with profile=comment.author.profile %}
+  <div class="flex-grow-1 min-w-0">
+    <div class="d-flex flex-wrap align-items-baseline gap-2">
+      <strong>{{ comment.author.profile.name }}</strong>
+      <span class="small text-body-secondary">{{ comment.created_at|date:"d/m/Y H:i" }}{% if comment.edited_at %} · <span title="{{ comment.edited_at|date:'d/m/Y H:i' }}">{% translate "editado" %}</span>{% endif %}</span>
+      <span class="ms-auto text-nowrap">
+        {% if comment.can_edit %}<button type="button" class="btn btn-sm btn-link p-0 me-2" hx-get="{% url 'projects:comment_edit' comment.pk %}" hx-target="closest li" hx-swap="outerHTML">{% translate "Editar" %}</button>{% endif %}
+        {% if comment.can_delete %}<button type="button" class="btn btn-sm btn-link text-danger p-0" hx-post="{% url 'projects:comment_delete' comment.pk %}" hx-target="closest section" hx-swap="outerHTML" hx-confirm="{% translate 'Excluir este comentário? Não dá para desfazer.' %}">{% translate "Excluir" %}</button>{% endif %}
+      </span>
+    </div>
+    <div class="cp-comment-body">{{ comment.body|user_text }}</div>
+  </div>
+</li>

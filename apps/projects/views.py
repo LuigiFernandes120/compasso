@@ -5,10 +5,13 @@ O compartilhamento é igual para composições e projetos: as mesmas views atend
 e o tipo do alvo vem na URL (`/compartilhar/composicao/1/...`).
 """
 
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -18,7 +21,7 @@ from apps.core.forms import post_data
 from apps.core.pagination import paginate
 
 from . import services
-from .forms import AddCompositionForm, InviteForm, ProjectForm
+from .forms import ActivityFilterForm, AddCompositionForm, InviteForm, ProjectForm
 from .models import Invitation, Membership, Project
 from .permissions import (
     ROLE_LABELS,
@@ -30,7 +33,13 @@ from .permissions import (
     manageable_roles,
     require,
 )
-from .selectors import managed_links, project_list, sharing_context
+from .selectors import (
+    managed_links,
+    project_activity,
+    project_list,
+    sharing_context,
+    with_local_day,
+)
 
 # --- Projetos --------------------------------------------------------------------------
 
@@ -140,6 +149,35 @@ def composition_remove(request, pk):
     if project and can(request.user, Action.VIEW, project):
         return redirect(project)
     return redirect(composition)
+
+
+# --- Atividade -------------------------------------------------------------------------
+
+
+def activity_panel(request, events) -> dict:
+    """Contexto de `projects/partials/activity_feed.html`, para eventos já autorizados."""
+    form = ActivityFilterForm(request.GET, events=events)
+    page_obj = paginate(request, form.filtered().select_related("actor__profile", "composition"))
+    today = timezone.localdate()
+    return {
+        "activity_form": form,
+        "page_obj": page_obj,
+        "events": with_local_day(page_obj),
+        "today": today,
+        "yesterday": today - timedelta(days=1),
+        "is_filtered": any(form.cleaned_data.values()),
+    }
+
+
+@require_GET
+@login_required
+def activity(request, pk):
+    """Eventos do projeto e das composições dele que a pessoa vê."""
+    project = _project(request, pk)
+    context = activity_panel(request, project_activity(request.user, project))
+    return render(
+        request, "projects/activity.html", {"project": project, "show_composition": True, **context}
+    )
 
 
 # --- Compartilhamento ------------------------------------------------------------------

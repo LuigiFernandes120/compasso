@@ -25,7 +25,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def song(user):
     song = CompositionFactory(by=user, title="Maré", bpm=90, tags=["mar", "calma"])
-    services.set_lyrics(song, [{"kind": "verse", "text": "o mar azul"}])
+    services.set_lyrics(song, [{"kind": "verse", "text": "o mar azul"}], by=user)
     return song
 
 
@@ -63,9 +63,9 @@ class TestSnapshot:
         assert build_snapshot(song) == before
 
     def test_line_endings_do_not_matter(self, song):
-        services.set_lyrics(song, [{"kind": "verse", "text": "a\nb"}])
+        services.set_lyrics(song, [{"kind": "verse", "text": "a\nb"}], by=song.created_by)
         before = build_snapshot(song)
-        services.set_lyrics(song, [{"kind": "verse", "text": "a\r\nb"}])
+        services.set_lyrics(song, [{"kind": "verse", "text": "a\r\nb"}], by=song.created_by)
 
         assert build_snapshot(song)["sections"] == before["sections"]
 
@@ -87,7 +87,7 @@ class TestCreateVersion:
     def test_numbers_are_sequential_per_composition(self, song, user):
         other = CompositionFactory(by=user)
         assert save(song, user).number == 1
-        services.update_composition(song, bpm=100)
+        services.update_composition(song, bpm=100, by=user)
 
         assert save(song, user).number == 2
         assert save(other, user).number == 1
@@ -107,7 +107,7 @@ class TestCreateVersion:
 
     def test_renaming_a_participant_is_not_a_change(self, song, user):
         person = Participant.objects.create(created_by=user, name="Rui")
-        services.add_credit(song, participant=person, role="composer")
+        services.add_credit(song, participant=person, role="composer", by=user)
         save(song, user)
         Participant.objects.filter(pk=person.pk).update(name="Rui Lima")
 
@@ -160,7 +160,7 @@ class TestConcurrency:
         thread = threading.Thread(target=work)
         with transaction.atomic():
             save(song, user, "primeira")
-            services.update_composition(song, bpm=111)
+            services.update_composition(song, bpm=111, by=user)
             thread.start()
             thread.join(timeout=1)
             assert thread.is_alive()
@@ -176,9 +176,9 @@ class TestRestore:
         ana = Participant.objects.create(created_by=user, name="Ana")
         artist = ArtistProfile.objects.create(stage_name="Lia")
         services.update_composition(
-            song, genre=genre, composed_on=date(2026, 1, 31), artist_profiles=[artist]
+            song, genre=genre, composed_on=date(2026, 1, 31), artist_profiles=[artist], by=user
         )
-        services.add_credit(song, participant=rui, role="composer")
+        services.add_credit(song, participant=rui, role="composer", by=user)
         v1 = save(song, user)
         wanted = build_snapshot(song)
 
@@ -190,10 +190,13 @@ class TestRestore:
             composed_on=date(2026, 2, 1),
             tags=["nova"],
             artist_profiles=[],
+            by=user,
         )
-        services.remove_credit(song.credits.get())
-        services.add_credit(song, participant=ana, role="lyricist")
-        services.set_lyrics(song, [{"kind": "chorus", "text": "x"}, {"kind": "verse", "text": "y"}])
+        services.remove_credit(song.credits.get(), by=user)
+        services.add_credit(song, participant=ana, role="lyricist", by=user)
+        services.set_lyrics(
+            song, [{"kind": "chorus", "text": "x"}, {"kind": "verse", "text": "y"}], by=user
+        )
         save(song, user, "segunda")
 
         result = restore(v1, user)
@@ -203,9 +206,9 @@ class TestRestore:
 
     def test_history_is_kept_with_safety_version(self, song, user):
         v1 = save(song, user)
-        services.update_composition(song, bpm=100)
+        services.update_composition(song, bpm=100, by=user)
         save(song, user, "segunda")
-        services.update_composition(song, bpm=110)
+        services.update_composition(song, bpm=110, by=user)
 
         result = restore(v1, user)
 
@@ -220,7 +223,7 @@ class TestRestore:
 
     def test_no_safety_version_without_pending_changes(self, song, user):
         v1 = save(song, user)
-        services.update_composition(song, bpm=100)
+        services.update_composition(song, bpm=100, by=user)
         save(song, user, "segunda")
 
         assert restore(v1, user).version.number == 3
@@ -245,11 +248,11 @@ class TestRestore:
         rui = Participant.objects.create(created_by=user, name="Rui")
         artist = ArtistProfile.objects.create(stage_name="Lia")
         genre = Genre.objects.create(name="Gênero raro", slug="genero-raro")
-        services.update_composition(song, genre=genre, artist_profiles=[artist])
-        services.add_credit(song, participant=rui, role="composer")
+        services.update_composition(song, genre=genre, artist_profiles=[artist], by=user)
+        services.add_credit(song, participant=rui, role="composer", by=user)
         v1 = save(song, user)
-        services.update_composition(song, genre=None, artist_profiles=[], bpm=100)
-        services.remove_credit(song.credits.get())
+        services.update_composition(song, genre=None, artist_profiles=[], bpm=100, by=user)
+        services.remove_credit(song.credits.get(), by=user)
         for item in (rui, artist, genre):
             type(item)._base_manager.filter(pk=item.pk).delete()
 
@@ -298,7 +301,7 @@ class TestRestoreAttachments:
     def test_newer_attachment_is_kept(self, song, user, guide):
         v1 = save(song, user)
         newer = add_file(song, user, "Nova")
-        services.update_composition(song, bpm=100)
+        services.update_composition(song, bpm=100, by=user)
 
         restore(v1, user)
 
@@ -307,14 +310,14 @@ class TestRestoreAttachments:
     def test_purged_attachment_is_reported(self, song, user, guide):
         v1 = save(song, user)
         guide.hard_delete()
-        services.update_composition(song, bpm=100)
+        services.update_composition(song, bpm=100, by=user)
 
         assert restore(v1, user).warnings == ["Arquivo “Guia”"]
 
     def test_file_missing_on_disk_is_reported(self, song, user, guide):
         v1 = save(song, user)
         services.upload_new_version(guide, by=user, file=upload("nova.mp3", MP3))
-        services.update_composition(song, bpm=100)
+        services.update_composition(song, bpm=100, by=user)
         Path(guide.versions.get(number=1).file.path).unlink()
 
         assert restore(v1, user).warnings == ["Arquivo “Guia”"]
@@ -323,7 +326,7 @@ class TestRestoreAttachments:
     def test_failure_midway_changes_nothing(self, song, user, guide, monkeypatch, settings):
         v1 = save(song, user)
         services.upload_new_version(guide, by=user, file=upload("nova.mp3", MP3))
-        services.update_composition(song, bpm=100)
+        services.update_composition(song, bpm=100, by=user)
         before = build_snapshot(song)
         real_save, copies = services._save_version, []
 

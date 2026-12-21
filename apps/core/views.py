@@ -36,8 +36,10 @@ class HomeView(TemplateView):
             # Import local: o painel reúne dados dos outros apps, mas o módulo do core
             # não deve depender deles para ser carregado.
             from apps.compositions.selectors import in_progress
+            from apps.projects.selectors import recent_activity
 
             context["in_progress"] = in_progress(self.request.user)
+            context["recent_activity"] = recent_activity(self.request.user)
         return context
 
 

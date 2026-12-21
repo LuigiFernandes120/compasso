@@ -1,0 +1,14 @@
+{% load i18n l10n %}
+{% with id=comment.pk|unlocalize %}
+<li class="cp-comment">
+  <form hx-post="{% url 'projects:comment' comment.pk %}" hx-target="closest li" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+    <label class="visually-hidden" for="comment-edit-{{ id }}">{% translate "Editar comentário" %}</label>
+    <textarea class="form-control{% if error %} is-invalid{% endif %}" id="comment-edit-{{ id }}" name="body" rows="3" required autofocus maxlength="{{ comment_max_length|unlocalize }}">{{ body }}</textarea>
+    {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+    <div class="mt-2">
+      <button type="submit" class="btn btn-sm btn-primary">{% translate "Salvar" %}</button>
+      <button type="button" class="btn btn-sm btn-link" hx-get="{% url 'projects:comment' comment.pk %}" hx-target="closest li" hx-swap="outerHTML">{% translate "Cancelar" %}</button>
+    </div>
+  </form>
+</li>
+{% endwith %}

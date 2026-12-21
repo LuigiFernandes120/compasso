@@ -19,6 +19,8 @@
 
   <div class="mt-2">
     <button type="button" class="btn btn-sm btn-link px-0 me-3" data-bs-toggle="collapse" data-bs-target="#history-{{ key }}" aria-expanded="false" aria-controls="history-{{ key }}">{% translate "Histórico de versões" %}</button>
+    <button type="button" class="btn btn-sm btn-link px-0 me-3" data-bs-toggle="collapse" data-bs-target="#comments-of-{{ key }}" aria-expanded="false" aria-controls="comments-of-{{ key }}"
+            hx-get="{% url 'projects:comments' 'arquivo' attachment.pk %}" hx-target="#comments-of-{{ key }}" hx-trigger="click once">{% translate "Comentários" %} (<span id="comment-count-{{ key }}">{{ attachment.comment_count }}</span>)</button>
     {% if can_manage_files %}<button type="button" class="btn btn-sm btn-link px-0" data-bs-toggle="collapse" data-bs-target="#new-version-{{ key }}" aria-expanded="{{ attachment.version_form.errors|yesno:'true,false' }}" aria-controls="new-version-{{ key }}">{% translate "Nova versão" %}</button>{% endif %}
   </div>
 
@@ -37,6 +39,8 @@
       </tbody>
     </table>
   </div></div>
+
+  <div class="collapse" id="comments-of-{{ key }}"></div>
 
   {% if can_manage_files %}
     <div class="collapse{% if attachment.version_form.errors %} show{% endif %}" id="new-version-{{ key }}">

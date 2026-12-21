@@ -62,8 +62,8 @@ def _trashed_or_404(user, key, pk):
 @require_POST
 @login_required
 def trash_restore(request, key, pk):
-    _entry, obj = _trashed_or_404(request.user, key, pk)
-    obj.restore()
+    entry, obj = _trashed_or_404(request.user, key, pk)
+    entry.restore(obj, request.user)
     messages.success(request, _("“%(name)s” foi restaurado.") % {"name": obj})
     return redirect("core:trash")
 

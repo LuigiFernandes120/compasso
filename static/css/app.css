@@ -646,3 +646,28 @@ ins.cp-diff-word {
   color: var(--bs-primary-text-emphasis);
   font-size: 1.5rem;
 }
+
+/* ---------------------------------------------------------------------------
+ * 9. Fase 08: comentários e atividade
+ * ------------------------------------------------------------------------- */
+.cp-comment {
+  padding: 0.75rem 0;
+}
+
+.cp-activity {
+  padding: 0.5rem 0;
+}
+
+.cp-comment + .cp-comment,
+.cp-activity + .cp-activity {
+  border-top: 1px solid var(--bs-border-color);
+}
+
+/* Um endereço longo não pode alargar o cartão. */
+.cp-comment-body {
+  overflow-wrap: anywhere;
+}
+
+.cp-comment-body > p:last-child {
+  margin-bottom: 0;
+}

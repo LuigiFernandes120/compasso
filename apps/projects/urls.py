@@ -1,8 +1,8 @@
-"""Rotas de projetos, compartilhamento, convites e área do empresário."""
+"""Rotas de projetos, compartilhamento, convites, comentários e área do empresário."""
 
 from django.urls import include, path
 
-from . import views
+from . import comment_views, views
 
 app_name = "projects"
 
@@ -10,6 +10,7 @@ project_patterns = [
     path("", views.list_view, name="list"),
     path("novo/", views.create, name="create"),
     path("<int:pk>/", views.detail, name="detail"),
+    path("<int:pk>/atividade/", views.activity, name="activity"),
     path("<int:pk>/editar/", views.edit, name="edit"),
     path("<int:pk>/excluir/", views.trash, name="trash"),
     path("<int:pk>/composicoes/", views.composition_add, name="composition_add"),
@@ -32,7 +33,16 @@ sharing_patterns = [
     ),
 ]
 
+# `kind` é "composicao" ou "arquivo" (e "tarefa", na fase 09).
+comment_patterns = [
+    path("<int:pk>/", comment_views.comment_detail, name="comment"),
+    path("<int:pk>/editar/", comment_views.comment_edit, name="comment_edit"),
+    path("<int:pk>/excluir/", comment_views.comment_delete, name="comment_delete"),
+    path("<str:kind>/<int:target_pk>/", comment_views.comment_list, name="comments"),
+]
+
 urlpatterns = [
+    path("comentarios/", include(comment_patterns)),
     path("projetos/", include(project_patterns)),
     path("compartilhar/<str:kind>/<int:pk>/", include(sharing_patterns)),
     path("convites/<uuid:token>/", views.invitation, name="invitation"),

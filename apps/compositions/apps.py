@@ -12,12 +12,15 @@ class CompositionsConfig(AppConfig):
     def ready(self):
         from apps.core.trash import registry
         from apps.projects.permissions import Action, Role, can, role_q
+        from apps.projects.services import register_comment_target
 
-        from . import search, signals, views  # noqa: F401  (signals: conecta os receptores)
+        from . import search, selectors, services, signals, views  # noqa: F401  (signals: conecta os receptores)
         from .models import Attachment, Composition
         from .tabs import CompositionTab, register_tab
 
         search.register()
+        register_comment_target("composition", selectors.composition_comment_target)
+        register_comment_target("attachment", selectors.attachment_comment_target)
 
         registry.register(
             Composition,
@@ -26,6 +29,7 @@ class CompositionsConfig(AppConfig):
                 role_q(user, Role.OWNER)
             ),
             can_restore=lambda user, obj: can(user, Action.RESTORE, obj),
+            restore=lambda obj, user: services.restore_composition(obj, by=user),
         )
 
         # Restaurar é ação do dono da composição, mesmo que outra pessoa tenha enviado o
@@ -40,6 +44,7 @@ class CompositionsConfig(AppConfig):
                 .select_related("composition")
             ),
             can_restore=lambda user, obj: can(user, Action.RESTORE, obj.composition),
+            restore=lambda obj, user: services.restore_attachment(obj, by=user),
         )
 
         register_tab(
@@ -80,6 +85,26 @@ class CompositionsConfig(AppConfig):
                 template="compositions/partials/tab_versions.html",
                 context=views.versions_context,
                 order=40,
+            )
+        )
+        register_tab(
+            CompositionTab(
+                slug="comentarios",
+                label=_("Comentários"),
+                icon="chat-left-text",
+                template="compositions/partials/tab_comments.html",
+                context=views.comments_context,
+                order=70,
+            )
+        )
+        register_tab(
+            CompositionTab(
+                slug="atividade",
+                label=_("Atividade"),
+                icon="activity",
+                template="compositions/partials/tab_activity.html",
+                context=views.activity_context,
+                order=80,
             )
         )
         register_tab(

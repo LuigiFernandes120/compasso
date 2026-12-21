@@ -1,0 +1,5 @@
+<li class="cp-activity d-flex align-items-center gap-2">
+  {% include "profiles/partials/avatar.html" with profile=event.actor.profile %}
+  <span class="flex-grow-1 min-w-0">{{ event.summary }}{% if show_composition and event.composition %} · <a class="text-decoration-none" href="{{ event.composition.get_absolute_url }}">{{ event.composition.title }}</a>{% endif %}</span>
+  <time class="small text-body-secondary text-nowrap" datetime="{{ event.created_at|date:'c' }}">{{ when }}</time>
+</li>
