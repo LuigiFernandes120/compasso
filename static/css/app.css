@@ -119,6 +119,9 @@ body {
    (classe offcanvas-lg do Bootstrap), aberta pelo botão do topo. */
 @media (min-width: 992px) {
   .cp-sidebar {
+    /* O .offcanvas-lg fica transparente (com !important) em telas largas; sem isto o
+       texto claro da barra some no tema claro. */
+    background-color: var(--cp-sidebar-bg) !important;
     position: fixed;
     inset: 0 auto 0 0;
     width: var(--cp-sidebar-width);
