@@ -278,7 +278,11 @@ class TestDetail:
 
         assert "<html" in response.text and "Coração" in response.text
         assert response.context["active_tab"].slug == "resumo"
-        assert [tab.slug for tab in response.context["tabs"]] == ["resumo", "letra"]
+        assert [tab.slug for tab in response.context["tabs"]] == [
+            "resumo",
+            "letra",
+            "arquivos",
+        ]
         assert "HX-Request" in response["Vary"]
 
     def test_tab_by_htmx_returns_fragment(self, auth_client, song):
@@ -292,7 +296,7 @@ class TestDetail:
         assert "<html" in auth_client.get(url("tab", song.pk, "letra"), headers=headers).text
 
     def test_unknown_tab_is_404(self, auth_client, song):
-        assert auth_client.get(url("tab", song.pk, "arquivos")).status_code == 404
+        assert auth_client.get(url("tab", song.pk, "inexistente")).status_code == 404
 
     def test_other_apps_can_register_tabs(self, auth_client, song):
         extra = tabs.CompositionTab(

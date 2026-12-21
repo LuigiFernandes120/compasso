@@ -16,6 +16,18 @@ urlpatterns = [
     # Créditos
     path("<int:pk>/creditos/", views.credit_add, name="credit_add"),
     path("<int:pk>/creditos/<int:credit_pk>/remover/", views.credit_remove, name="credit_remove"),
+    # Arquivos (o conteúdo é servido por media_urls.py)
+    path("<int:pk>/arquivos/", views.attachment_add, name="attachment_add"),
+    path(
+        "<int:pk>/arquivos/<int:attachment_pk>/versoes/",
+        views.version_add,
+        name="version_add",
+    ),
+    path(
+        "<int:pk>/arquivos/<int:attachment_pk>/excluir/",
+        views.attachment_trash,
+        name="attachment_trash",
+    ),
     # Letra
     path("<int:pk>/letra/", views.lyrics_editor, name="lyrics_editor"),
     path("<int:pk>/letra/completa/", views.lyrics_full, name="lyrics_full"),

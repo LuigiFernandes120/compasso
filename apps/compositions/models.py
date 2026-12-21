@@ -5,9 +5,13 @@ Composições: a unidade principal do Compasso (D-019 a D-023).
 - `LyricSection`: a letra é a sequência ordenada das seções.
 - `Credit`: quem fez o quê (independente da divisão de direitos, fase 14).
 - `Tag`: etiquetas livres, compartilhadas por todas as composições.
+- `Attachment` + `AttachmentVersion`: arquivos anexados; cada envio é uma versão (D-025).
 
 As regras que gravam mais de um registro ficam em `services.py`.
 """
+
+import uuid
+from pathlib import Path
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -259,3 +263,108 @@ class LyricSection(TimeStampedModel):
     def heading(self):
         """Título exibido: o rótulo livre ("Verso 2") ou, na falta dele, o tipo."""
         return self.label or self.get_kind_display()
+
+
+def upload_attachment(instance, filename):
+    """
+    `compositions/<composição>/<uuid>.<ext>`. Do nome enviado só se aproveita a extensão,
+    já validada: assim um nome como "../../x.mp3" não tem como influir no caminho.
+    """
+    extension = Path(filename).suffix.lower()
+    return f"compositions/{instance.attachment.composition_id}/{uuid.uuid4().hex}{extension}"
+
+
+class Attachment(TimeStampedModel, SoftDeleteModel):
+    """Um arquivo da composição, com uma ou mais versões; a de maior número é a atual."""
+
+    class Category(models.TextChoices):
+        DEMO = "demo", _("Demo")
+        INSTRUMENTAL = "instrumental", _("Instrumental")
+        STEM = "stem", _("Stem")
+        MASTER = "master", _("Master")
+        COVER = "cover", _("Capa")
+        DOCUMENT = "document", _("Documento")
+        DAW_PROJECT = "daw_project", _("Projeto de DAW")
+
+    composition = models.ForeignKey(
+        Composition,
+        on_delete=models.CASCADE,
+        related_name="attachments",
+        verbose_name=_("composição"),
+    )
+    category = models.CharField(_("categoria"), max_length=20, choices=Category.choices)
+    title = models.CharField(_("título"), max_length=150)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_attachments",
+        verbose_name=_("criado por"),
+    )
+
+    class Meta:
+        verbose_name = _("arquivo")
+        verbose_name_plural = _("arquivos")
+        ordering = ["title", "pk"]
+
+    def __str__(self):
+        return f"{self.title} ({self.composition.title})"
+
+    @property
+    def current_version(self):
+        # Usa a lista já carregada pelo prefetch (ordenada da mais nova para a mais velha)
+        # em vez de uma consulta por anexo.
+        return next(iter(self.versions.all()), None)
+
+
+class AttachmentVersion(TimeStampedModel):
+    """
+    Um envio de arquivo. É imutável: corrigir um arquivo é enviar outra versão, para que
+    o histórico (e os snapshots da fase 06) aponte sempre para o mesmo conteúdo.
+    """
+
+    attachment = models.ForeignKey(
+        Attachment,
+        on_delete=models.CASCADE,
+        related_name="versions",
+        verbose_name=_("arquivo"),
+    )
+    number = models.PositiveIntegerField(_("versão"))
+    file = models.FileField(_("arquivo"), upload_to=upload_attachment, max_length=200)
+    # Só para exibir e baixar; nunca usado como caminho.
+    original_name = models.CharField(_("nome original"), max_length=255)
+    size = models.PositiveBigIntegerField(_("tamanho"))
+    mime = models.CharField(_("tipo"), max_length=50)
+    note = models.CharField(_("nota"), max_length=255, blank=True)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="uploaded_versions",
+        verbose_name=_("enviado por"),
+    )
+
+    class Meta:
+        verbose_name = _("versão do arquivo")
+        verbose_name_plural = _("versões do arquivo")
+        ordering = ["-number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attachment", "number"], name="compositions_attachment_unique_number"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.attachment.title} v{self.number}"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise TypeError("AttachmentVersion é imutável: envie uma nova versão.")
+        super().save(*args, **kwargs)
+
+    @property
+    def is_audio(self):
+        return self.mime.startswith("audio/")
+
+    @property
+    def opens_in_browser(self):
+        """ZIP só pode ser baixado; áudio, PDF e imagens o navegador sabe mostrar."""
+        return self.mime != "application/zip"

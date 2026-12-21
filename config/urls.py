@@ -8,6 +8,7 @@ urlpatterns = [
     path("conta/", include("apps.accounts.urls")),
     path("bem-vindo/", include("apps.accounts.onboarding_urls")),
     path("composicoes/", include("apps.compositions.urls")),
+    path("midia/", include("apps.compositions.media_urls")),
     path("", include("apps.profiles.urls")),
     path("", include("apps.core.urls")),
 ]

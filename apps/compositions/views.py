@@ -6,30 +6,40 @@ Todo acesso passa por `_composition`, que aplica `visible_to` (404 para quem nã
 buscados **dentro** da composição já autorizada, nunca só pelo id da URL.
 """
 
+import logging
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_safe
 from django.views.decorators.vary import vary_on_headers
 
 from apps.core.forms import post_data
+from apps.core.http import ranged_file_response
 from apps.core.pagination import paginate
 from apps.profiles.forms import ParticipantForm
 from apps.projects.permissions import Action, can, require
 
 from . import services
 from .forms import (
+    AttachmentForm,
     CompositionFilterForm,
     CompositionForm,
     CreditForm,
     NewSectionForm,
     SectionForm,
+    VersionForm,
 )
 from .models import Composition
+from .selectors import attachments_by_category, storage_used, visible_versions
 from .selectors import composition_list as filtered_compositions
 from .tabs import tabs_for
+
+logger = logging.getLogger(__name__)
 
 
 def _composition(request, pk, action=Action.VIEW) -> Composition:
@@ -287,3 +297,92 @@ def section_order(request, pk):
     except services.CompositionError as exc:
         return HttpResponseBadRequest(str(exc))
     return HttpResponse(status=204)
+
+
+# --- Arquivos --------------------------------------------------------------------------
+
+
+def files_context(request, composition, *, form=None, version_form=None) -> dict:
+    """`version_form` é o formulário de nova versão que voltou com erro, se houver."""
+    groups = attachments_by_category(composition)
+    can_manage = can(request.user, Action.MANAGE_FILES, composition)
+    if can_manage:
+        for _label, attachments in groups:
+            for attachment in attachments:
+                failed = version_form and version_form.attachment.pk == attachment.pk
+                attachment.version_form = (
+                    version_form if failed else VersionForm(attachment=attachment)
+                )
+    return {
+        "composition": composition,
+        "groups": groups,
+        "storage_used": storage_used(composition),
+        "attachment_form": form or AttachmentForm(),
+        "can_manage_files": can_manage,
+        "max_upload_bytes": settings.MAX_UPLOAD_BYTES,
+    }
+
+
+def _render_files(request, composition, **forms):
+    context = files_context(request, composition, **forms)
+    return render(request, "compositions/partials/tab_files.html", context)
+
+
+def _attachment(request, pk, attachment_pk):
+    composition = _composition(request, pk, Action.MANAGE_FILES)
+    return composition, get_object_or_404(composition.attachments, pk=attachment_pk)
+
+
+@require_POST
+@login_required
+def attachment_add(request, pk):
+    composition = _composition(request, pk, Action.MANAGE_FILES)
+    form = AttachmentForm(request.POST, request.FILES)
+    if not form.is_valid():
+        return _render_files(request, composition, form=form)
+    services.upload_new_attachment(composition, by=request.user, **form.cleaned_data)
+    return _render_files(request, composition)
+
+
+@require_POST
+@login_required
+def version_add(request, pk, attachment_pk):
+    composition, attachment = _attachment(request, pk, attachment_pk)
+    form = VersionForm(request.POST, request.FILES, attachment=attachment)
+    if not form.is_valid():
+        return _render_files(request, composition, version_form=form)
+    services.upload_new_version(attachment, by=request.user, **form.cleaned_data)
+    return _render_files(request, composition)
+
+
+@require_POST
+@login_required
+def attachment_trash(request, pk, attachment_pk):
+    composition, attachment = _attachment(request, pk, attachment_pk)
+    services.trash_attachment(attachment, by=request.user)
+    return _render_files(request, composition)
+
+
+@require_safe
+@login_required
+def attachment_file(request, pk):
+    """
+    Entrega uma versão de arquivo a quem pode ver a composição; para os demais, 404.
+
+    `?download=1` força o download. ZIP é sempre baixado, porque o navegador não o mostra.
+    """
+    version = get_object_or_404(visible_versions(request.user), pk=pk)
+    require(request.user, Action.VIEW, version.attachment.composition)
+    try:
+        response = ranged_file_response(request, version.file.path, version.mime)
+    except FileNotFoundError as exc:
+        logger.error("Arquivo da versão %s não está no disco.", version.pk)
+        raise Http404 from exc
+    download = "download" in request.GET or not version.opens_in_browser
+    # A função do Django escapa o nome original, que pode ter aspas e acentos.
+    response["Content-Disposition"] = content_disposition_header(download, version.original_name)
+    # Impede o navegador de "adivinhar" outro tipo e executar o conteúdo.
+    response["X-Content-Type-Options"] = "nosniff"
+    # Sem cópia reaproveitada sem consulta: perder o acesso vale já no próximo pedido.
+    response["Cache-Control"] = "private, no-cache"
+    return response

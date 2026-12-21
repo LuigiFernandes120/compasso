@@ -1,0 +1,53 @@
+{% load i18n l10n core_tags %}
+{% with version=attachment.current_version key=attachment.pk|unlocalize %}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex align-items-start gap-2">
+    <div class="flex-grow-1 min-w-0">
+      <strong class="d-block text-truncate">{{ attachment.title }}</strong>
+      <span class="small text-body-secondary">{% blocktranslate with number=version.number size=version.size|filesizeformat author=version.uploaded_by.profile.name date=version.created_at|date_br %}Versão {{ number }} · {{ size }} · {{ author }} · {{ date }}{% endblocktranslate %}</span>
+    </div>
+    {% url "files:serve" version.pk as file_url %}
+    {% if version.opens_in_browser and not version.is_audio %}<a class="btn btn-sm btn-link" href="{{ file_url }}" target="_blank" rel="noopener">{% translate "Abrir" %}</a>{% endif %}
+    <a class="btn btn-sm btn-link" href="{{ file_url }}?download=1">{% translate "Baixar" %}</a>
+    {% if can_manage_files %}
+      <button type="button" class="btn btn-sm btn-link text-danger" hx-post="{% url 'compositions:attachment_trash' composition.pk attachment.pk %}"
+              hx-target="#files-panel" hx-swap="outerHTML"
+              hx-confirm="{% blocktranslate with title=attachment.title %}Enviar “{{ title }}” e todas as versões para a lixeira?{% endblocktranslate %}">{% translate "Excluir" %}</button>
+    {% endif %}
+  </div>
+  {% if version.is_audio %}<audio class="w-100 mt-2" controls preload="metadata" src="{{ file_url }}" aria-label="{{ attachment.title }}"></audio>{% endif %}
+
+  <div class="mt-2">
+    <button type="button" class="btn btn-sm btn-link px-0 me-3" data-bs-toggle="collapse" data-bs-target="#history-{{ key }}" aria-expanded="false" aria-controls="history-{{ key }}">{% translate "Histórico de versões" %}</button>
+    {% if can_manage_files %}<button type="button" class="btn btn-sm btn-link px-0" data-bs-toggle="collapse" data-bs-target="#new-version-{{ key }}" aria-expanded="{{ attachment.version_form.errors|yesno:'true,false' }}" aria-controls="new-version-{{ key }}">{% translate "Nova versão" %}</button>{% endif %}
+  </div>
+
+  <div class="collapse" id="history-{{ key }}"><div class="table-responsive">
+    <table class="table table-compact align-middle mb-0">
+      <thead><tr><th>{% translate "Versão" %}</th><th>{% translate "Data" %}</th><th>{% translate "Autor" %}</th><th>{% translate "Nota" %}</th><th>{% translate "Tamanho" %}</th><th></th></tr></thead>
+      <tbody>
+        {% for item in attachment.versions.all %}
+          <tr>
+            <td>{{ item.number }}{% if forloop.first %} <span class="cp-badge cp-badge-active">{% translate "atual" %}</span>{% endif %}</td>
+            <td>{{ item.created_at|date_br }}</td><td>{{ item.uploaded_by.profile.name }}</td>
+            <td>{{ item.note|default:"—" }}</td><td class="text-nowrap">{{ item.size|filesizeformat }}</td>
+            <td class="text-end"><a href="{% url 'files:serve' item.pk %}?download=1" title="{{ item.original_name }}">{% translate "Baixar" %}</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+
+  {% if can_manage_files %}
+    <div class="collapse{% if attachment.version_form.errors %} show{% endif %}" id="new-version-{{ key }}">
+      <form class="border-top pt-3 mt-2" hx-post="{% url 'compositions:version_add' composition.pk attachment.pk %}" hx-encoding="multipart/form-data"
+            hx-target="#files-panel" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" data-upload-form novalidate>
+        {% include "components/form_field.html" with field=attachment.version_form.file %}
+        {% include "components/form_field.html" with field=attachment.version_form.note %}
+        {% include "compositions/partials/upload_status.html" %}
+        <button type="submit" class="btn btn-sm btn-outline-primary">{% translate "Enviar nova versão" %}</button>
+      </form>
+    </div>
+  {% endif %}
+</div></div>
+{% endwith %}

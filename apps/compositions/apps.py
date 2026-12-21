@@ -13,8 +13,8 @@ class CompositionsConfig(AppConfig):
         from apps.core.trash import registry
         from apps.projects.permissions import Action, can
 
-        from . import search, views
-        from .models import Composition
+        from . import search, signals, views  # noqa: F401  (signals: conecta os receptores)
+        from .models import Attachment, Composition
         from .tabs import CompositionTab, register_tab
 
         search.register()
@@ -25,6 +25,20 @@ class CompositionsConfig(AppConfig):
             label=_("Composições"),
             queryset_for=lambda user: Composition.all_objects.deleted().filter(created_by=user),
             can_restore=lambda user, obj: can(user, Action.RESTORE, obj),
+        )
+
+        # Restaurar é ação do dono da composição, mesmo que outra pessoa tenha enviado o
+        # arquivo. Se a própria composição está na lixeira, é ela que deve ser restaurada:
+        # seus arquivos não aparecem soltos.
+        registry.register(
+            Attachment,
+            label=_("Arquivos"),
+            queryset_for=lambda user: (
+                Attachment.all_objects.deleted()
+                .filter(composition__created_by=user, composition__deleted_at__isnull=True)
+                .select_related("composition")
+            ),
+            can_restore=lambda user, obj: can(user, Action.RESTORE, obj.composition),
         )
 
         register_tab(
@@ -45,5 +59,15 @@ class CompositionsConfig(AppConfig):
                 template="compositions/partials/tab_lyrics.html",
                 context=views.lyrics_context,
                 order=20,
+            )
+        )
+        register_tab(
+            CompositionTab(
+                slug="arquivos",
+                label=_("Arquivos"),
+                icon="paperclip",
+                template="compositions/partials/tab_files.html",
+                context=views.files_context,
+                order=30,
             )
         )

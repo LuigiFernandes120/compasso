@@ -9,6 +9,7 @@ quem usa a lista ordenada por "atualizada em", mexer na letra **é** mexer na m�
 """
 
 from collections.abc import Iterable
+from pathlib import Path
 
 from django.db import transaction
 from django.db.models import F, Max
@@ -18,7 +19,8 @@ from django.utils.translation import gettext as _
 
 from apps.projects.permissions import Action, require
 
-from .models import Composition, Credit, LyricSection, Tag
+from .models import Attachment, AttachmentVersion, Composition, Credit, LyricSection, Tag
+from .uploads import validate_upload
 from .validators import normalize_isrc
 
 
@@ -252,3 +254,71 @@ def remove_credit(credit: Credit) -> None:
     composition = credit.composition
     credit.delete()
     _touch(composition)
+
+
+# --- Arquivos --------------------------------------------------------------------------
+
+
+def _clean_original_name(name: str) -> str:
+    """Só o nome, sem pastas nem caracteres de controle, preservando a extensão."""
+    name = "".join(char for char in name.replace("\\", "/").split("/")[-1] if char.isprintable())
+    path = Path(name)
+    return f"{path.stem[: 255 - len(path.suffix)]}{path.suffix}"
+
+
+def _create_version(attachment: Attachment, *, by, file, note: str) -> AttachmentVersion:
+    # O tipo vem do conteúdo; o `Content-Type` informado pelo navegador é ignorado.
+    info = validate_upload(file, attachment.category)
+    last = attachment.versions.aggregate(last=Max("number"))["last"] or 0
+    version = AttachmentVersion(
+        attachment=attachment,
+        number=last + 1,
+        original_name=_clean_original_name(file.name),
+        size=file.size,
+        mime=info.mime,
+        note=note,
+        uploaded_by=by,
+    )
+    version.file.save(f"arquivo{info.extension}", file, save=False)
+    try:
+        # Savepoint: se o banco recusar o registro, o arquivo recém-gravado não pode
+        # ficar perdido no disco.
+        with transaction.atomic():
+            version.save()
+    except Exception:
+        version.file.storage.delete(version.file.name)
+        raise
+    _touch(attachment.composition)
+    return version
+
+
+@transaction.atomic
+def upload_new_attachment(
+    composition: Composition, *, by, category: str, title: str, file, note: str = ""
+) -> Attachment:
+    attachment = Attachment.objects.create(
+        composition=composition, category=category, title=title, created_by=by
+    )
+    _create_version(attachment, by=by, file=file, note=note)
+    return attachment
+
+
+@transaction.atomic
+def upload_new_version(attachment: Attachment, *, by, file, note: str = "") -> AttachmentVersion:
+    # Trava o anexo: dois envios simultâneos não podem calcular o mesmo número.
+    Attachment.objects.select_for_update().get(pk=attachment.pk)
+    return _create_version(attachment, by=by, file=file, note=note)
+
+
+@transaction.atomic
+def trash_attachment(attachment: Attachment, *, by) -> None:
+    require(by, Action.MANAGE_FILES, attachment.composition)
+    attachment.soft_delete()
+    _touch(attachment.composition)
+
+
+@transaction.atomic
+def restore_attachment(attachment: Attachment, *, by) -> None:
+    require(by, Action.RESTORE, attachment.composition)
+    attachment.restore()
+    _touch(attachment.composition)

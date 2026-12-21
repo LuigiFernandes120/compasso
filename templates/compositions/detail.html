@@ -23,7 +23,7 @@
   {% if can_trash %}
     {% url "compositions:trash" composition.pk as trash_url %}
     {% translate "Enviar para a lixeira?" as trash_title %}
-    {% translate "Letra, créditos e tags vão junto. Você pode restaurar tudo pela lixeira em até 30 dias." as trash_message %}
+    {% translate "Letra, créditos, tags e arquivos vão junto. Você pode restaurar tudo pela lixeira em até 30 dias." as trash_message %}
     {% translate "Enviar para a lixeira" as trash_label %}
     {% include "components/confirm_modal.html" with modal_id="trash-composition" title=trash_title message=trash_message action_url=trash_url confirm_label=trash_label %}
   {% endif %}
@@ -31,4 +31,5 @@
 {% block extra_js %}
   <script src="{% static 'vendor/sortablejs/Sortable.min.js' %}" defer></script>
   <script src="{% static 'js/compositions.js' %}" defer></script>
+  <script src="{% static 'js/uploads.js' %}" defer></script>
 {% endblock %}

@@ -8,9 +8,10 @@ from apps.profiles.models import ArtistProfile, Genre
 from apps.profiles.permissions import artist_profiles_for, participants_for
 from apps.workflow.stages import Stage
 
-from .models import Composition, Credit, LyricSection, Tag
+from .models import Attachment, AttachmentVersion, Composition, Credit, LyricSection, Tag
 from .selectors import tags_for
 from .services import normalize_tags
+from .uploads import EXTENSIONS, extensions_for, validate_upload
 from .validators import BPM_MAX, BPM_MIN, normalize_isrc
 
 TAG_MAX_LENGTH = Tag._meta.get_field("name").max_length
@@ -207,3 +208,57 @@ class CreditForm(BootstrapFormMixin, forms.ModelForm):
     def participant_options(self):
         """Primeiras opções do select; a busca HTMX troca a lista (fase 03)."""
         return self.fields["participant"].queryset.order_by("name")[:20]
+
+
+class UploadFormMixin(BootstrapFormMixin):
+    """Valida o arquivo já no formulário, para o erro aparecer ao lado do campo."""
+
+    def upload_category(self) -> str | None:
+        raise NotImplementedError
+
+    def clean(self):
+        data = super().clean()
+        file, category = data.get("file"), self.upload_category()
+        if file and category:
+            try:
+                validate_upload(file, category)
+            except forms.ValidationError as exc:
+                self.add_error("file", exc)
+        return data
+
+
+class AttachmentForm(UploadFormMixin, forms.ModelForm):
+    file = forms.FileField(
+        label=_("Arquivo"), widget=forms.FileInput(attrs={"accept": ",".join(EXTENSIONS)})
+    )
+    note = forms.CharField(label=_("Nota"), required=False, max_length=255)
+
+    class Meta:
+        model = Attachment
+        fields = ("category", "title")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].choices = Attachment.Category.choices  # sem a opção vazia
+
+    def upload_category(self):
+        return self.cleaned_data.get("category")
+
+
+class VersionForm(UploadFormMixin, forms.ModelForm):
+    """Nova versão de um anexo: a categoria é a do anexo e não muda."""
+
+    file = forms.FileField(label=_("Arquivo"), widget=forms.FileInput)
+
+    class Meta:
+        model = AttachmentVersion
+        fields = ("note",)
+
+    def __init__(self, *args, attachment, **kwargs):
+        # Ids próprios por anexo: há um formulário destes por anexo na página.
+        super().__init__(*args, auto_id=f"id_v{attachment.pk}_%s", **kwargs)
+        self.attachment = attachment
+        self.fields["file"].widget.attrs["accept"] = ",".join(extensions_for(attachment.category))
+
+    def upload_category(self):
+        return self.attachment.category

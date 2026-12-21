@@ -1,10 +1,10 @@
 """Consultas de leitura das composições: filtros da lista, busca e painel inicial."""
 
 from django.contrib.postgres.lookups import Unaccent
-from django.db.models import Exists, F, OuterRef, Q, QuerySet
+from django.db.models import Exists, F, OuterRef, Prefetch, Q, QuerySet, Sum
 from django.db.models.functions import Lower
 
-from .models import Composition, LyricSection, Tag
+from .models import Attachment, AttachmentVersion, Composition, LyricSection, Tag
 
 # Valor de `?sort=` → ordenação. O `pk` no fim desempata: sem ele, itens iguais poderiam
 # trocar de página entre uma consulta e outra. Músicas sem BPM ficam sempre no final.
@@ -72,3 +72,33 @@ def in_progress(user, limit: int = 5) -> QuerySet:
         .filter(status=Composition.Status.IN_PROGRESS)
         .order_by("-updated_at", "-pk")[:limit]
     )
+
+
+def attachments_by_category(composition) -> list[tuple[str, list[Attachment]]]:
+    """Anexos vivos agrupados por categoria, na ordem em que as categorias são declaradas."""
+    versions = AttachmentVersion.objects.select_related("uploaded_by__profile")
+    groups: dict[str, list[Attachment]] = {}
+    for attachment in composition.attachments.prefetch_related(
+        Prefetch("versions", queryset=versions)
+    ):
+        groups.setdefault(attachment.category, []).append(attachment)
+    return [
+        (label, groups[value]) for value, label in Attachment.Category.choices if value in groups
+    ]
+
+
+def storage_used(composition) -> int:
+    """
+    Bytes ocupados por todas as versões, inclusive de anexos na lixeira: enquanto não são
+    apagados de vez, eles continuam no disco.
+    """
+    versions = AttachmentVersion.objects.filter(attachment__composition=composition)
+    return versions.aggregate(total=Sum("size"))["total"] or 0
+
+
+def visible_versions(user) -> QuerySet:
+    """Versões que o usuário pode abrir: anexo fora da lixeira e composição visível."""
+    return AttachmentVersion.objects.filter(
+        attachment__deleted_at__isnull=True,
+        attachment__composition__in=Composition.objects.visible_to(user),
+    ).select_related("attachment__composition")

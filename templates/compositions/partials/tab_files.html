@@ -1,0 +1,35 @@
+{% load i18n l10n %}
+{# Aba Arquivos; devolvida por inteiro após enviar ou excluir. #}
+<div id="files-panel" class="row g-4" data-max-bytes="{{ max_upload_bytes|unlocalize }}"
+     data-too-large="{% blocktranslate with max=max_upload_bytes|filesizeformat %}O arquivo passa do limite de {{ max }}.{% endblocktranslate %}"
+     data-failed="{% translate 'O envio falhou. Confira a conexão e tente de novo.' %}">
+  <div class="{% if can_manage_files %}col-lg-8{% else %}col-12{% endif %}">
+    {% for label, attachments in groups %}
+      <h2 class="h6 text-body-secondary text-uppercase mb-2">{{ label }}</h2>
+      {% for attachment in attachments %}{% include "compositions/partials/attachment_card.html" %}{% endfor %}
+    {% empty %}
+      <div class="card"><div class="card-body">
+        {% translate "Nenhum arquivo ainda." as t %}
+        {% translate "Demos, masters, capas, documentos e projetos de DAW ficam aqui, com todas as versões." as text %}
+        {% include "components/empty_state.html" with icon="paperclip" title=t text=text %}
+      </div></div>
+    {% endfor %}
+    <p class="small text-body-secondary mt-3 mb-0">{% blocktranslate with used=storage_used|filesizeformat %}Espaço usado: {{ used }} (todas as versões, inclusive na lixeira){% endblocktranslate %}</p>
+  </div>
+
+  {% if can_manage_files %}
+    <div class="col-lg-4"><div class="card"><div class="card-body">
+      <h2 class="h5 mb-3">{% translate "Enviar arquivo" %}</h2>
+      <form hx-post="{% url 'compositions:attachment_add' composition.pk %}" hx-encoding="multipart/form-data"
+            hx-target="#files-panel" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" data-upload-form novalidate>
+        {% include "components/form_field.html" with field=attachment_form.category %}
+        {% include "components/form_field.html" with field=attachment_form.title %}
+        {% include "components/form_field.html" with field=attachment_form.file %}
+        {% include "components/form_field.html" with field=attachment_form.note %}
+        <p class="form-text">{% blocktranslate with max=max_upload_bytes|filesizeformat %}Áudio (MP3, WAV), imagem, PDF ou ZIP, até {{ max }}.{% endblocktranslate %}</p>
+        {% include "compositions/partials/upload_status.html" %}
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-upload me-1" aria-hidden="true"></i>{% translate "Enviar" %}</button>
+      </form>
+    </div></div></div>
+  {% endif %}
+</div>
