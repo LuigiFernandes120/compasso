@@ -46,11 +46,14 @@
               </td>
               <td class="text-end text-nowrap">
                 <a href="{% url 'profiles:participant_edit' participant.pk %}" class="btn btn-sm btn-link">{% translate "Editar" %}</a>
-                <button type="button" class="btn btn-sm btn-link text-danger" data-bs-toggle="modal" data-bs-target="#delete-participant-{{ participant.pk }}">{% translate "Excluir" %}</button>
+                {# `add` só junta texto com texto: com o id numérico, devolveria "" e a modal não abriria. #}
+                {% with pk_text=participant.pk|stringformat:"d" %}{% with modal_id="delete-participant-"|add:pk_text %}
+                <button type="button" class="btn btn-sm btn-link text-danger" data-bs-toggle="modal" data-bs-target="#{{ modal_id }}">{% translate "Excluir" %}</button>
                 {% url "profiles:participant_delete" participant.pk as delete_url %}
                 {% translate "Excluir participante?" as delete_title %}
                 {% translate "Excluir" as delete_label %}
-                {% include "components/confirm_modal.html" with modal_id="delete-participant-"|add:participant.pk|stringformat:"s" title=delete_title message=participant.name action_url=delete_url confirm_label=delete_label %}
+                {% include "components/confirm_modal.html" with title=delete_title message=participant.name action_url=delete_url confirm_label=delete_label %}
+                {% endwith %}{% endwith %}
               </td>
             </tr>
           {% endfor %}

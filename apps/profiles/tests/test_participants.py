@@ -75,6 +75,12 @@ class TestViews:
         assert "De Outra Pessoa" not in response.text
         assert "Vincular à conta de Bruno Lima" in response.text
 
+    def test_delete_button_opens_its_modal(self, auth_client, participant):
+        html = auth_client.get(reverse("profiles:participant_list")).text
+
+        modal_id = f"delete-participant-{participant.pk}"
+        assert f'data-bs-target="#{modal_id}"' in html and f'id="{modal_id}"' in html
+
     def test_search_ignores_accents(self, auth_client, user):
         services.create_participant(by=user, name="João Coração")
         services.create_participant(by=user, name="Maria")

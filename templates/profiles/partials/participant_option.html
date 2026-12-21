@@ -1,1 +1,1 @@
-<option value="{{ participant.pk }}"{% if selected %} selected{% endif %}>{{ participant }}</option>
+{% load l10n %}<option value="{{ participant.pk|unlocalize }}"{% if selected %} selected{% endif %}>{{ participant }}</option>
