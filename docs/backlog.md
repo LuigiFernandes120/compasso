@@ -12,6 +12,9 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 04 | Lista de perfis artísticos com busca, para a busca global oferecer "Ver todos" nesse grupo. |
 | Fase 05 | Forma de onda no player (D-024). |
 | Fase 05 | Num navegador em inglês, números e tamanhos saem no formato inglês ("1.7 MB"), porque o `LocaleMiddleware` segue o idioma do navegador. Como a interface é só pt-BR, bastaria retirá-lo. |
+| Fase 07 | Confirmar o e-mail no cadastro; permitiria listar no sistema os convites recebidos (DA-051). |
+| Fase 07 | Creditar de novo um participante já presente na composição, mesmo cadastrado por outra pessoa, sem expor o e-mail (DA-053). |
+| Fase 07 | Mostrar no painel de compartilhamento os empresários que têm leitura pelo vínculo com o artista. |
 
 ## Implementadas
 

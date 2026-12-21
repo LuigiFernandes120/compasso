@@ -112,6 +112,17 @@ PowerShell), dá para omitir o `uv run`.
   artístico opcional e primeiros passos). Contas criadas com `createsuperuser` também
   passam por ele; o Admin continua liberado.
 
+## Colaboração
+
+- `/projetos/`: coleções de composições. Quem é membro do projeto tem o mesmo papel em todas
+  as composições dele.
+- Aba Compartilhamento (e tela do projeto): membros, papéis, convites e transferência. As
+  regras estão em `docs/permissoes.md`.
+- Os convites saem por e-mail (no terminal do `runserver`, em desenvolvimento) e valem 7 dias.
+  O prazo é conferido no uso; para atualizar também os que ninguém abriu, agende
+  `uv run python manage.py expire_invitations`.
+- `/gerenciados/`: composições liberadas ao empresário, somente para leitura.
+
 ## Perfis
 
 - `/perfil/`: nome de exibição, bio, funções e foto. `/artistas/`: perfis artísticos,

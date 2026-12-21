@@ -45,7 +45,7 @@ Sempre existe **exatamente um** `owner` por composição e por projeto.
 
 ## 4. Projetos/coleções
 
-Mesma matriz, aplicada ao projeto (ver, editar nome/descrição, gerenciar membros, lixeira). Quem tem papel no projeto tem o **mesmo papel** em todas as composições dele (papel efetivo = maior entre projeto e direto). Remover uma composição do projeto não apaga memberships diretos.
+Mesma matriz, aplicada ao projeto (ver, editar nome/descrição, gerenciar membros, lixeira). Quem tem papel no projeto tem o **mesmo papel** em todas as composições dele (papel efetivo = maior entre projeto e direto). Remover uma composição do projeto não apaga memberships diretos. Como o papel é herdado, colocar uma composição num projeto exige ser `owner` dela (DA-049).
 
 ## 5. Exceções e visões específicas
 
