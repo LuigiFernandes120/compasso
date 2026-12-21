@@ -8,6 +8,8 @@ alguma ficar de fora. Para cada uma, conferimos:
 - pessoa sem vínculo → 404, sem revelar que o objeto existe;
 - leitor (`viewer`) → 200 na leitura e 403 na escrita;
 - proprietário → funciona.
+
+Os lançamentos têm tabela e papéis próprios (`RELEASE_ROUTES`), que vêm do artista.
 """
 
 from dataclasses import dataclass, field
@@ -23,6 +25,7 @@ from apps.profiles.models import Participant
 from apps.projects import services as projects
 from apps.projects.permissions import Role
 from apps.projects.tests.factories import ProjectFactory, join
+from apps.releases.tests.factories import ReleaseFactory, join_artist, manage
 from apps.workflow import services as workflow
 
 pytestmark = pytest.mark.django_db
@@ -229,12 +232,59 @@ def test_child_of_another_target_gets_404(auth_client, user, world):
         assert request(auth_client, route, mixed).status_code == 404, route
 
 
+# --- Lançamentos: o papel vem do perfil artístico --------------------------------------
+
+RELEASE_ROUTES = [
+    Route("releases:detail", READ, ("release",)),
+    Route("releases:edit", WRITE, ("release",), {"title": "X", "kind": "ep"}),
+    Route("releases:status", WRITE, ("release",), {"status": "scheduled"}),
+    Route("releases:links", "GET-EDIT", ("release",)),
+    Route("releases:links", WRITE, ("release",)),
+    Route("releases:track_search", "GET-EDIT", ("release",)),
+    Route("releases:track_add", WRITE, ("release",), {"composition": "@loose"}),
+    Route("releases:track_remove", WRITE, ("release", "song")),
+    Route("releases:track_order", WRITE, ("release",), {"order": "@song"}),
+    Route("releases:trash", WRITE, ("release",)),
+]
+# Aba do perfil artístico, só para membros (releases/tests/test_views.py).
+EXEMPT.add("releases:artist")
+
+
+@pytest.fixture
+def release_world(user):
+    song, loose = CompositionFactory(by=user), CompositionFactory(by=user)
+    release = ReleaseFactory(by=user, tracks=[song])
+    return {"release": release.pk, "song": song.pk, "loose": loose.pk, "obj": release}
+
+
+@pytest.mark.parametrize("route", RELEASE_ROUTES, ids=str)
+def test_release_routes(client, user, release_world, route):
+    artist = release_world["obj"].artist_profile
+    manager, member = UserFactory(), UserFactory()
+    manage(artist, manager, by=user, can_view_compositions=True)
+    join_artist(artist, member)
+
+    def status(person):
+        client.force_login(person)
+        return request(client, route, release_world).status_code
+
+    assert request(client, route, release_world).status_code == 302  # login
+    assert status(UserFactory()) == 404
+    assert status(manager) == (200 if route.method == READ else 403)
+    # O membro edita, mas não exclui nem põe no disco uma composição que não vê.
+    refused = {"releases:trash": 403, "releases:track_add": 404}
+    if route.name in refused:
+        assert status(member) == refused[route.name]
+        member = user
+    assert status(member) in (200, 302)
+
+
 def test_table_is_complete():
     names = set()
-    for namespace in ("compositions", "files", "projects", "workflow"):
+    for namespace in ("compositions", "files", "projects", "workflow", "releases"):
         _prefix, resolver = get_resolver().namespace_dict[namespace]
         for name, matches in resolver.reverse_dict.lists():
             if isinstance(name, str) and any(params for match in matches for _, params in match[0]):
                 names.add(f"{namespace}:{name}")
 
-    assert names == {route.name for route in ROUTES} | EXEMPT
+    assert names == {route.name for route in ROUTES + RELEASE_ROUTES} | EXEMPT
