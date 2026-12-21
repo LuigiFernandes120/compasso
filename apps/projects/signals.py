@@ -17,6 +17,7 @@ def delete_cover_of_purged_project(sender, instance, **kwargs):
 
 @receiver(post_delete, sender="compositions.Composition", dispatch_uid="projects_comments_song")
 @receiver(post_delete, sender="compositions.Attachment", dispatch_uid="projects_comments_file")
+@receiver(post_delete, sender="workflow.Task", dispatch_uid="projects_comments_task")
 def delete_comments_of_purged_target(sender, instance, **kwargs):
     """
     Exclusão definitiva do alvo: os comentários dele saem junto.

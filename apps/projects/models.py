@@ -307,6 +307,10 @@ class ActivityLog(models.Model):
         COMPOSITION_ADDED = "composition_added", _("Composição no projeto")
         COMPOSITION_REMOVED = "composition_removed", _("Composição fora do projeto")
         COMMENTED = "commented", _("Comentário")
+        STAGE_CHANGED = "stage_changed", _("Mudança de etapa")
+        TASK_CREATED = "task_created", _("Tarefa criada")
+        TASK_ASSIGNED = "task_assigned", _("Tarefa atribuída")
+        TASK_COMPLETED = "task_completed", _("Tarefa concluída")
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,

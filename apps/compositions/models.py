@@ -153,7 +153,7 @@ class Composition(TimeStampedModel, SoftDeleteModel):
     isrc = models.CharField(_("ISRC"), max_length=12, blank=True, validators=[validate_isrc])
     notes = models.TextField(_("notas"), blank=True)
     references = models.TextField(_("referências"), blank=True)
-    # Só o valor atual fica aqui; quem muda a etapa e guarda o histórico é a fase 09.
+    # Só o valor atual fica aqui; quem muda a etapa e guarda o histórico é `workflow`.
     current_stage = models.CharField(
         _("etapa"), max_length=20, choices=Stage.choices, default=Stage.IDEA, editable=False
     )

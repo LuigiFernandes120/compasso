@@ -4,7 +4,7 @@ Etapas fixas da produção (D-030), de 1 a 9.
 Ficam em código, e não numa tabela, porque são as mesmas para todos e outras regras
 dependem delas (ex.: marcar um lançamento como "lançado" leva a música a `released`).
 Este módulo não importa modelos: `compositions` usa o enum sem depender do restante do
-app `workflow`, que é quem vai reger as mudanças de etapa (fase 09).
+app `workflow`, que é quem rege as mudanças de etapa.
 """
 
 from django.db import models
@@ -27,3 +27,21 @@ class Stage(models.TextChoices):
     def number(self) -> int:
         """Posição da etapa na produção, de 1 a 9."""
         return list(type(self)).index(self) + 1
+
+    @property
+    def icon(self) -> str:
+        """Nome no Bootstrap Icons. A cor vem da classe `cp-stage-<valor>` em app.css."""
+        return _ICONS[self.value]
+
+
+_ICONS = {
+    "idea": "lightbulb",
+    "composition": "music-note-beamed",
+    "pre_production": "clipboard-check",
+    "recording": "mic",
+    "editing": "scissors",
+    "mixing": "sliders",
+    "mastering": "soundwave",
+    "finished": "check2-circle",
+    "released": "rocket-takeoff",
+}

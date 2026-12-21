@@ -132,6 +132,32 @@ def project_role_q(user, minimum: Role = Role.VIEWER) -> Q:
     return Q(Exists(_memberships(user, minimum).filter(project=OuterRef("pk"))))
 
 
+def action_q(user, action: Action) -> Q:
+    """Filtro com as **composições** em que `user` pode executar `action`."""
+    return role_q(user, MINIMUM_ROLE[action])
+
+
+def members_who_can(action: Action, composition):
+    """
+    Pessoas ativas que podem executar `action` em `composition` por papel direto ou herdado.
+
+    Não inclui o empresário vinculado, que só tem leitura: use com ações acima de `VIEW`.
+    """
+    from django.contrib.auth import get_user_model
+
+    from .models import Membership
+
+    members = Membership.objects.filter(role__in=_roles_from(MINIMUM_ROLE[action])).filter(
+        Q(composition=composition)
+        | Q(
+            project__isnull=False,
+            project=composition.project_id,
+            project__deleted_at__isnull=True,
+        )
+    )
+    return get_user_model().objects.filter(is_active=True, pk__in=members.values("user"))
+
+
 # Nomes usados pelos `visible_to` dos QuerySets.
 visible_q = role_q
 project_visible_q = project_role_q

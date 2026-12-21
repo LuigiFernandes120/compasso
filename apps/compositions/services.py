@@ -27,6 +27,7 @@ from apps.profiles.models import ArtistProfile, Genre, Participant
 from apps.projects.models import ActivityLog, Membership
 from apps.projects.permissions import Action, Role, require
 from apps.projects.services import log_activity
+from apps.workflow.services import start_stage_history
 
 from .models import (
     Attachment,
@@ -89,6 +90,7 @@ def create_composition(*, by, tags: Iterable[str] = (), artist_profiles=(), **fi
     set_tags(composition, tags)
     composition.artist_profiles.set(artist_profiles)
     Membership.objects.create(composition=composition, user=by, role=Role.OWNER)
+    start_stage_history(composition, by=by)
     log_activity(by, Verb.CREATED, _("criou a composição"), composition=composition)
     return composition
 
