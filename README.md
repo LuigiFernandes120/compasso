@@ -126,6 +126,8 @@ PowerShell), dá para omitir o `uv run`.
   (dados e créditos) e Letra (seções editadas uma a uma e reordenadas por arrastar).
 - Aba Arquivos: áudio (MP3, WAV), imagens, PDF e ZIP de até 100 MB, com versões e player.
   Os arquivos ficam em `MEDIA_ROOT` e só saem por `/midia/arquivo/<id>/`, com login e permissão.
+- Aba Versões: salvar um retrato da música com uma nota, comparar duas versões e restaurar uma antiga
+  sem perder o estado atual.
 - `/busca/?q=`: composições (título, tags e letra), perfis artísticos e participantes, sem
   diferenciar acentos. Mínimo de 2 caracteres.
 - `/lixeira/`: restaura ou apaga de vez o que você excluiu nos últimos 30 dias.
