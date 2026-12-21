@@ -49,7 +49,7 @@ def test_is_active(url, path, expected):
 
 
 def test_default_menu_shows_only_existing_routes():
-    # Só aparecem as telas que já existem (até a fase 07: projetos);
+    # Só aparecem as telas que já existem (até a fase 09: tarefas);
     # as demais chegam nas próximas fases.
     menu = build_menu("/")
 
@@ -57,6 +57,7 @@ def test_default_menu_shows_only_existing_routes():
         "core:home",
         "compositions:list",
         "projects:list",
+        "workflow:task_list",
         "profiles:artist_list",
         "profiles:participant_list",
         "profiles:manager_links",

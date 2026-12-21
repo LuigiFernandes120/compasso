@@ -31,6 +31,7 @@ PROTECTED_URLS = [
     ("projects:list", {}),
     ("projects:create", {}),
     ("projects:managed", {}),
+    ("workflow:task_list", {}),
     ("core:search", {}),
     ("core:trash", {}),
 ]

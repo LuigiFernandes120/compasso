@@ -287,6 +287,8 @@ class TestDetail:
             "letra",
             "arquivos",
             "versoes",
+            "fluxo",
+            "tarefas",
             "comentarios",
             "atividade",
             "compartilhamento",

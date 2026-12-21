@@ -23,6 +23,7 @@ from apps.profiles.models import Participant
 from apps.projects import services as projects
 from apps.projects.permissions import Role
 from apps.projects.tests.factories import ProjectFactory, join
+from apps.workflow import services as workflow
 
 pytestmark = pytest.mark.django_db
 
@@ -65,6 +66,8 @@ ROUTES = [
             "letra",
             "arquivos",
             "versoes",
+            "fluxo",
+            "tarefas",
             "comentarios",
             "atividade",
             "compartilhamento",
@@ -104,6 +107,18 @@ ROUTES = [
     Route("projects:comment", WRITE, ("comment",), {"body": "Oi"}),
     Route("projects:comment_edit", "GET-EDIT", ("comment",)),
     Route("projects:comment_delete", WRITE, ("comment",)),
+    Route("projects:comments", READ, ("=tarefa", "task")),
+    Route("projects:comments", WRITE, ("=tarefa", "task"), {"body": "Oi"}),
+    Route("workflow:stage_change", WRITE, data={"stage": "mixing"}),
+    Route("workflow:composition_tasks", READ),
+    Route("workflow:task_create", "GET-EDIT"),
+    Route("workflow:task_create", WRITE, data={"title": "X", "priority": "low"}),
+    Route("workflow:task_quick_add", WRITE, data={"key": "lyrics"}),
+    Route("workflow:task", READ, ("task",)),
+    Route("workflow:task", WRITE, ("task",), {"title": "X", "priority": "low"}),
+    Route("workflow:task_status", WRITE, ("task",), {"status": "done"}),
+    Route("workflow:task_move", WRITE, ("task",), {"status": "done", "order": "@task"}),
+    Route("workflow:task_trash", WRITE, ("task",)),
     *sharing_routes("composicao", "song", "song_member", "song_invite"),
     *sharing_routes("projeto", "project", "project_member", "project_invite"),
 ]
@@ -148,6 +163,7 @@ def world(user, media_root):
         "credit": credit,
         "attachment": attachment,
         "file": attachment.current_version,
+        "task": workflow.create_task(song, by=user, title="Mixar"),
         "comment": projects.add_comment("composition", song.pk, by=user, body="Gostei"),
         "project": project,
         "song_member": join(song, UserFactory(), Role.COMMENTER),
@@ -215,7 +231,7 @@ def test_child_of_another_target_gets_404(auth_client, user, world):
 
 def test_table_is_complete():
     names = set()
-    for namespace in ("compositions", "files", "projects"):
+    for namespace in ("compositions", "files", "projects", "workflow"):
         _prefix, resolver = get_resolver().namespace_dict[namespace]
         for name, matches in resolver.reverse_dict.lists():
             if isinstance(name, str) and any(params for match in matches for _, params in match[0]):

@@ -1,3 +1,4 @@
+import gc
 import re
 
 import pytest
@@ -47,6 +48,8 @@ class TestProjects:
         first = project.cover.name
         assert effective_role(user, project) == Role.OWNER and first
         assert auth_client.get(project.cover_url).status_code == 200
+        # Fecha o arquivo da resposta: no Windows, um arquivo aberto não pode ser apagado.
+        gc.collect()
 
         page = url("edit", project.pk)
         assert auth_client.get(page).status_code == 200
