@@ -1,0 +1,28 @@
+{% extends "auth_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Convite" %}{% endblock %}
+{% block content %}
+  <h1 class="h4 mb-3">{% translate "Convite para colaborar" %}</h1>
+  {% if not is_available %}
+    {% if invitation.status == "accepted" %}<p>{% translate "Este convite já foi aceito." %}</p>
+    {% elif invitation.status == "declined" %}<p>{% translate "Este convite foi recusado." %}</p>
+    {% elif invitation.status == "expired" %}<p>{% translate "Este convite expirou. Peça a quem convidou para enviar outro." %}</p>
+    {% elif invitation.status == "cancelled" %}<p>{% translate "Este convite foi cancelado por quem o enviou." %}</p>
+    {% else %}<p>{% translate "O conteúdo deste convite não está mais disponível." %}</p>{% endif %}
+    <a href="{% url 'core:home' %}" class="btn btn-outline-primary w-100">{% translate "Ir para o início" %}</a>
+  {% else %}
+    <p>{% blocktranslate with inviter=invitation.invited_by.get_full_name title=target role=invitation.get_role_display %}<strong>{{ inviter }}</strong> convidou você para colaborar em <strong>{{ title }}</strong> como <strong>{{ role }}</strong>.{% endblocktranslate %}</p>
+    {% if is_invited %}
+      <form method="post" action="{% url 'projects:invitation_accept' invitation.token %}">{% csrf_token %}<button type="submit" class="btn btn-primary w-100 mb-2">{% translate "Aceitar convite" %}</button></form>
+      <form method="post" action="{% url 'projects:invitation_decline' invitation.token %}">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary w-100">{% translate "Recusar" %}</button></form>
+    {% elif user.is_authenticated %}
+      <div class="alert alert-warning">{% blocktranslate with invited=invitation.email current=user.email %}O convite foi enviado para {{ invited }}, mas você entrou como {{ current }}. Saia e entre com a conta do convite, ou crie uma com esse e-mail.{% endblocktranslate %}</div>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-primary w-100">{% translate "Sair desta conta" %}</button></form>
+      <p class="small text-body-secondary mt-2 mb-0">{% translate "Depois de sair, abra de novo o link do e-mail." %}</p>
+    {% else %}
+      <p class="small text-body-secondary">{% blocktranslate with email=invitation.email %}Para responder, use a conta de {{ email }}.{% endblocktranslate %}</p>
+      <a href="{% url 'accounts:signup' %}?convite={{ invitation.token }}" class="btn btn-primary w-100 mb-2">{% translate "Criar conta" %}</a>
+      <a href="{% url 'accounts:login' %}?next={{ invitation.get_absolute_url|urlencode }}" class="btn btn-outline-primary w-100">{% translate "Já tenho conta" %}</a>
+    {% endif %}
+  {% endif %}
+{% endblock %}

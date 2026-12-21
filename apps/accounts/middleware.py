@@ -11,7 +11,8 @@ class OnboardingMiddleware:
     Usuário logado que não concluiu o primeiro acesso vai para `/bem-vindo/`.
 
     Ficam liberados: o próprio assistente, as telas de conta em `/conta/` (sair, senha,
-    configurações), arquivos estáticos, o Admin, a verificação de saúde e as imagens.
+    configurações), convites recebidos, arquivos estáticos, o Admin, a verificação de saúde
+    e as imagens.
     Requisições HTMX recebem `HX-Redirect`, para o navegador trocar a página inteira em
     vez de encaixar o assistente dentro de um fragmento.
     """
@@ -41,6 +42,7 @@ class OnboardingMiddleware:
         allowed_prefixes = (
             reverse("onboarding:start"),
             "/conta/",
+            "/convites/",
             "/admin/",
             reverse("core:health"),
             "/midia/",

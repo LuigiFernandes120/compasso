@@ -4,6 +4,9 @@ from django.contrib.postgres.lookups import Unaccent
 from django.db.models import Exists, F, OuterRef, Prefetch, Q, QuerySet, Sum
 from django.db.models.functions import Lower
 
+from apps.projects.models import Membership
+from apps.projects.permissions import Role
+
 from .models import Attachment, AttachmentVersion, Composition, LyricSection, Tag
 
 # Valor de `?sort=` → ordenação. O `pk` no fim desempata: sem ele, itens iguais poderiam
@@ -38,9 +41,15 @@ def matching(qs: QuerySet, term: str) -> QuerySet:
     return qs.filter(Q(title__unaccent__icontains=term) | Exists(in_tags) | Exists(in_lyrics))
 
 
-def composition_list(user, *, q="", status="", stage="", genre=None, tag=None, sort="") -> QuerySet:
+def composition_list(
+    user, *, q="", status="", stage="", genre=None, tag=None, shared=False, sort=""
+) -> QuerySet:
     """Composições visíveis ao usuário, filtradas e ordenadas, prontas para a lista."""
     qs = matching(Composition.objects.visible_to(user), q)
+    if shared:
+        # "Compartilhadas comigo" = vejo, mas a propriedade direta é de outra pessoa.
+        owned = Membership.objects.filter(user=user, role=Role.OWNER, composition=OuterRef("pk"))
+        qs = qs.filter(~Exists(owned))
     if status:
         qs = qs.filter(status=status)
     if stage:

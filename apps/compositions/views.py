@@ -23,7 +23,15 @@ from apps.core.forms import post_data
 from apps.core.http import ranged_file_response
 from apps.core.pagination import paginate
 from apps.profiles.forms import ParticipantForm
-from apps.projects.permissions import Action, can, require
+from apps.projects.permissions import (
+    ROLE_LABELS,
+    Action,
+    allowed_actions,
+    can,
+    effective_role,
+    require,
+)
+from apps.projects.views import sharing_panel
 
 from . import diff, services
 from .forms import (
@@ -51,7 +59,7 @@ logger = logging.getLogger(__name__)
 
 def _composition(request, pk, action=Action.VIEW) -> Composition:
     composition = get_object_or_404(
-        Composition.objects.visible_to(request.user).select_related("genre"), pk=pk
+        Composition.objects.visible_to(request.user).select_related("genre", "project"), pk=pk
     )
     require(request.user, action, composition)
     return composition
@@ -129,12 +137,17 @@ def composition_detail(request, pk, tab_slug=None):
         if tab_slug is not None:
             raise Http404
         active = tabs[0]
+    actions = allowed_actions(request.user, composition)
+    project = composition.project
     context = {
         "composition": composition,
+        "role_label": ROLE_LABELS[effective_role(request.user, composition)],
+        # Quem só tem acesso à composição não precisa saber em que projeto ela está.
+        "visible_project": project if project and can(request.user, Action.VIEW, project) else None,
         "tabs": tabs,
         "active_tab": active,
-        "can_edit": can(request.user, Action.EDIT, composition),
-        "can_trash": can(request.user, Action.TRASH, composition),
+        "can_edit": Action.EDIT in actions,
+        "can_trash": Action.TRASH in actions,
         **active.context(request, composition),
     }
     # Ao voltar no histórico sem cópia local, o HTMX pede a página inteira.
@@ -189,6 +202,13 @@ def credit_remove(request, pk, credit_pk):
     composition = _composition(request, pk, Action.EDIT)
     services.remove_credit(get_object_or_404(composition.credits, pk=credit_pk))
     return _render_credits(request, composition)
+
+
+# --- Compartilhamento ------------------------------------------------------------------
+
+
+def sharing_tab_context(request, composition) -> dict:
+    return {"composition": composition, **sharing_panel(request, composition)}
 
 
 # --- Letra -----------------------------------------------------------------------------

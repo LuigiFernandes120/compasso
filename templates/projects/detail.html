@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-start gap-3 mb-4">
+    {% include "projects/partials/cover.html" %}
+    <div class="flex-grow-1 min-w-0">
+      <h1 class="h3 mb-1">{{ project.name }}</h1>
+      <span class="cp-badge cp-badge-draft">{% blocktranslate %}Seu papel: {{ role_label }}{% endblocktranslate %}</span>
+      {% if project.description %}<p class="mb-0 mt-2 cp-pre-line">{{ project.description }}</p>{% endif %}
+    </div>
+    <div class="d-flex gap-2 flex-shrink-0">
+      {% if can_edit %}<a href="{% url 'projects:edit' project.pk %}" class="btn btn-primary"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{% translate "Editar" %}</a>{% endif %}
+      {% if can_trash %}<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#trash-project"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>{% translate "Excluir" %}</button>{% endif %}
+    </div>
+  </div>
+  <div class="row g-4">
+    <div class="col-xl-7"><div class="card"><div class="card-body">
+      <h2 class="h5 mb-3">{% translate "Composições" %}</h2>
+      {% if add_form %}
+        {% if add_form.composition.field.queryset.exists %}
+          <form method="post" action="{% url 'projects:composition_add' project.pk %}" class="mb-3">
+            {% csrf_token %}
+            <label class="form-label small" for="{{ add_form.composition.id_for_label }}">{% translate "Adicionar composição sua" %}</label>
+            <div class="input-group">{{ add_form.composition }}<button type="submit" class="btn btn-outline-primary">{% translate "Adicionar" %}</button></div>
+            <div class="form-text">{% translate "Os membros do projeto passam a ter nela o mesmo papel que têm aqui." %}</div>
+          </form>
+        {% else %}
+          <p class="small text-body-secondary">{% translate "Só entram num projeto composições de que você é proprietário(a) e que não estão em outro projeto." %}</p>
+        {% endif %}
+      {% endif %}
+      {% if page_obj.object_list %}
+        {% include "projects/partials/composition_table.html" %}
+        {% include "components/pagination.html" %}
+      {% else %}
+        {% translate "Nenhuma composição neste projeto." as t %}
+        {% include "components/empty_state.html" with icon="music-note-list" title=t %}
+      {% endif %}
+    </div></div></div>
+    <div class="col-xl-5">{% include "projects/partials/sharing.html" %}</div>
+  </div>
+  {% if can_trash %}
+    {% url "projects:trash" project.pk as trash_url %}
+    {% translate "Enviar para a lixeira?" as trash_title %}
+    {% translate "As composições não são excluídas, mas quem as acessa só por este projeto perde o acesso. Você pode restaurá-lo em até 30 dias." as trash_message %}
+    {% translate "Enviar para a lixeira" as trash_label %}
+    {% include "components/confirm_modal.html" with modal_id="trash-project" title=trash_title message=trash_message action_url=trash_url confirm_label=trash_label %}
+  {% endif %}
+{% endblock %}

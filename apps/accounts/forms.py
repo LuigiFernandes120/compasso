@@ -24,8 +24,15 @@ class SignUpForm(BaseUserCreationForm):
         fields = ("email", "full_name")
         labels = {"email": _("E-mail"), "full_name": _("Nome completo")}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, invited_email=None, **kwargs):
+        """`invited_email`: cadastro vindo de um convite, com o e-mail fixo."""
         super().__init__(*args, **kwargs)
+        if invited_email:
+            # `disabled` faz o Django ignorar o valor enviado: alterar o campo pelo
+            # navegador não muda nada.
+            self.fields["email"].initial = invited_email
+            self.fields["email"].disabled = True
+            self.fields["email"].help_text = _("É o e-mail que recebeu o convite.")
         # No modelo o nome é opcional (contas criadas pelo Admin, anonimização da
         # fase 19); no cadastro pela interface ele é pedido (DA-017).
         self.fields["full_name"].required = True

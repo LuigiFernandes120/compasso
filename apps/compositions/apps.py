@@ -11,7 +11,7 @@ class CompositionsConfig(AppConfig):
 
     def ready(self):
         from apps.core.trash import registry
-        from apps.projects.permissions import Action, can
+        from apps.projects.permissions import Action, Role, can, role_q
 
         from . import search, signals, views  # noqa: F401  (signals: conecta os receptores)
         from .models import Attachment, Composition
@@ -19,11 +19,12 @@ class CompositionsConfig(AppConfig):
 
         search.register()
 
-        # Na fase 04 "quem criou" é o único dono; a fase 07 troca este filtro pelo papel.
         registry.register(
             Composition,
             label=_("Composições"),
-            queryset_for=lambda user: Composition.all_objects.deleted().filter(created_by=user),
+            queryset_for=lambda user: Composition.all_objects.deleted().filter(
+                role_q(user, Role.OWNER)
+            ),
             can_restore=lambda user, obj: can(user, Action.RESTORE, obj),
         )
 
@@ -35,7 +36,7 @@ class CompositionsConfig(AppConfig):
             label=_("Arquivos"),
             queryset_for=lambda user: (
                 Attachment.all_objects.deleted()
-                .filter(composition__created_by=user, composition__deleted_at__isnull=True)
+                .filter(composition__in=Composition.objects.filter(role_q(user, Role.OWNER)))
                 .select_related("composition")
             ),
             can_restore=lambda user, obj: can(user, Action.RESTORE, obj.composition),
@@ -79,5 +80,15 @@ class CompositionsConfig(AppConfig):
                 template="compositions/partials/tab_versions.html",
                 context=views.versions_context,
                 order=40,
+            )
+        )
+        register_tab(
+            CompositionTab(
+                slug="compartilhamento",
+                label=_("Compartilhamento"),
+                icon="people",
+                template="compositions/partials/tab_sharing.html",
+                context=views.sharing_tab_context,
+                order=90,
             )
         )

@@ -48,9 +48,9 @@ def require_artist_owner(user, artist_pk) -> ArtistProfile:
 
 def participants_for(user):
     """
-    Participantes que o usuário enxerga nesta fase: os que ele cadastrou.
+    Participantes que o usuário administra: os que ele cadastrou (DA-027).
 
-    A partir da colaboração (fase 07), a visibilidade cresce para os participantes das
-    composições compartilhadas (DA-027).
+    Nas composições compartilhadas, os créditos mostram só o nome dos participantes de
+    outras pessoas: o e-mail deles continua restrito a quem os cadastrou (DA-053).
     """
     return Participant.objects.filter(created_by=user)

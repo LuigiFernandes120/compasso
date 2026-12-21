@@ -10,6 +10,7 @@ urlpatterns = [
     path("composicoes/", include("apps.compositions.urls")),
     path("midia/", include("apps.compositions.media_urls")),
     path("", include("apps.profiles.urls")),
+    path("", include("apps.projects.urls")),
     path("", include("apps.core.urls")),
 ]
 

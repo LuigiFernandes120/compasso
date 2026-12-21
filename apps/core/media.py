@@ -20,15 +20,25 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 _image_getters: dict[str, Callable[[int], object]] = {}
+# Tipos com acesso restrito: usuário → objetos cuja imagem ele pode abrir.
+_image_querysets: dict[str, Callable[[object], object]] = {}
 
 
-def register_image(kind: str, getter: Callable[[int], object]) -> None:
-    """`getter(pk)` devolve o `FieldFile` da imagem ou lança `DoesNotExist`."""
+def register_image(kind: str, getter: Callable[[int], object], *, queryset_for=None) -> None:
+    """
+    `getter(pk)` devolve o `FieldFile` da imagem ou lança `DoesNotExist`.
+
+    Sem `queryset_for`, qualquer pessoa logada abre a imagem (avatares e fotos de
+    artistas). Com ele, só quem encontra o objeto em `queryset_for(user)`.
+    """
     _image_getters[kind] = getter
+    if queryset_for:
+        _image_querysets[kind] = queryset_for
 
 
 def unregister_image(kind: str) -> None:
     _image_getters.pop(kind, None)
+    _image_querysets.pop(kind, None)
 
 
 def image_url(kind: str, pk: int, field_file) -> str:
@@ -52,6 +62,9 @@ def image_view(request, kind, pk):
     """
     getter = _image_getters.get(kind)
     if getter is None:
+        raise Http404
+    queryset_for = _image_querysets.get(kind)
+    if queryset_for and not queryset_for(request.user).filter(pk=pk).exists():
         raise Http404
     try:
         field_file = getter(pk)

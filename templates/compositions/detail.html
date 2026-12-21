@@ -8,6 +8,8 @@
       <div class="d-flex flex-wrap align-items-center gap-2">
         {% include "components/badge_status.html" with value=composition.status label=composition.get_status_display %}
         {% include "components/badge_status.html" with value="stage" label=composition.get_current_stage_display %}
+        <span class="cp-badge cp-badge-draft">{% blocktranslate %}Seu papel: {{ role_label }}{% endblocktranslate %}</span>
+        {% if visible_project %}<a class="cp-badge text-decoration-none" href="{{ visible_project.get_absolute_url }}"><i class="bi bi-collection me-1" aria-hidden="true"></i>{{ visible_project.name }}</a>{% endif %}
         {% if composition.explicit %}<span class="cp-badge">{% translate "Explícita" %}</span>{% endif %}
         {% for tag in composition.tags.all %}<a class="cp-badge text-decoration-none" href="{% url 'compositions:list' %}?tag={{ tag.slug }}">#{{ tag.name }}</a>{% endfor %}
       </div>

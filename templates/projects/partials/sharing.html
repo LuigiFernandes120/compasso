@@ -1,0 +1,99 @@
+{% load i18n core_tags l10n %}
+{# Painel de compartilhamento de uma composição ou de um projeto (selectors.sharing_context). #}
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5 mb-3">{% translate "Membros" %}</h2>
+  <ul class="list-unstyled mb-0">
+    {% for member in members %}
+      <li class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom" data-member="{{ member.user.email }}">
+        {% include "profiles/partials/avatar.html" with profile=member.user.profile %}
+        <div class="flex-grow-1 min-w-0">
+          <div>{{ member.user.profile.name }}{% if member.user == user %} <span class="small text-body-secondary">({% translate "você" %})</span>{% endif %}</div>
+          {% if manageable_roles %}<div class="small text-body-secondary">{{ member.user.email }}</div>{% endif %}
+        </div>
+        {% if member.can_manage %}
+          <form method="post" action="{% url 'projects:member_role' target_kind target.pk member.pk %}" class="d-flex gap-1">
+            {% csrf_token %}
+            <select name="role" class="form-select form-select-sm" aria-label="{% blocktranslate with name=member.user.profile.name %}Papel de {{ name }}{% endblocktranslate %}">
+              {% for value, label in role_choices %}<option value="{{ value }}"{% if value == member.role %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary">{% translate "Salvar" %}</button>
+          </form>
+          {% translate "Remover acesso" as remove_label %}
+          <form method="post" action="{% url 'projects:member_remove' target_kind target.pk member.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-link text-danger" title="{{ remove_label }}"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">{{ remove_label }}</span></button>
+          </form>
+        {% else %}
+          <span class="cp-badge{% if member.is_owner %} cp-badge-active{% endif %}">{{ member.get_role_display }}</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+    {% for member in inherited %}
+      <li class="d-flex align-items-center gap-2 py-2 border-bottom" data-inherited="{{ member.user.email }}">
+        {% include "profiles/partials/avatar.html" with profile=member.user.profile %}
+        <div class="flex-grow-1 min-w-0">
+          <div>{{ member.user.profile.name }}{% if member.user == user %} <span class="small text-body-secondary">({% translate "você" %})</span>{% endif %}</div>
+          <div class="small text-body-secondary">{% if parent_project %}{% blocktranslate with name=parent_project.name %}herdado do projeto {{ name }}{% endblocktranslate %}{% else %}{% translate "herdado do projeto" %}{% endif %}</div>
+        </div>
+        <span class="cp-badge">{{ member.get_role_display }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+  {% if can_leave %}
+    <button type="button" class="btn btn-sm btn-outline-danger mt-3" data-bs-toggle="modal" data-bs-target="#leave-target">{% translate "Sair" %}</button>
+    {% url "projects:leave" target_kind target.pk as leave_url %}
+    {% translate "Sair?" as leave_title %}
+    {% translate "Você perde o papel que tem aqui. Para voltar, alguém precisa convidar você de novo." as leave_message %}
+    {% translate "Sair" as leave_label %}
+    {% include "components/confirm_modal.html" with modal_id="leave-target" title=leave_title message=leave_message action_url=leave_url confirm_label=leave_label %}
+  {% endif %}
+</div></div>
+
+{% if can_leave_project %}
+  <div class="card mb-4"><div class="card-body d-flex align-items-center gap-3">
+    <div class="flex-grow-1">{% if parent_project %}{% blocktranslate with name=parent_project.name %}Esta composição faz parte do projeto {{ name }}.{% endblocktranslate %}{% else %}{% translate "Esta composição faz parte de um projeto." %}{% endif %}</div>
+    <form method="post" action="{% url 'projects:composition_remove' target.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Tirar do projeto" %}</button></form>
+  </div></div>
+{% endif %}
+
+{% if invite_form %}
+  <div class="card mb-4"><div class="card-body">
+    <h2 class="h5 mb-3">{% translate "Convidar por e-mail" %}</h2>
+    <form method="post" action="{% url 'projects:invite' target_kind target.pk %}" class="row g-2 align-items-end">
+      {% csrf_token %}
+      <div class="col-12"><label class="form-label small" for="{{ invite_form.email.id_for_label }}">{% translate "E-mail" %}</label>{{ invite_form.email }}</div>
+      <div class="col"><label class="form-label small" for="{{ invite_form.role.id_for_label }}">{% translate "Papel" %}</label>{{ invite_form.role }}</div>
+      <div class="col-auto"><button type="submit" class="btn btn-primary">{% translate "Convidar" %}</button></div>
+    </form>
+    <p class="form-text">{% translate "A pessoa recebe um link que vale por 7 dias. Quem não tem conta pode criar uma pelo próprio link." %}</p>
+    {% if invitations %}
+      <h3 class="h6 mt-4">{% translate "Convites pendentes" %}</h3>
+      <ul class="list-unstyled mb-0">
+        {% for item in invitations %}
+          <li class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom">
+            <div class="flex-grow-1"><div>{{ item.object.email }}</div><div class="small text-body-secondary">{{ item.object.get_role_display }} · {% blocktranslate with when=item.object.expires_at|date_br %}até {{ when }}{% endblocktranslate %}</div></div>
+            {% if item.can_manage %}
+              <form method="post" action="{% url 'projects:invitation_resend' target_kind target.pk item.object.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Reenviar" %}</button></form>
+              <form method="post" action="{% url 'projects:invitation_cancel' target_kind target.pk item.object.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-link text-danger">{% translate "Cancelar" %}</button></form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div></div>
+{% endif %}
+
+{% if transfer_candidates %}
+  <div class="card border-danger-subtle"><div class="card-body">
+    <h2 class="h6">{% translate "Transferir propriedade" %}</h2>
+    <p class="small text-body-secondary">{% translate "A pessoa escolhida passa a ser a única proprietária, e quem é proprietário hoje vira administrador(a). Só ela poderá desfazer." %}{% if inherited %} {% translate "Os papéis herdados do projeto não mudam: o proprietário do projeto continua com o mesmo acesso." %}{% endif %}</p>
+    <form method="post" action="{% url 'projects:transfer' target_kind target.pk %}" class="input-group">
+      {% csrf_token %}
+      <select name="member" class="form-select" required aria-label="{% translate 'Nova pessoa proprietária' %}">
+        <option value="">{% translate "Escolha um membro" %}</option>
+        {% for member in transfer_candidates %}<option value="{{ member.pk|unlocalize }}">{{ member.user.profile.name }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline-danger">{% translate "Transferir" %}</button>
+    </form>
+  </div></div>
+{% endif %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load i18n core_tags %}
+{% block title %}{% translate "Projetos" %}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h3 mb-1">{% translate "Projetos" %}</h1>
+      <p class="text-body-secondary mb-0">{% translate "Agrupe composições e compartilhe todas de uma vez com as mesmas pessoas." %}</p>
+    </div>
+    <a href="{% url 'projects:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Novo projeto" %}</a>
+  </div>
+  <form method="get" class="d-flex gap-2 mb-3" role="search">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="{% translate 'Nome ou descrição' %}" aria-label="{% translate 'Buscar projetos' %}">
+    <button type="submit" class="btn btn-outline-primary">{% translate "Buscar" %}</button>
+  </form>
+  {% if page_obj.object_list %}
+    <div class="row g-3">
+      {% for project in page_obj.object_list %}
+        <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body d-flex gap-3">
+          {% include "projects/partials/cover.html" %}
+          <div class="min-w-0">
+            <a class="fw-semibold stretched-link" href="{{ project.get_absolute_url }}">{{ project.name }}</a>
+            <div class="small text-body-secondary">{% blocktranslate count counter=project.composition_count %}{{ counter }} composição{% plural %}{{ counter }} composições{% endblocktranslate %} · {{ project.updated_at|date_br }}</div>
+            {% if project.description %}<p class="small mb-0 mt-1">{{ project.description|truncatechars:100 }}</p>{% endif %}
+          </div>
+        </div></div></div>
+      {% endfor %}
+    </div>
+    {% include "components/pagination.html" %}
+  {% else %}
+    <div class="card"><div class="card-body">
+      {% if q %}
+        {% translate "Nenhum projeto encontrado." as t %}
+        {% include "components/empty_state.html" with icon="search" title=t %}
+      {% else %}
+        {% url "projects:create" as create_url %}
+        {% translate "Nenhum projeto ainda." as t %}
+        {% translate "Um projeto pode ser um álbum, um EP ou qualquer grupo de músicas." as text %}
+        {% translate "Novo projeto" as action %}
+        {% include "components/empty_state.html" with icon="collection" title=t text=text action_url=create_url action_label=action %}
+      {% endif %}
+    </div></div>
+  {% endif %}
+{% endblock %}

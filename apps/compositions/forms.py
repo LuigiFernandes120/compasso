@@ -155,6 +155,7 @@ class CompositionFilterForm(BootstrapFormMixin, forms.Form):
         to_field_name="slug",
         empty_label=_("Todas"),
     )
+    shared = forms.BooleanField(label=_("Compartilhadas comigo"), required=False)
     sort = forms.ChoiceField(label=_("Ordenar por"), required=False, choices=SORT_CHOICES)
 
     def __init__(self, *args, user, **kwargs):

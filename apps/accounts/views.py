@@ -19,6 +19,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import CreateView, FormView, TemplateView, UpdateView
 
+from apps.projects.selectors import open_invitation
+
 from . import services
 from .forms import (
     AccountSettingsForm,
@@ -55,13 +57,21 @@ class SignUpView(CreateView):
         # Quem já está logado não precisa de outra conta.
         if request.user.is_authenticated:
             return redirect(settings.LOGIN_REDIRECT_URL)
+        # `?convite=<token>`: convite inválido ou vencido é ignorado (cadastro comum).
+        self.invitation = open_invitation(request.GET.get("convite", ""))
         return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        email = self.invitation.email if self.invitation else None
+        return {**super().get_form_kwargs(), "invited_email": email}
 
     def form_valid(self, form):
         user = form.save()
         # Entra direto após o cadastro: não há confirmação de e-mail neste projeto.
         login(self.request, user)
         messages.success(self.request, _("Conta criada com sucesso. Boas-vindas ao Compasso!"))
+        if self.invitation:
+            return redirect(self.invitation)
         return redirect(safe_next_url(self.request))
 
     def get_context_data(self, **kwargs):

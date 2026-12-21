@@ -1,0 +1,12 @@
+{% load i18n %}{% autoescape off %}{% translate "Olá!" %}
+
+{% blocktranslate with role=invitation.get_role_display %}{{ inviter }} convidou você para colaborar em “{{ target }}” no Compasso, como {{ role }}.{% endblocktranslate %}
+{% translate "Para responder, abra o link abaixo:" %}
+
+{{ url }}
+
+{% translate "O link vale por 7 dias e só pode ser usado com uma conta deste mesmo e-mail. Se você ainda não tem conta, pode criar uma pelo link." %}
+{% translate "Se você não conhece quem convidou, ignore esta mensagem." %}
+
+{% translate "Equipe Compasso" %}
+{% endautoescape %}

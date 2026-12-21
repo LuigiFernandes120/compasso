@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ artist.stage_name }}{% endblock %}
+{% block content %}
+  <a class="small" href="{% url 'projects:managed' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {% translate "Artistas gerenciados" %}</a>
+  <h1 class="h3 mb-4 mt-1">{% blocktranslate with name=artist.stage_name %}Composições de {{ name }}{% endblocktranslate %}</h1>
+  <div class="card"><div class="card-body">
+    {% if page_obj.object_list %}{% include "projects/partials/composition_table.html" %}{% include "components/pagination.html" %}
+    {% else %}{% translate "Nenhuma composição associada a este artista." as t %}{% include "components/empty_state.html" with icon="music-note-list" title=t %}{% endif %}
+  </div></div>
+{% endblock %}

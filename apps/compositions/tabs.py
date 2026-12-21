@@ -8,7 +8,7 @@ mexer no template do detalhe. Uma aba que ninguém registrou simplesmente não a
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from apps.projects.permissions import Action, can
+from apps.projects.permissions import Action, allowed_actions
 
 
 @dataclass(frozen=True)
@@ -39,5 +39,6 @@ def unregister_tab(slug: str) -> None:
 
 def tabs_for(user, composition) -> list[CompositionTab]:
     """Abas que o usuário pode abrir nesta composição, na ordem de exibição."""
-    allowed = (tab for tab in _tabs.values() if can(user, tab.action, composition))
+    actions = allowed_actions(user, composition)
+    allowed = (tab for tab in _tabs.values() if tab.action in actions)
     return sorted(allowed, key=lambda tab: tab.order)

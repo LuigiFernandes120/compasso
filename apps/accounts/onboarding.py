@@ -97,5 +97,9 @@ def finish(request):
     shortcut = request.POST.get("next")
     if shortcut in {name for name, _icon, _label in FIRST_STEPS} and reverse_or_none(shortcut):
         return redirect(shortcut)
+    # Quem entrou por um convite vai para o conteúdo compartilhado. O endereço vem da
+    # sessão, gravado pelo servidor ao aceitar o convite.
+    if destination := request.session.pop("after_onboarding", None):
+        return redirect(destination)
     messages.success(request, _("Tudo pronto! Este é o seu painel."))
     return redirect("core:home")
