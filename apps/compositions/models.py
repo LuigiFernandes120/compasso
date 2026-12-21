@@ -5,6 +5,7 @@ Composições: a unidade principal do Compasso (D-019 a D-023).
 - `LyricSection`: a letra é a sequência ordenada das seções.
 - `Credit`: quem fez o quê (independente da divisão de direitos, fase 14).
 - `Tag`: etiquetas livres, compartilhadas por todas as composições.
+- `CompositionVersion`: retratos manuais da composição inteira (D-025).
 - `Attachment` + `AttachmentVersion`: arquivos anexados; cada envio é uma versão (D-025).
 
 As regras que gravam mais de um registro ficam em `services.py`.
@@ -368,3 +369,45 @@ class AttachmentVersion(TimeStampedModel):
     def opens_in_browser(self):
         """ZIP só pode ser baixado; áudio, PDF e imagens o navegador sabe mostrar."""
         return self.mime != "application/zip"
+
+
+class CompositionVersion(TimeStampedModel):
+    """
+    Retrato da composição salvo pela pessoa, com uma nota. É imutável: restaurar uma
+    versão antiga cria outra no fim, e o histórico nunca é reescrito.
+    """
+
+    composition = models.ForeignKey(
+        Composition,
+        on_delete=models.CASCADE,
+        related_name="versions",
+        verbose_name=_("composição"),
+    )
+    number = models.PositiveIntegerField(_("número"))
+    note = models.CharField(_("nota"), max_length=255)
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="composition_versions",
+        verbose_name=_("autor"),
+    )
+    # Formato definido em snapshots.build_snapshot.
+    snapshot = models.JSONField(_("conteúdo"))
+
+    class Meta:
+        verbose_name = _("versão da composição")
+        verbose_name_plural = _("versões da composição")
+        ordering = ["-number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["composition", "number"], name="compositions_version_unique_number"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.composition.title} v{self.number}"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise TypeError("CompositionVersion é imutável: salve uma nova versão.")
+        super().save(*args, **kwargs)

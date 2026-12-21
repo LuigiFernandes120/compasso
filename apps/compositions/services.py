@@ -8,20 +8,38 @@ Toda alteração na letra ou nos créditos também atualiza `Composition.updated
 quem usa a lista ordenada por "atualizada em", mexer na letra **é** mexer na música.
 """
 
+import logging
 from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F, Max
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
+from apps.profiles.models import ArtistProfile, Genre, Participant
 from apps.projects.permissions import Action, require
 
-from .models import Attachment, AttachmentVersion, Composition, Credit, LyricSection, Tag
+from .models import (
+    Attachment,
+    AttachmentVersion,
+    Composition,
+    CompositionVersion,
+    Credit,
+    LyricSection,
+    Tag,
+)
+from .snapshots import PLAIN_FIELDS, TEXT_FIELDS, build_snapshot, same_content
 from .uploads import validate_upload
 from .validators import normalize_isrc
+
+logger = logging.getLogger(__name__)
+
+NOTE_MIN_LENGTH = 3
 
 
 class CompositionError(Exception):
@@ -34,14 +52,14 @@ def _touch(composition: Composition) -> None:
     composition.updated_at = now
 
 
-def _lock(composition: Composition) -> None:
+def _lock(composition: Composition) -> Composition:
     """
-    Trava a linha da composição até o fim da transação.
+    Trava a linha da composição até o fim da transação e a devolve relida.
 
-    Usada por tudo que calcula posições da letra: sem a trava, dois pedidos simultâneos
-    leriam o mesmo "último número" e gravariam duas seções na mesma posição.
+    Usada por tudo que calcula "o próximo número" (posições da letra, versões): sem a
+    trava, dois pedidos simultâneos leriam o mesmo último número e gravariam repetido.
     """
-    Composition.objects.select_for_update().get(pk=composition.pk)
+    return Composition.objects.select_for_update().get(pk=composition.pk)
 
 
 # --- Composição ------------------------------------------------------------------------
@@ -269,17 +287,31 @@ def _clean_original_name(name: str) -> str:
 def _create_version(attachment: Attachment, *, by, file, note: str) -> AttachmentVersion:
     # O tipo vem do conteúdo; o `Content-Type` informado pelo navegador é ignorado.
     info = validate_upload(file, attachment.category)
+    return _store_version(
+        attachment,
+        by=by,
+        file=file,
+        extension=info.extension,
+        original_name=_clean_original_name(file.name),
+        mime=info.mime,
+        note=note,
+    )
+
+
+def _store_version(
+    attachment: Attachment, *, by, file, extension: str, original_name: str, mime: str, note: str
+) -> AttachmentVersion:
     last = attachment.versions.aggregate(last=Max("number"))["last"] or 0
     version = AttachmentVersion(
         attachment=attachment,
         number=last + 1,
-        original_name=_clean_original_name(file.name),
+        original_name=original_name,
         size=file.size,
-        mime=info.mime,
+        mime=mime,
         note=note,
         uploaded_by=by,
     )
-    version.file.save(f"arquivo{info.extension}", file, save=False)
+    version.file.save(f"arquivo{extension}", file, save=False)
     try:
         # Savepoint: se o banco recusar o registro, o arquivo recém-gravado não pode
         # ficar perdido no disco.
@@ -322,3 +354,183 @@ def restore_attachment(attachment: Attachment, *, by) -> None:
     require(by, Action.RESTORE, attachment.composition)
     attachment.restore()
     _touch(attachment.composition)
+
+
+# --- Versões da composição -------------------------------------------------------------
+
+
+def _save_version(composition, *, author, note: str) -> CompositionVersion | None:
+    """
+    Grava uma versão do estado atual, ou devolve `None` se ele é igual ao da última.
+
+    Exige a composição já travada por `_lock`.
+    """
+    last = composition.versions.first()
+    snapshot = build_snapshot(composition)
+    if last and same_content(last.snapshot, snapshot):
+        return None
+    return CompositionVersion.objects.create(
+        composition=composition,
+        number=last.number + 1 if last else 1,
+        note=note,
+        author=author,
+        snapshot=snapshot,
+    )
+
+
+@transaction.atomic
+def create_version(composition: Composition, *, author, note: str) -> CompositionVersion:
+    note = note.strip()
+    if len(note) < NOTE_MIN_LENGTH:
+        raise CompositionError(
+            _("Escreva uma nota com pelo menos %(min)s caracteres.") % {"min": NOTE_MIN_LENGTH}
+        )
+    composition = _lock(composition)
+    version = _save_version(composition, author=author, note=note)
+    if version is None:
+        raise CompositionError(
+            _("Nada mudou desde a versão %(number)s.")
+            % {"number": composition.versions.first().number}
+        )
+    return version
+
+
+@dataclass
+class RestoreResult:
+    version: CompositionVersion
+    # O que não pôde ser restaurado porque foi apagado definitivamente.
+    warnings: list[str] = field(default_factory=list)
+
+
+def restore_version(version: CompositionVersion, *, actor) -> RestoreResult:
+    """
+    Volta a composição ao estado de `version` sem perder nada do que existe hoje.
+
+    Salva antes uma versão de segurança e, no fim, uma versão com o resultado. Tudo numa
+    transação: se algo falhar, nada muda. Os arquivos copiados não fazem parte da
+    transação do banco, então são apagados aqui em caso de falha.
+    """
+    copied_files = []
+    try:
+        with transaction.atomic():
+            return _restore(version, actor, copied_files)
+    except Exception as exc:
+        for file in copied_files:
+            file.storage.delete(file.name)
+        if isinstance(exc, ValidationError):
+            # Só aconteceria se as regras de um campo mudassem depois de salva a versão.
+            raise CompositionError(" ".join(exc.messages)) from exc
+        raise
+
+
+def _restore(version: CompositionVersion, actor, copied_files: list) -> RestoreResult:
+    composition = _lock(version.composition)
+    _save_version(
+        composition,
+        author=actor,
+        note=_("Antes de restaurar a versão %(number)s") % {"number": version.number},
+    )
+    snapshot, warnings = version.snapshot, []
+    _restore_metadata(composition, snapshot, warnings)
+    _restore_credits(composition, snapshot, warnings)
+    set_lyrics(composition, snapshot["sections"])
+    for item in snapshot["attachments"]:
+        _restore_attachment_version(composition, item, actor, copied_files, warnings)
+
+    result = _save_version(
+        composition,
+        author=actor,
+        note=_("Restaurada a partir da versão %(number)s") % {"number": version.number},
+    )
+    if result is None and warnings:
+        raise CompositionError(
+            _("Nada a restaurar: o que falta não existe mais (%(items)s).")
+            % {"items": ", ".join(warnings)}
+        )
+    if result is None:
+        raise CompositionError(
+            _("A composição já está igual à versão %(number)s.") % {"number": version.number}
+        )
+    return RestoreResult(version=result, warnings=warnings)
+
+
+def _restore_metadata(composition, snapshot, warnings) -> None:
+    metadata, labels = snapshot["metadata"], snapshot["labels"]
+    # A etapa não volta: ela conta o andamento da produção, tem histórico próprio (fase 09)
+    # e não faz parte do conteúdo da música (DA-045).
+    names = [name for name in (*PLAIN_FIELDS, *TEXT_FIELDS) if name != "current_stage"]
+    genre = Genre.objects.filter(pk=metadata["genre"]).first()
+    if metadata["genre"] and genre is None:
+        warnings.append(_("Gênero “%(name)s”") % {"name": labels["genre"]})
+    wanted = metadata["artist_profile_ids"]
+    artists = list(ArtistProfile.objects.filter(pk__in=wanted))
+    found = {artist.pk for artist in artists}
+    warnings += [
+        _("Artista “%(name)s”") % {"name": labels["artists"][str(pk)]}
+        for pk in wanted
+        if pk not in found
+    ]
+    update_composition(
+        composition,
+        tags=metadata["tags"],
+        artist_profiles=artists,
+        genre=genre,
+        composed_on=date.fromisoformat(metadata["composed_on"]),
+        **{name: metadata[name] for name in names},
+    )
+
+
+def _restore_credits(composition, snapshot, warnings) -> None:
+    wanted = {(item["participant_id"], item["role"]) for item in snapshot["credits"]}
+    current = {(credit.participant_id, credit.role): credit for credit in composition.credits.all()}
+    for key, credit in current.items():
+        if key not in wanted:
+            credit.delete()
+    existing = set(
+        Participant.objects.filter(pk__in={pk for pk, _role in wanted}).values_list("pk", flat=True)
+    )
+    for participant_id, role in sorted(wanted - set(current)):
+        if participant_id in existing:
+            composition.credits.create(participant_id=participant_id, role=role)
+        else:
+            name = snapshot["labels"]["participants"][str(participant_id)]
+            warnings.append(_("Crédito de “%(name)s”") % {"name": name})
+
+
+def _restore_attachment_version(composition, item, actor, copied_files, warnings) -> None:
+    """
+    Deixa o anexo com o conteúdo que tinha na versão restaurada.
+
+    Um anexo na lixeira volta; se ele recebeu versões depois, o arquivo antigo é copiado
+    como versão nova, porque as existentes são imutáveis. Anexos criados depois não são
+    tocados (nem aparecem em `item`).
+    """
+    missing = _("Arquivo “%(title)s”") % {"title": item["title"]}
+    attachment = Attachment.all_objects.filter(
+        pk=item["attachment_id"], composition=composition
+    ).first()
+    if attachment is None:
+        warnings.append(missing)
+        return
+    if attachment.is_deleted:
+        attachment.restore()
+    old = attachment.versions.get(number=item["version_number"])
+    if attachment.versions.first().number == old.number:
+        return
+    try:
+        with old.file.open("rb") as content:
+            copy = _store_version(
+                attachment,
+                by=actor,
+                file=content,
+                extension=Path(old.file.name).suffix,
+                original_name=old.original_name,
+                mime=old.mime,
+                note=_("Restaurada da versão %(number)s") % {"number": old.number},
+            )
+    except FileNotFoundError:
+        # O registro existe, mas o arquivo sumiu do disco. Não impede de recuperar o resto.
+        logger.error("Arquivo da versão de anexo %s não está no disco.", old.pk)
+        warnings.append(missing)
+        return
+    copied_files.append(copy.file)
