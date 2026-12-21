@@ -1,4 +1,5 @@
-{% load i18n core_tags %}
+{% load i18n core_tags releases_tags %}
+{% releases_of composition as releases %}
 <div class="row g-4">
   <div class="col-lg-7">
     <div class="card mb-4"><div class="card-body">
@@ -12,6 +13,7 @@
         <dt class="col-sm-4">{% translate "Letra explícita" %}</dt><dd class="col-sm-8">{{ composition.explicit|yesno:_("Sim,Não") }}</dd>
         <dt class="col-sm-4">{% translate "ISRC" %}</dt><dd class="col-sm-8">{{ composition.isrc|default:"—" }}</dd>
         <dt class="col-sm-4">{% translate "Artistas" %}</dt><dd class="col-sm-8">{{ artists|join:", "|default:"—" }}</dd>
+        {% if releases %}<dt class="col-sm-4">{% translate "Presente em" %}</dt><dd class="col-sm-8">{% for release in releases %}<a href="{{ release.get_absolute_url }}">{{ release.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
         <dt class="col-sm-4">{% translate "Atualizada em" %}</dt><dd class="col-sm-8">{{ composition.updated_at|date_br }}</dd>
       </dl>
     </div></div>

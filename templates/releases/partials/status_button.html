@@ -1,0 +1,7 @@
+{% load i18n %}
+{# Um passo de status: `value`, `label` e `style`. #}
+<form method="post" action="{% url 'releases:status' release.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="status" value="{{ value }}">
+  <button type="submit" class="btn btn-sm btn-{{ style }}">{{ label }}</button>
+</form>

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load i18n static core_tags %}
+{% block title %}{{ release.title }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center gap-3 mb-4">
+    {% include "releases/partials/cover.html" with size="lg" %}
+    <div class="flex-grow-1 min-w-0">
+      <h1 class="h3 mb-1">{{ release.title }}</h1>
+      <div>{{ release.artist_profile }}{% if featured %} <span class="text-body-secondary">feat. {{ featured|join:", " }}</span>{% endif %}</div>
+      <div class="small text-body-secondary mb-2">{{ release.get_kind_display }} · {% if release.release_date %}{{ release.release_date|date_br }}{% else %}{% translate "sem data" %}{% endif %}</div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        {% include "components/badge_status.html" with value=release.status label=release.get_status_display %}
+        {% if can_edit %}
+          {% if release.status == "planned" %}
+            {% translate "Agendar" as label %}{% include "releases/partials/status_button.html" with value="scheduled" style="primary" %}
+          {% elif release.status == "scheduled" %}
+            {% translate "Marcar como lançado" as label %}{% include "releases/partials/status_button.html" with value="released" style="primary" %}
+            {% translate "Voltar para planejado" as label %}{% include "releases/partials/status_button.html" with value="planned" style="outline-secondary" %}
+          {% elif can_revert %}
+            {% translate "Voltar para agendado" as label %}{% include "releases/partials/status_button.html" with value="scheduled" style="outline-secondary" %}
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      {% if can_edit %}<a href="{% url 'releases:edit' release.pk %}" class="btn btn-primary"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{% translate "Editar" %}</a>{% endif %}
+      {% if can_delete %}<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#trash-release"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>{% translate "Excluir" %}</button>{% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      {% include "releases/partials/tracklist.html" %}
+      {% if release.notes %}
+        <div class="card mt-4"><div class="card-body"><h2 class="h5">{% translate "Notas" %}</h2><p class="mb-0 cp-pre-line">{{ release.notes }}</p></div></div>
+      {% endif %}
+    </div>
+    <div class="col-lg-5">
+      <div class="card mb-4"><div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h2 class="h5 mb-0">{% translate "Ouvir em" %}</h2>
+          {% if can_edit %}<a href="{% url 'releases:links' release.pk %}" class="btn btn-sm btn-outline-primary">{% translate "Editar links" %}</a>{% endif %}
+        </div>
+        {% if links %}
+          <div class="d-flex flex-wrap gap-2">
+            {# noopener: a página aberta não controla esta; noreferrer: não recebe o endereço interno. #}
+            {% for platform, url in links %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary"><i class="bi bi-{{ platform.icon }} me-1" aria-hidden="true"></i>{{ platform.name }}<span class="visually-hidden"> ({% translate "abre em nova aba" %})</span></a>{% endfor %}
+          </div>
+        {% else %}<p class="text-body-secondary mb-0">{% translate "Nenhum link cadastrado." %}</p>{% endif %}
+      </div></div>
+      <div class="card mb-4"><div class="card-body">
+        <h2 class="h5 mb-3">{% translate "Distribuição" %}</h2>
+        <dl class="row mb-0">
+          <dt class="col-sm-5">{% translate "Distribuidora" %}</dt><dd class="col-sm-7">{{ release.distributor|default:"—" }}</dd>
+          <dt class="col-sm-5">{% translate "UPC" %}</dt><dd class="col-sm-7 mb-0">{{ release.upc|default:"—" }}</dd>
+        </dl>
+      </div></div>
+      {# Blocos reservados: métricas (fases 11 e 13) e financeiro (fase 16). #}
+      <div class="card mb-4"><div class="card-body">
+        <h2 class="h5">{% translate "Métricas" %}</h2>
+        <p class="text-body-secondary mb-0">{% translate "Em breve: o desempenho das faixas nas plataformas." %}</p>
+      </div></div>
+      <div class="card"><div class="card-body">
+        <h2 class="h5">{% translate "Financeiro" %}</h2>
+        <p class="text-body-secondary mb-0">{% translate "Em breve: orçamento e despesas do lançamento." %}</p>
+      </div></div>
+    </div>
+  </div>
+
+  {% if can_delete %}
+    {% url "releases:trash" release.pk as trash_url %}
+    {% translate "Enviar para a lixeira?" as trash_title %}
+    {% translate "O lançamento some para todos os membros do perfil artístico. As composições não são afetadas. Você pode restaurá-lo em até 30 dias." as trash_message %}
+    {% translate "Enviar para a lixeira" as trash_label %}
+    {% include "components/confirm_modal.html" with modal_id="trash-release" title=trash_title message=trash_message action_url=trash_url confirm_label=trash_label %}
+  {% endif %}
+{% endblock %}
+{% block extra_js %}{% if can_edit %}
+  <script src="{% static 'vendor/sortablejs/Sortable.min.js' %}" defer></script>
+  <script src="{% static 'js/releases.js' %}" defer></script>
+{% endif %}{% endblock %}

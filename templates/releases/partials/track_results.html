@@ -1,0 +1,11 @@
+{% load i18n l10n workflow_tags %}
+{% for composition in compositions %}
+  <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2"
+          hx-post="{% url 'releases:track_add' release.pk %}" hx-vals='{"composition": "{{ composition.pk|unlocalize }}"}' hx-target="#tracklist-panel" hx-swap="outerHTML">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    <span class="flex-grow-1 min-w-0 text-truncate">{{ composition.title }}</span>
+    {% stage_badge composition.current_stage %}
+  </button>
+{% empty %}
+  <div class="small text-body-secondary">{% translate "Nenhuma composição para adicionar." %}</div>
+{% endfor %}

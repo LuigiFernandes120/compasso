@@ -851,3 +851,27 @@ html:not([data-tasks="kanban"]) .cp-task-kanban {
   color: var(--bs-danger-text-emphasis);
   border-color: var(--bs-danger-border-subtle);
 }
+
+/* ---------------------------------------------------------------------------
+ * 11. Fase 10: lançamentos
+ * ------------------------------------------------------------------------- */
+.cp-cover-lg {
+  width: 9rem;
+  height: 9rem;
+  font-size: 3rem;
+}
+
+.cp-track {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.cp-track-number {
+  width: 1.5rem;
+  color: var(--bs-secondary-color);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

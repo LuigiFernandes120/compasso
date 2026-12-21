@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n l10n %}
+{% block title %}{% translate "Lançamentos" %} · {{ artist.stage_name }}{% endblock %}
+{% block content %}
+  {% include "profiles/partials/artist_header.html" with active="releases" %}
+  {% url "releases:create" as create_url %}
+  {% if page_obj.object_list %}
+    <div class="text-end mb-3">
+      <a href="{{ create_url }}?artist={{ artist.pk|unlocalize }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Novo lançamento" %}</a>
+    </div>
+    {% include "releases/partials/cards.html" %}
+  {% else %}
+    <div class="card"><div class="card-body">
+      {% translate "Nenhum lançamento deste artista." as t %}
+      {% translate "Novo lançamento" as action %}
+      {% with artist_pk=artist.pk|unlocalize %}{% with action_url=create_url|add:"?artist="|add:artist_pk %}
+        {% include "components/empty_state.html" with icon="vinyl" title=t action_label=action %}
+      {% endwith %}{% endwith %}
+    </div></div>
+  {% endif %}
+{% endblock %}

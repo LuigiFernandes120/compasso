@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_tags %}
+{% block title %}{% if release %}{% translate "Editar lançamento" %}{% else %}{% translate "Novo lançamento" %}{% endif %}{% endblock %}
+{% block content %}
+  <div class="row"><div class="col-lg-8 col-xl-6">
+    <h1 class="h3 mb-4">{% if release %}{% translate "Editar lançamento" %}{% else %}{% translate "Novo lançamento" %}{% endif %}</h1>
+    <div class="card"><div class="card-body p-4">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {{ form|crispy }}
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">{% if release %}{% translate "Salvar" %}{% else %}{% translate "Criar lançamento" %}{% endif %}</button>
+          <a href="{% if release %}{% url 'releases:detail' release.pk %}{% else %}{% url 'releases:list' %}{% endif %}" class="btn btn-outline-secondary">{% translate "Cancelar" %}</a>
+        </div>
+      </form>
+    </div></div>
+  </div></div>
+{% endblock %}

@@ -1,0 +1,3 @@
+{# Capa do lançamento ou um ícone no lugar. `size="lg"` na tela de detalhe. #}
+{% if release.cover %}<img src="{{ release.cover_url }}" alt="" class="cp-project-cover{% if size == "lg" %} cp-cover-lg{% endif %}">
+{% else %}<span class="cp-project-cover{% if size == "lg" %} cp-cover-lg{% endif %}" aria-hidden="true"><i class="bi bi-vinyl"></i></span>{% endif %}

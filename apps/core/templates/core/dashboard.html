@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n workflow_tags %}
+{% load i18n core_tags workflow_tags %}
 {% block title %}{% translate "Início" %}{% endblock %}
 
 {% block content %}
@@ -78,7 +78,18 @@
     {% translate "Próximos lançamentos" as t %}{% translate "Nenhum lançamento planejado." as e %}
     <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
       <div class="card-header"><i class="bi bi-vinyl" aria-hidden="true"></i> {{ t }}</div>
-      <div class="card-body">{% include "components/empty_state.html" with icon="vinyl" title=e %}</div>
+      {% if releases %}
+        <div class="list-group list-group-flush">
+          {% for release in releases %}
+            <a class="list-group-item list-group-item-action bg-transparent d-flex align-items-center gap-2" href="{{ release.get_absolute_url }}">
+              <span class="flex-grow-1 min-w-0"><span class="d-block text-truncate">{{ release.title }}</span><span class="d-block small text-body-secondary text-truncate">{{ release.artist_profile }} · {% if release.release_date %}{{ release.release_date|date_br }}{% else %}{% translate "sem data" %}{% endif %}</span></span>
+              {% include "components/badge_status.html" with value=release.status label=release.get_status_display %}
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="card-body">{% include "components/empty_state.html" with icon="vinyl" title=e %}</div>
+      {% endif %}
     </div></div>
 
     {% translate "Atividade recente" as t %}{% translate "Nenhuma atividade ainda." as e %}

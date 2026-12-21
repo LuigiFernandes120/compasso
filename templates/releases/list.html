@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Lançamentos" %}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h3 mb-1">{% translate "Lançamentos" %}</h1>
+      <p class="text-body-secondary mb-0">{% translate "Singles, EPs e álbuns dos seus perfis artísticos." %}</p>
+    </div>
+    <a href="{% url 'releases:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Novo lançamento" %}</a>
+  </div>
+
+  <form method="get" class="card mb-3" role="search"><div class="card-body pb-0">
+    <div class="row g-3 align-items-end">
+      <div class="col-lg-3">{% include "components/form_field.html" with field=filter_form.q %}</div>
+      <div class="col-sm-6 col-lg-2">{% include "components/form_field.html" with field=filter_form.status %}</div>
+      <div class="col-sm-6 col-lg-2">{% include "components/form_field.html" with field=filter_form.kind %}</div>
+      <div class="col-sm-6 col-lg-3">{% include "components/form_field.html" with field=filter_form.artist %}</div>
+      <div class="col-sm-6 col-lg-2"><div class="mb-3 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">{% translate "Filtrar" %}</button>
+        {% if filter_form.has_filters %}<a href="{% url 'releases:list' %}" class="btn btn-link">{% translate "Limpar" %}</a>{% endif %}
+      </div></div>
+    </div>
+  </div></form>
+
+  {% if page_obj.object_list %}
+    {% include "releases/partials/cards.html" %}
+  {% else %}
+    <div class="card"><div class="card-body">
+      {% if filter_form.has_filters %}
+        {% translate "Nenhum lançamento encontrado." as t %}
+        {% translate "Tente outros filtros ou limpe a busca." as text %}
+        {% include "components/empty_state.html" with icon="search" title=t text=text %}
+      {% else %}
+        {% url "releases:create" as create_url %}
+        {% translate "Nenhum lançamento ainda." as t %}
+        {% translate "Planeje um single, EP ou álbum e acompanhe até a data chegar." as text %}
+        {% translate "Novo lançamento" as action %}
+        {% include "components/empty_state.html" with icon="vinyl" title=t text=text action_url=create_url action_label=action %}
+      {% endif %}
+    </div></div>
+  {% endif %}
+{% endblock %}

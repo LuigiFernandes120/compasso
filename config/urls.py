@@ -12,6 +12,7 @@ urlpatterns = [
     path("", include("apps.profiles.urls")),
     path("", include("apps.projects.urls")),
     path("", include("apps.workflow.urls")),
+    path("", include("apps.releases.urls")),
     path("", include("apps.core.urls")),
 ]
 

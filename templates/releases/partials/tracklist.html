@@ -1,0 +1,38 @@
+{% load i18n l10n workflow_tags %}
+{# Painel trocado inteiro a cada mudança: mostra sempre o que está no banco. #}
+{% translate "Não foi possível salvar. Atualize a página e tente de novo." as failed %}
+<div id="tracklist-panel" class="card" data-failed="{{ failed }}"><div class="card-body">
+  <h2 class="h5 mb-3">{% translate "Tracklist" %}</h2>
+  <div id="track-error" class="alert alert-danger py-2" role="alert"{% if not track_error %} hidden{% endif %}>{{ track_error }}</div>
+  {% if tracks %}
+    <ol class="cp-tracklist list-unstyled mb-0" id="tracklist"{% if can_edit %} data-order-url="{% url 'releases:track_order' release.pk %}"{% endif %}>
+      {% for track in tracks %}
+        <li class="cp-track" data-track="{{ track.composition_id|unlocalize }}">
+          {% if can_edit %}<span class="cp-drag-handle" title="{% translate 'Arraste para reordenar' %}"><i class="bi bi-grip-vertical" aria-hidden="true"></i></span>{% endif %}
+          <span class="cp-track-number">{{ forloop.counter }}</span>
+          <span class="flex-grow-1 min-w-0 text-truncate">
+            {% if track.is_visible %}<a href="{{ track.composition.get_absolute_url }}">{{ track.composition.title }}</a>
+            {% else %}{{ track.composition.title }} <i class="bi bi-lock small text-body-secondary" title="{% translate 'Você não tem acesso a esta composição' %}" aria-hidden="true"></i>{% endif %}
+          </span>
+          {% if track.is_visible %}{% stage_badge track.composition.current_stage %}{% endif %}
+          {% if can_edit %}
+            <button type="button" class="btn btn-sm btn-link text-danger" title="{% translate 'Tirar da tracklist' %}"
+                    hx-post="{% url 'releases:track_remove' release.pk track.composition_id %}" hx-target="#tracklist-panel" hx-swap="outerHTML">
+              <i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">{% blocktranslate with title=track.composition.title %}Tirar {{ title }} da tracklist{% endblocktranslate %}</span>
+            </button>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="text-body-secondary mb-0">{% translate "Nenhuma faixa ainda." %}</p>
+  {% endif %}
+  {% if can_edit %}
+    <div class="mt-3">
+      <label class="form-label small" for="track-search">{% translate "Adicionar faixa" %}</label>
+      <input type="search" name="q" id="track-search" class="form-control form-control-sm" autocomplete="off" placeholder="{% translate 'Busque uma composição sua' %}"
+             hx-get="{% url 'releases:track_search' release.pk %}" hx-trigger="focus once, input changed delay:300ms" hx-target="#track-results" hx-sync="this:replace">
+      <div id="track-results" class="list-group mt-2"></div>
+    </div>
+  {% endif %}
+</div></div>
