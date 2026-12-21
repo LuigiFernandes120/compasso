@@ -8,6 +8,8 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 01 | Content-Security-Policy: hoje há um script inline (tema) e o HTMX injeta estilo inline; uma CSP estrita exigiria nonce no script e `htmx.config.includeIndicatorStyles = false`. Só faz sentido se houver deploy. |
 | Fase 03 | Notificar o empresário quando receber um convite de vínculo (hoje ele precisa abrir `/vinculos/`); depende das notificações da fase 17. |
 | Fase 03 | Recortar a foto (quadrado) no navegador antes de enviar; hoje a imagem é só reduzida e o recorte é feito pelo CSS (`object-fit: cover`). |
+| Fase 04 | Reordenar as seções da letra também pelo teclado (hoje só arrastando). |
+| Fase 04 | Lista de perfis artísticos com busca, para a busca global oferecer "Ver todos" nesse grupo. |
 
 ## Implementadas
 

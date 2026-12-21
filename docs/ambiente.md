@@ -59,3 +59,13 @@ SHA-256 de cada arquivo em `static/vendor/VERSIONS.md`.
 | HTMX | 2.0.11 | `htmx.min.js` |
 | Chart.js | 4.6.3 | `chart.umd.min.js` (+ `.map`) |
 | SortableJS | 1.15.7 | `Sortable.min.js` |
+
+## Segunda máquina (Windows, fase 04)
+
+| Item | Resultado |
+|---|---|
+| Sistema operacional | Windows 11 Pro (10.0.26300) |
+| Python | 3.15.3, com os pacotes nas versões do `uv.lock` no `.venv` (o CI continua no 3.12) |
+| uv | 0.14.0, instalado dentro do `.venv` |
+| Docker | não instalado |
+| Banco | PostgreSQL 17.12 portátil (binários oficiais da EDB), porta `127.0.0.1:5433`, em pasta **temporária**: serve só para os testes do agente. Para uso contínuo, instalar o Docker ou o PostgreSQL 17 (ver README) |

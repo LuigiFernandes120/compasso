@@ -120,6 +120,14 @@ PowerShell), dá para omitir o `uv run`.
 - Fotos (JPG, PNG ou WebP, até 2 MB) são reduzidas para 512 px, perdem os metadados e
   ficam em `media/profiles/`, servidas só a quem está logado.
 
+## Composições, busca e lixeira
+
+- `/composicoes/`: lista com filtros, ordenação e paginação; o detalhe tem as abas Resumo
+  (dados e créditos) e Letra (seções editadas uma a uma e reordenadas por arrastar).
+- `/busca/?q=`: composições (título, tags e letra), perfis artísticos e participantes, sem
+  diferenciar acentos. Mínimo de 2 caracteres.
+- `/lixeira/`: restaura ou apaga de vez o que você excluiu nos últimos 30 dias.
+
 ## Tarefas de manutenção
 
 ```bash
