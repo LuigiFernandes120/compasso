@@ -100,6 +100,24 @@ class TestFlow:
         assert r.redirect_chain[-1][0] == "/"
         assert "Tudo pronto!" in r.text
 
+    def test_shortcut_finishes_and_opens_the_screen(self, client, newbie):
+        client.post(reverse("onboarding:functions"), {"functions": ["composer"]})
+        page = client.get(reverse("onboarding:first_steps"))
+        assert 'name="next" value="compositions:create"' in page.text
+
+        r = client.post(reverse("onboarding:finish"), {"next": "compositions:create"})
+
+        newbie.refresh_from_db()
+        assert newbie.onboarding_completed
+        assert r.url == reverse("compositions:create")
+
+    def test_unknown_shortcut_goes_to_the_dashboard(self, client, newbie):
+        client.post(reverse("onboarding:functions"), {"functions": ["composer"]})
+
+        r = client.post(reverse("onboarding:finish"), {"next": "https://externo.com"})
+
+        assert r.url == "/"
+
     def test_skip_artist_step(self, client, newbie):
         client.post(reverse("onboarding:functions"), {"functions": ["producer"]})
 

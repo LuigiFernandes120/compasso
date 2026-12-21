@@ -80,7 +80,7 @@ def first_steps(request):
     if not request.user.profile.functions:
         return redirect("onboarding:functions")
     steps = [
-        {"url": reverse_or_none(name), "icon": icon, "label": label}
+        {"name": name, "url": reverse_or_none(name), "icon": icon, "label": label}
         for name, icon, label in FIRST_STEPS
     ]
     return render(request, "accounts/onboarding/first_steps.html", {"steps": steps, "step": 3})
@@ -92,5 +92,10 @@ def finish(request):
     if not request.user.profile.functions:
         return redirect("onboarding:functions")
     profile_services.complete_onboarding(request.user)
+    # Atalho escolhido no passo 3. Só nomes da lista FIRST_STEPS são aceitos: um `next`
+    # livre permitiria redirecionar para qualquer endereço.
+    shortcut = request.POST.get("next")
+    if shortcut in {name for name, _icon, _label in FIRST_STEPS} and reverse_or_none(shortcut):
+        return redirect(shortcut)
     messages.success(request, _("Tudo pronto! Este é o seu painel."))
     return redirect("core:home")

@@ -10,7 +10,8 @@
       <li class="list-group-item d-flex align-items-center gap-2">
         <i class="bi bi-{{ item.icon }} text-primary" aria-hidden="true"></i>
         {% if item.url %}
-          <a href="{{ item.url }}">{{ item.label }}</a>
+          {# Botão do formulário abaixo: como link, o middleware traria a pessoa de volta. #}
+          <button type="submit" form="finish-form" name="next" value="{{ item.name }}" class="btn btn-link p-0">{{ item.label }}</button>
         {% else %}
           <span class="text-body-secondary">{{ item.label }}</span>
           <span class="badge text-bg-secondary ms-auto">{% translate "em breve" %}</span>
@@ -18,7 +19,7 @@
       </li>
     {% endfor %}
   </ul>
-  <form method="post" action="{% url 'onboarding:finish' %}">
+  <form method="post" action="{% url 'onboarding:finish' %}" id="finish-form">
     {% csrf_token %}
     <button type="submit" class="btn btn-primary w-100">{% translate "Ir para o painel" %}</button>
   </form>
