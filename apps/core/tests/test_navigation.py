@@ -49,15 +49,17 @@ def test_is_active(url, path, expected):
 
 
 def test_default_menu_shows_only_existing_routes():
-    # Só aparecem as telas que já existem (fase 03: início, artistas, participantes e
-    # vínculos); as demais chegam nas próximas fases.
+    # Só aparecem as telas que já existem (fase 04: composições e lixeira somam-se às
+    # da fase 03); as demais chegam nas próximas fases.
     menu = build_menu("/")
 
     assert [item["url_name"] for s in menu for item in s["items"]] == [
         "core:home",
+        "compositions:list",
         "profiles:artist_list",
         "profiles:participant_list",
         "profiles:manager_links",
+        "core:trash",
     ]
     assert len(NAV_ITEMS) == 13
 
@@ -70,7 +72,7 @@ def test_context_processor_for_authenticated_user(user):
     context = navigation(request)
 
     assert context["nav_sections"][0]["items"][0]["url_name"] == "core:home"
-    assert context["search_url"] is None  # busca global só na fase 04
+    assert context["search_url"] == "/busca/"
     assert context["logout_url"] == "/conta/sair/"
     assert context["login_url"] == "/conta/entrar/"
 

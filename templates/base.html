@@ -51,11 +51,11 @@
       </button>
 
       {% if user.is_authenticated %}
-        {# Busca global: o campo fica desativado até a rota de busca existir (fase 04). #}
+        {# Busca global (/busca/), com o termo atual mantido no campo. #}
         <form class="cp-search flex-grow-1" role="search" method="get" action="{{ search_url|default:'' }}">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-transparent"><i class="bi bi-search" aria-hidden="true"></i></span>
-            <input type="search" name="q" class="form-control"
+            <input type="search" name="q" class="form-control" minlength="2"{% if request.resolver_match.view_name == "core:search" %} value="{{ q }}"{% endif %}
                    placeholder="{% if search_url %}{% translate 'Buscar músicas, projetos, pessoas…' %}{% else %}{% translate 'Busca disponível em breve' %}{% endif %}"
                    aria-label="{% translate 'Buscar' %}" {% if not search_url %}disabled{% endif %}>
           </div>

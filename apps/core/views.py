@@ -2,6 +2,7 @@
 
 import logging
 
+from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError, connection
 from django.http import HttpResponseServerError, JsonResponse
 from django.shortcuts import render
@@ -9,6 +10,8 @@ from django.template import loader
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from django.views.generic import TemplateView
+
+from .search import MIN_TERM_LENGTH, global_search
 
 logger = logging.getLogger(__name__)
 
@@ -18,14 +21,41 @@ class HomeView(TemplateView):
     `/`: apresentação para visitantes e painel inicial para quem está logado.
 
     Uma só rota com dois templates, em vez de redirecionar o visitante: o endereço
-    da página inicial é o mesmo para todos. Os cartões do painel são placeholders
-    nesta fase e ganham conteúdo nas fases seguintes (D-034).
+    da página inicial é o mesmo para todos. Os cartões do painel ganham conteúdo
+    conforme as fases avançam (D-034); os demais são placeholders.
     """
 
     def get_template_names(self):
         if self.request.user.is_authenticated:
             return ["core/dashboard.html"]
         return ["core/landing.html"]
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.request.user.is_authenticated:
+            # Import local: o painel reúne dados dos outros apps, mas o módulo do core
+            # não deve depender deles para ser carregado.
+            from apps.compositions.selectors import in_progress
+
+            context["in_progress"] = in_progress(self.request.user)
+        return context
+
+
+@require_GET
+@login_required
+def search(request):
+    """Busca global: resultados agrupados por tipo, só com o que a pessoa pode ver."""
+    term = request.GET.get("q", "").strip()
+    return render(
+        request,
+        "core/search.html",
+        {
+            "q": term,
+            "groups": global_search(request.user, term),
+            "too_short": len(term) < MIN_TERM_LENGTH,
+            "min_length": MIN_TERM_LENGTH,
+        },
+    )
 
 
 @never_cache

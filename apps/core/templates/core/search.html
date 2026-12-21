@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Busca" %}{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-4">{% if q %}{% blocktranslate %}Resultados para “{{ q }}”{% endblocktranslate %}{% else %}{% translate "Busca" %}{% endif %}</h1>
+  {% if too_short %}
+    <div class="card"><div class="card-body">
+      {% blocktranslate asvar t %}Digite pelo menos {{ min_length }} caracteres.{% endblocktranslate %}
+      {% include "components/empty_state.html" with icon="search" title=t %}
+    </div></div>
+  {% else %}
+    {% for group in groups %}
+      <section class="card cp-widget mb-4">
+        <div class="card-header">
+          <i class="bi bi-{{ group.icon }}" aria-hidden="true"></i><h2 class="h6 mb-0 flex-grow-1">{{ group.label }}</h2>
+          {% if group.more_url %}<a class="small fw-normal" href="{{ group.more_url }}">{% translate "Ver todos" %}</a>
+          {% elif group.has_more %}<span class="small fw-normal text-body-secondary">{% translate "Há mais resultados: refine a busca" %}</span>{% endif %}
+        </div>
+        <div class="list-group list-group-flush">
+          {% for result in group.results %}
+            <a class="list-group-item list-group-item-action bg-transparent" href="{{ result.url }}">{{ result.title }}{% if result.subtitle %}<span class="d-block small text-body-secondary">{{ result.subtitle }}</span>{% endif %}</a>
+          {% endfor %}
+        </div>
+      </section>
+    {% empty %}
+      <div class="card"><div class="card-body">
+        {% translate "Nenhum resultado encontrado." as t %}
+        {% include "components/empty_state.html" with icon="search" title=t %}
+      </div></div>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

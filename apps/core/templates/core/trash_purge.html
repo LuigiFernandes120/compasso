@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Excluir definitivamente" %}{% endblock %}
+{% block content %}
+  <div class="row"><div class="col-lg-7 col-xl-6">
+    <h1 class="h3 mb-4">{% translate "Excluir definitivamente" %}</h1>
+    <div class="card border-danger-subtle"><div class="card-body p-4">
+      <p>{% blocktranslate with name=object %}“{{ name }}” e tudo o que pertence a este item serão apagados. <strong>Não é possível desfazer.</strong>{% endblocktranslate %}</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <label class="form-label" for="confirm">{% blocktranslate %}Para confirmar, digite <strong>{{ confirm_word }}</strong>:{% endblocktranslate %}</label>
+        <input type="text" name="confirm" id="confirm" class="form-control{% if error %} is-invalid{% endif %}" autocomplete="off" autofocus>
+        {% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-danger">{% translate "Excluir definitivamente" %}</button>
+          <a href="{% url 'core:trash' %}" class="btn btn-outline-secondary">{% translate "Cancelar" %}</a>
+        </div>
+      </form>
+    </div></div>
+  </div></div>
+{% endblock %}

@@ -10,12 +10,23 @@
     <p class="text-body-secondary mb-0">{% translate "Este é o seu painel. Os cartões ganham conteúdo conforme você usa o Compasso." %}</p>
   </div>
 
-  {# Cartões do painel inicial (D-034): placeholders, preenchidos nas fases seguintes. #}
+  {# Cartões do painel inicial (D-034): os vazios são preenchidos nas fases seguintes. #}
   <div class="row g-4">
     {% translate "Músicas em andamento" as t %}{% translate "Nenhuma música em andamento ainda." as e %}
     <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
       <div class="card-header"><i class="bi bi-music-note-list" aria-hidden="true"></i> {{ t }}</div>
-      <div class="card-body">{% include "components/empty_state.html" with icon="music-note" title=e %}</div>
+      {% if in_progress %}
+        <div class="list-group list-group-flush">
+          {% for composition in in_progress %}
+            <a class="list-group-item list-group-item-action bg-transparent d-flex align-items-center gap-2" href="{{ composition.get_absolute_url }}">
+              <span class="flex-grow-1 text-truncate">{{ composition.title }}</span>
+              {% include "components/badge_status.html" with value="stage" label=composition.get_current_stage_display %}
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="card-body">{% include "components/empty_state.html" with icon="music-note" title=e %}</div>
+      {% endif %}
     </div></div>
 
     {% translate "Minhas tarefas pendentes" as t %}{% translate "Você não tem tarefas pendentes." as e %}

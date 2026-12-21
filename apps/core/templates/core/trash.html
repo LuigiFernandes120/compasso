@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n core_tags %}
+{% block title %}{% translate "Lixeira" %}{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-1">{% translate "Lixeira" %}</h1>
+  <p class="text-body-secondary mb-4">{% blocktranslate %}Itens excluídos ficam aqui por {{ retention_days }} dias e depois podem ser apagados definitivamente.{% endblocktranslate %}</p>
+  {% if page_obj.object_list %}
+    <div class="card"><div class="table-responsive">
+      <table class="table table-compact align-middle mb-0">
+        <thead><tr><th>{% translate "Item" %}</th><th>{% translate "Tipo" %}</th><th>{% translate "Excluído em" %}</th><th>{% translate "Fica até" %}</th><th class="text-end">{% translate "Ações" %}</th></tr></thead>
+        <tbody>
+          {% for item in page_obj.object_list %}
+            <tr>
+              <td class="fw-semibold">{{ item.object }}</td>
+              <td>{{ item.entry.label }}</td>
+              <td>{{ item.object.deleted_at|date_br }}</td>
+              <td>{{ item.expires_at|date_br }}</td>
+              <td class="text-end text-nowrap">
+                <form method="post" action="{% url 'core:trash_restore' item.entry.key item.object.pk %}" class="d-inline">
+                  {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-primary">{% translate "Restaurar" %}</button>
+                </form>
+                <a href="{% url 'core:trash_purge' item.entry.key item.object.pk %}" class="btn btn-sm btn-link text-danger">{% translate "Excluir definitivamente" %}</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+    {% include "components/pagination.html" %}
+  {% else %}
+    <div class="card"><div class="card-body">
+      {% translate "A lixeira está vazia." as t %}
+      {% include "components/empty_state.html" with icon="trash3" title=t %}
+    </div></div>
+  {% endif %}
+{% endblock %}

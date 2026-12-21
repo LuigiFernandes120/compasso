@@ -14,9 +14,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import ProtectedError, RestrictedError
 
+from apps.core.trash import RETENTION_DAYS as DEFAULT_DAYS
 from apps.core.trash import registry
-
-DEFAULT_DAYS = 30
 
 
 class Command(BaseCommand):

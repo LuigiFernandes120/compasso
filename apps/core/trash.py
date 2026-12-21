@@ -19,6 +19,9 @@ from django.db.models import Model, QuerySet
 
 from .models import SoftDeleteModel
 
+# Prazo da lixeira (D-027), usado pelo `purge_trash` e mostrado na tela.
+RETENTION_DAYS = 30
+
 
 def _deny_all(user, obj) -> bool:
     # Padrão seguro: se o app não disse quem pode restaurar, ninguém pode pela tela.
@@ -35,6 +38,11 @@ class TrashEntry:
     queryset_for: Callable[[object], QuerySet]
     # Recebe (usuário, objeto) e diz se ele pode restaurá-lo.
     can_restore: Callable[[object, Model], bool]
+
+    @property
+    def key(self) -> str:
+        """Identifica o modelo nas URLs da lixeira (ex.: "compositions.composition")."""
+        return self.model._meta.label_lower
 
     def deleted_queryset(self) -> QuerySet:
         """Todos os itens deste modelo que estão na lixeira (sem filtro de usuário)."""
@@ -70,6 +78,9 @@ class TrashRegistry:
 
     def get(self, model) -> TrashEntry | None:
         return self._entries.get(model)
+
+    def get_by_key(self, key: str) -> TrashEntry | None:
+        return next((entry for entry in self._entries.values() if entry.key == key), None)
 
     def entries(self) -> list[TrashEntry]:
         return list(self._entries.values())
