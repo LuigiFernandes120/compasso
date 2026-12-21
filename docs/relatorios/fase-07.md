@@ -12,7 +12,7 @@
 - **Convites** por e-mail com link de 7 dias, inclusive para quem ainda não tem conta.
 - **Telas:** projetos, aba Compartilhamento, "Compartilhadas comigo", papel no cabeçalho e `/gerenciados/`.
 - **Busca e lixeira** incluem projetos e seguem o papel, não mais quem criou.
-- **Segurança:** varredura de 41 rotas (`tests/test_idor_sweep.py`) e revisão em [fase-07-retrofit.md](fase-07-retrofit.md).
+- **Segurança:** varredura de 43 combinações de rota e alvo (`tests/test_idor_sweep.py`) e revisão em [fase-07-retrofit.md](fase-07-retrofit.md).
 
 ## Decisões do agente
 
