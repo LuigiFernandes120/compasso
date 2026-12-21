@@ -11,6 +11,8 @@ Este módulo só importa modelos dentro das funções: os próprios modelos usam
 e um import no topo seria circular.
 """
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from enum import StrEnum
 
 from django.core.exceptions import PermissionDenied
@@ -94,7 +96,7 @@ def _memberships(user, minimum: Role):
     return Membership.objects.filter(user=user, role__in=_roles_from(minimum))
 
 
-def _manager_links(user):
+def composition_manager_links(user):
     """Vínculos que dão leitura das composições: ativos, com a flag e artista fora da lixeira."""
     from apps.profiles.models import ManagerLink
 
@@ -121,7 +123,11 @@ def role_q(user, minimum: Role = Role.VIEWER) -> Q:
         Exists(memberships.filter(project=OuterRef("project"), project__deleted_at__isnull=True))
     )
     if minimum == Role.VIEWER:
-        q |= Q(Exists(_manager_links(user).filter(artist_profile__compositions=OuterRef("pk"))))
+        q |= Q(
+            Exists(
+                composition_manager_links(user).filter(artist_profile__compositions=OuterRef("pk"))
+            )
+        )
     return q
 
 
@@ -186,14 +192,36 @@ def effective_role(user, obj) -> Role | None:
         return max(found, key=lambda role: role.rank)
     if (
         not isinstance(obj, Project)
-        and _manager_links(user).filter(artist_profile__compositions=obj).exists()
+        and composition_manager_links(user).filter(artist_profile__compositions=obj).exists()
     ):
         return Role.VIEWER
     return None
 
 
-def allowed_actions(user, obj) -> frozenset[Action]:
+@dataclass(frozen=True)
+class Policy:
+    """Regras de um modelo cujo papel não vem de `Membership` (ex.: lançamentos)."""
+
+    view: StrEnum  # ação que decide entre 404 (não vê) e 403 (vê, mas não pode)
+    allowed_actions: Callable[[object, object], frozenset]
+
+
+_policies: dict[type, Policy] = {}
+
+
+def register_policy(model, *, view, allowed_actions) -> None:
+    """
+    Faz `allowed_actions`, `can` e `require` valerem também para `model`.
+
+    O app dono registra a própria política no `ready()`: `projects` não o importa.
+    """
+    _policies[model] = Policy(view, allowed_actions)
+
+
+def allowed_actions(user, obj) -> frozenset[StrEnum]:
     """Tudo o que `user` pode fazer em `obj`, calculando o papel uma vez só."""
+    if policy := _policies.get(type(obj)):
+        return policy.allowed_actions(user, obj)
     role = effective_role(user, obj)
     if role is None:
         return frozenset()
@@ -204,11 +232,11 @@ def allowed_actions(user, obj) -> frozenset[Action]:
     return frozenset(allowed)
 
 
-def can(user, action: Action, obj) -> bool:
+def can(user, action: StrEnum, obj) -> bool:
     return action in allowed_actions(user, obj)
 
 
-def require(user, action: Action, obj) -> None:
+def require(user, action: StrEnum, obj) -> None:
     """
     Garante que `user` pode executar `action`.
 
@@ -218,7 +246,8 @@ def require(user, action: Action, obj) -> None:
     allowed = allowed_actions(user, obj)
     if action in allowed:
         return
-    if Action.VIEW in allowed:
+    policy = _policies.get(type(obj))
+    if (policy.view if policy else Action.VIEW) in allowed:
         raise PermissionDenied
     raise Http404
 

@@ -6,6 +6,7 @@ Identidade das pessoas e dos artistas (D-011, D-015, D-017, D-018).
 - `ManagerLink`: vínculo entre um perfil artístico e um empresário (somente leitura).
 - `Participant`: qualquer pessoa creditada ou titular de direitos, com ou sem conta.
 - `Genre`: lista de gêneros editável pelo administrador.
+- `PlatformLink`: endereço de um artista, lançamento ou composição numa plataforma.
 
 Regras que envolvem mais de um registro (um único owner, transições do vínculo) ficam
 em `services.py`; aqui ficam os campos e as restrições que o banco consegue garantir.
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
+from django.core.validators import URLValidator
 from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
@@ -274,3 +276,75 @@ class Participant(TimeStampedModel):
 
     def __str__(self):
         return f"{self.name} <{self.email}>" if self.email else self.name
+
+
+class PlatformLink(TimeStampedModel):
+    """Endereço de um artista, lançamento ou composição numa plataforma de streaming."""
+
+    platform = models.ForeignKey(
+        "streaming.Platform",
+        on_delete=models.PROTECT,
+        related_name="links",
+        verbose_name=_("plataforma"),
+    )
+    # O domínio é livre (encurtadores e páginas de pré-save são comuns), mas o esquema
+    # não: `javascript:` num href executaria código na página de quem clicasse.
+    url = models.URLField(
+        _("endereço"), max_length=500, validators=[URLValidator(schemes=["http", "https"])]
+    )
+    artist_profile = models.ForeignKey(
+        ArtistProfile,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="platform_links",
+        verbose_name=_("perfil artístico"),
+    )
+    release = models.ForeignKey(
+        "releases.Release",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="platform_links",
+        verbose_name=_("lançamento"),
+    )
+    composition = models.ForeignKey(
+        "compositions.Composition",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="platform_links",
+        verbose_name=_("composição"),
+    )
+
+    class Meta:
+        verbose_name = _("link de plataforma")
+        verbose_name_plural = _("links de plataformas")
+        ordering = ["platform__name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(artist_profile__isnull=False, release__isnull=True, composition__isnull=True)
+                    | Q(
+                        artist_profile__isnull=True, release__isnull=False, composition__isnull=True
+                    )
+                    | Q(
+                        artist_profile__isnull=True, release__isnull=True, composition__isnull=False
+                    )
+                ),
+                name="profiles_platformlink_single_target",
+            ),
+            # Um link por plataforma em cada alvo; valores nulos não contam como repetidos.
+            models.UniqueConstraint(
+                fields=["artist_profile", "platform"], name="profiles_platformlink_unique_artist"
+            ),
+            models.UniqueConstraint(
+                fields=["release", "platform"], name="profiles_platformlink_unique_release"
+            ),
+            models.UniqueConstraint(
+                fields=["composition", "platform"], name="profiles_platformlink_unique_song"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.platform}: {self.url}"

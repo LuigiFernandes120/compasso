@@ -9,7 +9,15 @@ Admin dos perfis (D-010).
 
 from django.contrib import admin
 
-from .models import ArtistMember, ArtistProfile, Genre, ManagerLink, Participant, Profile
+from .models import (
+    ArtistMember,
+    ArtistProfile,
+    Genre,
+    ManagerLink,
+    Participant,
+    PlatformLink,
+    Profile,
+)
 
 
 @admin.register(Genre)
@@ -71,3 +79,11 @@ class ManagerLinkAdmin(ReadOnlyAdmin):
 class ProfileAdmin(ReadOnlyAdmin):
     list_display = ("user", "display_name", "functions")
     search_fields = ("user__email", "display_name")
+
+
+@admin.register(PlatformLink)
+class PlatformLinkAdmin(ReadOnlyAdmin):
+    list_display = ("platform", "url", "artist_profile", "release", "composition")
+    list_filter = ("platform",)
+    list_select_related = ("platform", "artist_profile", "release", "composition")
+    search_fields = ("url",)
