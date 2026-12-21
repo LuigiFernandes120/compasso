@@ -1,0 +1,17 @@
+{% load i18n %}
+{% if can_edit %}
+  <div class="text-end mb-3">
+    <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="{% url 'compositions:lyrics_editor' composition.pk %}" hx-target="#lyrics-panel">
+      <i class="bi bi-pencil me-1" aria-hidden="true"></i>{% translate "Editar por seções" %}</button>
+  </div>
+{% endif %}
+<div class="card"><div class="card-body">
+  {% for section in sections %}
+    <section class="mb-4">
+      <h3 class="h6 text-body-secondary mb-1">[{{ section.heading }}]</h3>
+      <p class="mb-0 cp-pre-line">{{ section.text }}</p>
+    </section>
+  {% empty %}
+    <p class="text-body-secondary mb-0">{% translate "Esta música ainda não tem letra." %}</p>
+  {% endfor %}
+</div></div>

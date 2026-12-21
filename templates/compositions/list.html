@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load i18n core_tags %}
+{% block title %}{% translate "Composições" %}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h3 mb-1">{% translate "Composições" %}</h1>
+      <p class="text-body-secondary mb-0">{% translate "Suas músicas, da primeira ideia à versão final." %}</p>
+    </div>
+    <a href="{% url 'compositions:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Nova composição" %}</a>
+  </div>
+
+  {# Filtros por GET: o endereço guarda a busca e a paginação mantém os parâmetros. #}
+  <form method="get" class="card mb-3" role="search"><div class="card-body pb-0">
+    <div class="row g-3">
+      <div class="col-lg-4">{% include "components/form_field.html" with field=filter_form.q %}</div>
+      <div class="col-sm-6 col-lg-4">{% include "components/form_field.html" with field=filter_form.status %}</div>
+      <div class="col-sm-6 col-lg-4">{% include "components/form_field.html" with field=filter_form.stage %}</div>
+    </div>
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-6 col-lg-3">{% include "components/form_field.html" with field=filter_form.genre %}</div>
+      <div class="col-sm-6 col-lg-3">{% include "components/form_field.html" with field=filter_form.tag %}</div>
+      <div class="col-sm-6 col-lg-3">{% include "components/form_field.html" with field=filter_form.sort %}</div>
+      <div class="col-sm-6 col-lg-3"><div class="mb-3 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary">{% translate "Filtrar" %}</button>
+        {% if filter_form.has_filters %}<a href="{% url 'compositions:list' %}" class="btn btn-link">{% translate "Limpar" %}</a>{% endif %}
+      </div></div>
+    </div>
+  </div></form>
+
+  {% if page_obj.object_list %}
+    <div class="card"><div class="table-responsive">
+      <table class="table table-compact align-middle mb-0">
+        <thead><tr>
+          <th>{% translate "Título" %}</th><th>{% translate "Status" %}</th><th>{% translate "Etapa" %}</th>
+          <th>{% translate "Gênero" %}</th><th>{% translate "Tags" %}</th><th class="text-end">{% translate "BPM" %}</th>
+          <th>{% translate "Tom" %}</th><th>{% translate "Atualizada em" %}</th>
+        </tr></thead>
+        <tbody>
+          {% for composition in page_obj.object_list %}
+            <tr>
+              <td><a class="fw-semibold" href="{{ composition.get_absolute_url }}">{{ composition.title }}</a></td>
+              <td>{% include "components/badge_status.html" with value=composition.status label=composition.get_status_display %}</td>
+              <td>{% include "components/badge_status.html" with value="stage" label=composition.get_current_stage_display %}</td>
+              <td>{{ composition.genre|default:"—" }}</td>
+              <td>{% for tag in composition.tags.all %}<a class="cp-badge text-decoration-none me-1" href="{% url 'compositions:list' %}?tag={{ tag.slug }}">{{ tag.name }}</a>{% empty %}—{% endfor %}</td>
+              <td class="text-end">{{ composition.bpm|default:"—" }}</td>
+              <td>{{ composition.key|default:"—" }}</td>
+              <td class="text-nowrap">{{ composition.updated_at|date_br }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+    {% include "components/pagination.html" %}
+  {% else %}
+    <div class="card"><div class="card-body">
+      {% if filter_form.has_filters %}
+        {% translate "Nenhuma composição encontrada." as t %}
+        {% translate "Tente outros filtros ou limpe a busca." as text %}
+        {% include "components/empty_state.html" with icon="search" title=t text=text %}
+      {% else %}
+        {% url "compositions:create" as create_url %}
+        {% translate "Nenhuma composição ainda." as t %}
+        {% translate "Registre a primeira ideia; os detalhes podem vir depois." as text %}
+        {% translate "Nova composição" as action %}
+        {% include "components/empty_state.html" with icon="music-note-list" title=t text=text action_url=create_url action_label=action %}
+      {% endif %}
+    </div></div>
+  {% endif %}
+{% endblock %}

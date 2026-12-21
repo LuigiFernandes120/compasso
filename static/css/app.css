@@ -545,3 +545,20 @@ body {
 .min-w-0 {
   min-width: 0;
 }
+
+/* ---------------------------------------------------------------------------
+ * 6. Fase 04: editor de letra
+ * ------------------------------------------------------------------------- */
+.cp-drag-handle {
+  color: var(--bs-secondary-color);
+  cursor: grab;
+}
+
+.cp-lyric-card.sortable-ghost {
+  opacity: 0.45;
+}
+
+/* O aviso de letra vazia some assim que existe um cartão, sem JavaScript. */
+#lyric-sections:has(.cp-lyric-card) + .cp-lyrics-empty {
+  display: none;
+}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load i18n static crispy_forms_tags %}
+{% block title %}{% if is_new %}{% translate "Nova composição" %}{% else %}{% translate "Editar composição" %}{% endif %}{% endblock %}
+{% block content %}
+  <div class="row"><div class="col-xl-9">
+    <h1 class="h3 mb-4">{% if is_new %}{% translate "Nova composição" %}{% else %}{% translate "Editar composição" %}{% endif %}</h1>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+
+      <fieldset class="card mb-4"><div class="card-body">
+        <legend class="h5">{% translate "Identificação" %}</legend>
+        {{ form.title|as_crispy_field }}
+        <div class="row">
+          <div class="col-md-6">{{ form.status|as_crispy_field }}</div>
+          <div class="col-md-6">{{ form.composed_on|as_crispy_field }}</div>
+        </div>
+        {{ form.tag_names|as_crispy_field }}
+        {% if form.tag_suggestions %}
+          {# Um clique acrescenta a tag ao campo (js/compositions.js). #}
+          <div class="small" data-tag-suggestions="#{{ form.tag_names.id_for_label }}">
+            <span class="text-body-secondary">{% translate "Já usadas:" %}</span>
+            {% for tag in form.tag_suggestions %}<button type="button" class="cp-badge me-1 mb-1" data-tag="{{ tag.name }}">{{ tag.name }}</button>{% endfor %}
+          </div>
+        {% endif %}
+      </div></fieldset>
+
+      <fieldset class="card mb-4"><div class="card-body">
+        <legend class="h5">{% translate "Musical" %}</legend>
+        <div class="row">
+          <div class="col-md-6">{{ form.genre|as_crispy_field }}</div>
+          <div class="col-md-6">{{ form.language|as_crispy_field }}</div>
+          <div class="col-md-4">{{ form.key|as_crispy_field }}</div>
+          <div class="col-md-4">{{ form.bpm|as_crispy_field }}</div>
+          <div class="col-md-4">{{ form.isrc|as_crispy_field }}</div>
+        </div>
+        {{ form.explicit|as_crispy_field }}
+      </div></fieldset>
+
+      <fieldset class="card mb-4"><div class="card-body">
+        <legend class="h5">{% translate "Notas e referências" %}</legend>
+        {{ form.notes|as_crispy_field }}
+        {{ form.references|as_crispy_field }}
+      </div></fieldset>
+
+      <fieldset class="card mb-4"><div class="card-body">
+        <legend class="h5">{% translate "Artistas e intérpretes" %}</legend>
+        {% if form.artist_profiles.field.queryset.exists %}
+          {{ form.artist_profiles|as_crispy_field }}
+        {% else %}
+          <p class="text-body-secondary mb-0">{% translate "Você ainda não participa de nenhum perfil artístico." %}
+            <a href="{% url 'profiles:artist_create' %}">{% translate "Criar perfil artístico" %}</a></p>
+        {% endif %}
+      </div></fieldset>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">{% if is_new %}{% translate "Criar composição" %}{% else %}{% translate "Salvar" %}{% endif %}</button>
+        <a href="{% if is_new %}{% url 'compositions:list' %}{% else %}{% url 'compositions:detail' pk %}{% endif %}" class="btn btn-outline-secondary">{% translate "Cancelar" %}</a>
+      </div>
+    </form>
+  </div></div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/compositions.js' %}" defer></script>{% endblock %}

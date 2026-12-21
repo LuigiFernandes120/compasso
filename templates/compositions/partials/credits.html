@@ -1,0 +1,48 @@
+{% load i18n %}
+{# Cartão de créditos; devolvido por inteiro ao adicionar ou remover. #}
+<div class="card" id="composition-credits"><div class="card-body">
+  <h2 class="h5 mb-3">{% translate "Créditos" %}</h2>
+  <ul class="list-unstyled mb-3">
+    {% for credit in credits %}
+      <li class="d-flex align-items-center gap-2 py-2 border-bottom">
+        <span class="flex-grow-1">{{ credit.participant.name }}</span>
+        <span class="cp-badge">{{ credit.get_role_display }}</span>
+        {% if can_edit %}
+          {% translate "Remover crédito" as remove_label %}
+          <button type="button" class="btn btn-sm btn-link text-danger" title="{{ remove_label }}"
+                  hx-post="{% url 'compositions:credit_remove' composition.pk credit.pk %}"
+                  hx-target="#composition-credits" hx-swap="outerHTML"
+                  hx-confirm="{% blocktranslate with name=credit.participant.name %}Remover o crédito de {{ name }}?{% endblocktranslate %}">
+            <i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">{{ remove_label }}</span></button>
+        {% endif %}
+      </li>
+    {% empty %}
+      <li class="text-body-secondary">{% translate "Nenhum crédito registrado." %}</li>
+    {% endfor %}
+  </ul>
+  {% if can_edit %}
+    <form hx-post="{% url 'compositions:credit_add' composition.pk %}" hx-target="#composition-credits" hx-swap="outerHTML" novalidate>
+      {% for error in credit_form.non_field_errors %}<div class="alert alert-warning py-2 small">{{ error }}</div>{% endfor %}
+      <label class="form-label small" for="credit-search">{% translate "Participante" %}</label>
+      {# A busca troca só as opções do select abaixo. #}
+      <input type="search" name="q" id="credit-search" class="form-control form-control-sm mb-2" autocomplete="off"
+             placeholder="{% translate 'Buscar participante…' %}"
+             hx-get="{% url 'profiles:participant_search' %}" hx-trigger="input changed delay:300ms, search"
+             hx-target="#credit-participant" hx-swap="innerHTML">
+      <select name="participant" id="credit-participant" class="form-select form-select-sm{% if credit_form.participant.errors %} is-invalid{% endif %}" aria-label="{% translate 'Participante' %}">
+        {% include "profiles/partials/participant_options.html" with participants=credit_form.participant_options %}
+      </select>
+      {% for error in credit_form.participant.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      <button type="button" class="btn btn-link btn-sm px-0" data-bs-toggle="modal" data-bs-target="#participant-quick-modal">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> {% translate "Cadastrar novo participante" %}</button>
+      <div class="d-flex align-items-end gap-2 mt-1">
+        <div class="flex-grow-1">
+          <label class="form-label small" for="{{ credit_form.role.id_for_label }}">{% translate "Função" %}</label>
+          {{ credit_form.role }}
+          {% for error in credit_form.role.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <button type="submit" class="btn btn-outline-primary">{% translate "Adicionar" %}</button>
+      </div>
+    </form>
+  {% endif %}
+</div></div>

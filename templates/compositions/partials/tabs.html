@@ -1,0 +1,12 @@
+{# Navegação + conteúdo da aba ativa. É trocado por inteiro, para a aba marcada acompanhar. #}
+<ul class="nav nav-tabs mb-4">
+  {% for tab in tabs %}
+    {% url "compositions:tab" composition.pk tab.slug as tab_url %}
+    <li class="nav-item">
+      <a class="nav-link{% if tab.slug == active_tab.slug %} active{% endif %}" {% if tab.slug == active_tab.slug %}aria-current="page"{% endif %}
+         href="{{ tab_url }}" hx-get="{{ tab_url }}" hx-target="#composition-tabs" hx-push-url="true">
+        <i class="bi bi-{{ tab.icon }} me-1" aria-hidden="true"></i>{{ tab.label }}</a>
+    </li>
+  {% endfor %}
+</ul>
+{% include active_tab.template %}

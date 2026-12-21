@@ -1,0 +1,16 @@
+{% load i18n l10n %}
+{# Mesmo cartão em modo de edição. Mantém data-section-id: ele ainda conta na ordem. #}
+<div class="card mb-3 cp-lyric-card border-primary" data-section-id="{{ section.pk|unlocalize }}">
+  <form class="card-body" hx-post="{% url 'compositions:section' composition.pk section.pk %}" hx-target="closest .cp-lyric-card" hx-swap="outerHTML">
+    <div class="d-flex align-items-start gap-2 mb-2">
+      <span class="cp-drag-handle mt-2" title="{% translate 'Arrastar para reordenar' %}"><i class="bi bi-grip-vertical" aria-hidden="true"></i></span>
+      <div>{{ form.kind }}{% for error in form.kind.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+      <div class="flex-grow-1">{{ form.label }}{% for error in form.label.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+    </div>
+    {{ form.text }}
+    <div class="d-flex gap-2 mt-3">
+      <button type="submit" class="btn btn-sm btn-primary">{% translate "Salvar seção" %}</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="{% url 'compositions:section' composition.pk section.pk %}" hx-target="closest .cp-lyric-card" hx-swap="outerHTML">{% translate "Cancelar" %}</button>
+    </div>
+  </form>
+</div>

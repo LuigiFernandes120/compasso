@@ -1,0 +1,29 @@
+{% load i18n %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <p class="text-body-secondary small mb-0">{% translate "Arraste pela alça para mudar a ordem. Cada seção é salva separadamente." %}</p>
+  <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="{% url 'compositions:lyrics_full' composition.pk %}" hx-target="#lyrics-panel">
+    <i class="bi bi-eye me-1" aria-hidden="true"></i>{% translate "Letra completa" %}</button>
+</div>
+
+{# js/compositions.js liga o SortableJS a este contêiner e envia a nova ordem. #}
+<div id="lyric-sections" data-order-url="{% url 'compositions:section_order' composition.pk %}"
+     data-order-error="{% translate 'Não foi possível salvar a ordem. A página será recarregada.' %}">
+  {% for section in sections %}{% include "compositions/partials/section_card.html" %}{% endfor %}
+</div>
+{# Escondido por CSS enquanto houver algum cartão acima. #}
+<p class="cp-lyrics-empty text-body-secondary">{% translate "A letra ainda está vazia. Adicione a primeira seção." %}</p>
+
+<form class="card" hx-post="{% url 'compositions:section_add' composition.pk %}" hx-target="#lyric-sections" hx-swap="beforeend"
+      hx-on::after-request="if (event.detail.successful) this.reset()">
+  <div class="card-body d-flex flex-wrap align-items-end gap-2">
+    <div>
+      <label class="form-label small" for="{{ new_section_form.kind.id_for_label }}">{% translate "Tipo" %}</label>
+      {{ new_section_form.kind }}
+    </div>
+    <div class="flex-grow-1">
+      <label class="form-label small" for="{{ new_section_form.label.id_for_label }}">{% translate "Rótulo" %}</label>
+      {{ new_section_form.label }}
+    </div>
+    <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Adicionar seção" %}</button>
+  </div>
+</form>

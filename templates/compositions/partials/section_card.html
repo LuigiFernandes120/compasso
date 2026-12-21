@@ -1,0 +1,14 @@
+{% load i18n l10n %}
+<div class="card mb-3 cp-lyric-card" data-section-id="{{ section.pk|unlocalize }}">
+  <div class="card-body">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <span class="cp-drag-handle" title="{% translate 'Arrastar para reordenar' %}"><i class="bi bi-grip-vertical" aria-hidden="true"></i></span>
+      <strong class="flex-grow-1">{{ section.heading }}{% if section.label %} <span class="fw-normal small text-body-secondary">{{ section.get_kind_display }}</span>{% endif %}</strong>
+      <button type="button" class="btn btn-sm btn-link" hx-get="{% url 'compositions:section_edit' composition.pk section.pk %}" hx-target="closest .cp-lyric-card" hx-swap="outerHTML">{% translate "Editar" %}</button>
+      <button type="button" class="btn btn-sm btn-link" hx-post="{% url 'compositions:section_duplicate' composition.pk section.pk %}" hx-target="closest .cp-lyric-card" hx-swap="afterend">{% translate "Duplicar" %}</button>
+      <button type="button" class="btn btn-sm btn-link text-danger" hx-post="{% url 'compositions:section_remove' composition.pk section.pk %}" hx-target="closest .cp-lyric-card" hx-swap="outerHTML"
+              hx-confirm="{% blocktranslate with name=section.heading %}Remover a seção “{{ name }}”? O texto será perdido.{% endblocktranslate %}">{% translate "Remover" %}</button>
+    </div>
+    {% if section.text %}<p class="mb-0 cp-pre-line">{{ section.text }}</p>{% else %}<p class="mb-0 text-body-secondary fst-italic">{% translate "Sem texto." %}</p>{% endif %}
+  </div>
+</div>

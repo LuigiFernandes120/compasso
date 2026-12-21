@@ -1,0 +1,29 @@
+{% load i18n core_tags %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card mb-4"><div class="card-body">
+      <h2 class="h5 mb-3">{% translate "Dados da música" %}</h2>
+      <dl class="row mb-0">
+        <dt class="col-sm-4">{% translate "Data de criação" %}</dt><dd class="col-sm-8">{{ composition.composed_on|date_br }}</dd>
+        <dt class="col-sm-4">{% translate "Gênero" %}</dt><dd class="col-sm-8">{{ composition.genre|default:"—" }}</dd>
+        <dt class="col-sm-4">{% translate "Tom" %}</dt><dd class="col-sm-8">{{ composition.get_key_display|default:"—" }}</dd>
+        <dt class="col-sm-4">{% translate "BPM" %}</dt><dd class="col-sm-8">{{ composition.bpm|default:"—" }}</dd>
+        <dt class="col-sm-4">{% translate "Idioma" %}</dt><dd class="col-sm-8">{{ composition.get_language_display|default:"—" }}</dd>
+        <dt class="col-sm-4">{% translate "Letra explícita" %}</dt><dd class="col-sm-8">{{ composition.explicit|yesno:_("Sim,Não") }}</dd>
+        <dt class="col-sm-4">{% translate "ISRC" %}</dt><dd class="col-sm-8">{{ composition.isrc|default:"—" }}</dd>
+        <dt class="col-sm-4">{% translate "Artistas" %}</dt><dd class="col-sm-8">{{ artists|join:", "|default:"—" }}</dd>
+        <dt class="col-sm-4">{% translate "Atualizada em" %}</dt><dd class="col-sm-8">{{ composition.updated_at|date_br }}</dd>
+      </dl>
+    </div></div>
+    {% if composition.notes %}
+      <div class="card mb-4"><div class="card-body"><h2 class="h5">{% translate "Notas" %}</h2><p class="mb-0 cp-pre-line">{{ composition.notes }}</p></div></div>
+    {% endif %}
+    {% if composition.references %}
+      <div class="card mb-4"><div class="card-body"><h2 class="h5">{% translate "Referências" %}</h2><p class="mb-0 cp-pre-line">{{ composition.references }}</p></div></div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    {% include "compositions/partials/credits.html" %}
+    {% if can_edit %}{% include "profiles/partials/participant_quick_modal.html" with target_select="#credit-participant" %}{% endif %}
+  </div>
+</div>

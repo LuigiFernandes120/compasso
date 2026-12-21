@@ -1,0 +1,261 @@
+"""
+Composições: a unidade principal do Compasso (D-019 a D-023).
+
+- `Composition`: metadados da música, com lixeira.
+- `LyricSection`: a letra é a sequência ordenada das seções.
+- `Credit`: quem fez o quê (independente da divisão de direitos, fase 14).
+- `Tag`: etiquetas livres, compartilhadas por todas as composições.
+
+As regras que gravam mais de um registro ficam em `services.py`.
+"""
+
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from django.db.models import Q
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from apps.core.models import SoftDeleteModel, SoftDeleteQuerySet, TimeStampedModel
+from apps.projects.permissions import visible_q
+from apps.workflow.stages import Stage
+
+from .validators import BPM_MAX, BPM_MIN, validate_isrc, validate_not_future
+
+
+class MusicalKey(models.TextChoices):
+    """12 notas × maior/menor. O valor é a cifra usual ("C#m" = Dó sustenido menor)."""
+
+    C = "C", _("Dó maior (C)")
+    C_SHARP = "C#", _("Dó♯ maior (C#)")
+    D = "D", _("Ré maior (D)")
+    D_SHARP = "D#", _("Ré♯ maior (D#)")
+    E = "E", _("Mi maior (E)")
+    F = "F", _("Fá maior (F)")
+    F_SHARP = "F#", _("Fá♯ maior (F#)")
+    G = "G", _("Sol maior (G)")
+    G_SHARP = "G#", _("Sol♯ maior (G#)")
+    A = "A", _("Lá maior (A)")
+    A_SHARP = "A#", _("Lá♯ maior (A#)")
+    B = "B", _("Si maior (B)")
+    C_MINOR = "Cm", _("Dó menor (Cm)")
+    C_SHARP_MINOR = "C#m", _("Dó♯ menor (C#m)")
+    D_MINOR = "Dm", _("Ré menor (Dm)")
+    D_SHARP_MINOR = "D#m", _("Ré♯ menor (D#m)")
+    E_MINOR = "Em", _("Mi menor (Em)")
+    F_MINOR = "Fm", _("Fá menor (Fm)")
+    F_SHARP_MINOR = "F#m", _("Fá♯ menor (F#m)")
+    G_MINOR = "Gm", _("Sol menor (Gm)")
+    G_SHARP_MINOR = "G#m", _("Sol♯ menor (G#m)")
+    A_MINOR = "Am", _("Lá menor (Am)")
+    A_SHARP_MINOR = "A#m", _("Lá♯ menor (A#m)")
+    B_MINOR = "Bm", _("Si menor (Bm)")
+
+
+class Language(models.TextChoices):
+    """Idiomas mais comuns; "other" cobre o restante (DA-033)."""
+
+    PORTUGUESE = "pt", _("Português")
+    ENGLISH = "en", _("Inglês")
+    SPANISH = "es", _("Espanhol")
+    FRENCH = "fr", _("Francês")
+    ITALIAN = "it", _("Italiano")
+    INSTRUMENTAL = "instrumental", _("Instrumental (sem letra)")
+    OTHER = "other", _("Outro")
+
+
+class Tag(TimeStampedModel):
+    # Sempre em minúsculas (services.set_tags): "Rock" e "rock" são a mesma etiqueta.
+    name = models.CharField(_("nome"), max_length=40, unique=True)
+    slug = models.SlugField(_("slug"), max_length=50, unique=True)
+
+    class Meta:
+        verbose_name = _("tag")
+        verbose_name_plural = _("tags")
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class CompositionQuerySet(SoftDeleteQuerySet):
+    def visible_to(self, user):
+        """Composições vivas em que o usuário tem algum papel (docs/permissoes.md §6)."""
+        return self.alive().filter(visible_q(user))
+
+
+class CompositionManager(models.Manager.from_queryset(CompositionQuerySet)):
+    """Como o `AliveManager` do core (esconde a lixeira), mas com `visible_to`."""
+
+    def get_queryset(self):
+        return super().get_queryset().alive()
+
+
+class Composition(TimeStampedModel, SoftDeleteModel):
+    class Status(models.TextChoices):
+        """Situação geral da música; é independente da etapa de produção (D-022)."""
+
+        DRAFT = "draft", _("Rascunho")
+        IN_PROGRESS = "in_progress", _("Em andamento")
+        FINISHED = "finished", _("Finalizada")
+        ARCHIVED = "archived", _("Arquivada")
+
+    title = models.CharField(_("título"), max_length=200)
+    # SET_NULL: o administrador pode remover um gênero da lista sem afetar as músicas.
+    genre = models.ForeignKey(
+        "profiles.Genre",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="compositions",
+        verbose_name=_("gênero"),
+    )
+    tags = models.ManyToManyField(
+        Tag, related_name="compositions", verbose_name=_("tags"), blank=True
+    )
+    status = models.CharField(
+        _("status"), max_length=20, choices=Status.choices, default=Status.DRAFT
+    )
+    composed_on = models.DateField(
+        _("data de criação"), default=timezone.localdate, validators=[validate_not_future]
+    )
+    key = models.CharField(_("tom"), max_length=3, choices=MusicalKey.choices, blank=True)
+    bpm = models.PositiveSmallIntegerField(
+        _("BPM"),
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(BPM_MIN), MaxValueValidator(BPM_MAX)],
+    )
+    language = models.CharField(
+        _("idioma"),
+        max_length=20,
+        choices=Language.choices,
+        default=Language.PORTUGUESE,
+        blank=True,
+    )
+    explicit = models.BooleanField(_("letra explícita"), default=False)
+    isrc = models.CharField(_("ISRC"), max_length=12, blank=True, validators=[validate_isrc])
+    notes = models.TextField(_("notas"), blank=True)
+    references = models.TextField(_("referências"), blank=True)
+    # Só o valor atual fica aqui; quem muda a etapa e guarda o histórico é a fase 09.
+    current_stage = models.CharField(
+        _("etapa"), max_length=20, choices=Stage.choices, default=Stage.IDEA, editable=False
+    )
+    artist_profiles = models.ManyToManyField(
+        "profiles.ArtistProfile",
+        related_name="compositions",
+        verbose_name=_("artistas/intérpretes"),
+        blank=True,
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_compositions",
+        verbose_name=_("criada por"),
+    )
+
+    # `objects` declarado primeiro: continua sendo o manager padrão (sem a lixeira).
+    objects = CompositionManager()
+    all_objects = CompositionQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = _("composição")
+        verbose_name_plural = _("composições")
+        ordering = ["-updated_at", "-pk"]
+        constraints = [
+            # Repete o validador no banco: `update()` e importações não passam por ele.
+            models.CheckConstraint(
+                condition=Q(bpm__isnull=True) | Q(bpm__gte=BPM_MIN, bpm__lte=BPM_MAX),
+                name="compositions_bpm_range",
+            ),
+        ]
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        return reverse("compositions:detail", kwargs={"pk": self.pk})
+
+
+class Credit(TimeStampedModel):
+    class Role(models.TextChoices):
+        COMPOSER = "composer", _("Compositor(a)")
+        LYRICIST = "lyricist", _("Letrista")
+        PERFORMER = "performer", _("Intérprete")
+        PRODUCER = "producer", _("Produtor(a)")
+        ARRANGER = "arranger", _("Arranjador(a)")
+        OTHER = "other", _("Outro")
+
+    composition = models.ForeignKey(
+        Composition,
+        on_delete=models.CASCADE,
+        related_name="credits",
+        verbose_name=_("composição"),
+    )
+    # PROTECT: apagar um participante não pode sumir com créditos sem ninguém perceber.
+    participant = models.ForeignKey(
+        "profiles.Participant",
+        on_delete=models.PROTECT,
+        related_name="credits",
+        verbose_name=_("participante"),
+    )
+    role = models.CharField(_("função"), max_length=20, choices=Role.choices)
+
+    class Meta:
+        verbose_name = _("crédito")
+        verbose_name_plural = _("créditos")
+        ordering = ["created_at", "pk"]
+        constraints = [
+            # A mesma pessoa pode ter várias funções, mas cada uma só uma vez.
+            models.UniqueConstraint(
+                fields=["composition", "participant", "role"],
+                name="compositions_credit_unique",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.participant.name} ({self.get_role_display()})"
+
+
+class LyricSection(TimeStampedModel):
+    class Kind(models.TextChoices):
+        INTRO = "intro", _("Intro")
+        VERSE = "verse", _("Verso")
+        PRE_CHORUS = "pre_chorus", _("Pré-refrão")
+        CHORUS = "chorus", _("Refrão")
+        BRIDGE = "bridge", _("Ponte")
+        OUTRO = "outro", _("Outro (final)")
+
+    composition = models.ForeignKey(
+        Composition,
+        on_delete=models.CASCADE,
+        related_name="lyric_sections",
+        verbose_name=_("composição"),
+    )
+    kind = models.CharField(_("tipo"), max_length=20, choices=Kind.choices)
+    label = models.CharField(_("rótulo"), max_length=60, blank=True)
+    text = models.TextField(_("texto"), blank=True)
+    position = models.PositiveIntegerField(_("posição"))
+
+    class Meta:
+        verbose_name = _("seção da letra")
+        verbose_name_plural = _("seções da letra")
+        ordering = ["position"]
+        constraints = [
+            # Adiada até o fim da transação: ao reordenar, duas seções trocam de posição
+            # e, por um instante, ficam com o mesmo número.
+            models.UniqueConstraint(
+                fields=["composition", "position"],
+                name="compositions_section_unique_position",
+                deferrable=models.Deferrable.DEFERRED,
+            ),
+        ]
+
+    def __str__(self):
+        return self.heading
+
+    @property
+    def heading(self):
+        """Título exibido: o rótulo livre ("Verso 2") ou, na falta dele, o tipo."""
+        return self.label or self.get_kind_display()
