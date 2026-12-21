@@ -141,6 +141,10 @@ PowerShell), dá para omitir o `uv run`.
   Os arquivos ficam em `MEDIA_ROOT` e só saem por `/midia/arquivo/<id>/`, com login e permissão.
 - Aba Versões: salvar um retrato da música com uma nota, comparar duas versões e restaurar uma antiga
   sem perder o estado atual.
+- Etapas: a barra no topo da composição muda a etapa (editor ou acima); a aba Fluxo mostra o histórico e
+  o tempo em cada uma.
+- Aba Tarefas e `/tarefas/` ("Minhas tarefas"): lista ou Kanban, com filtros. O comentarista muda só o
+  status das próprias tarefas.
 - `/busca/?q=`: composições (título, tags e letra), perfis artísticos e participantes, sem
   diferenciar acentos. Mínimo de 2 caracteres.
 - `/lixeira/`: restaura ou apaga de vez o que você excluiu nos últimos 30 dias.

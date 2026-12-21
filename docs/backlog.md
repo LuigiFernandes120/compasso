@@ -16,6 +16,8 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 07 | Creditar de novo um participante já presente na composição, mesmo cadastrado por outra pessoa, sem expor o e-mail (DA-053). |
 | Fase 07 | Mostrar no painel de compartilhamento os empresários que têm leitura pelo vínculo com o artista. |
 | Fase 08 | Clicar num evento da aba Atividade e ir ao que mudou (versão, arquivo, comentário); os ids já ficam em `ActivityLog.data`. |
+| Fase 09 | Esconder do Kanban as tarefas concluídas há muito tempo, se a coluna ficar longa (DA-066). |
+| Fase 09 | Mover cartões do Kanban pelo teclado; hoje o caminho sem mouse é o campo de status da visão em lista. |
 
 ## Implementadas
 
