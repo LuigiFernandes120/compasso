@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n static workflow_tags %}
 {% block title %}{{ composition.title }}{% endblock %}
 {% block content %}
   <div class="d-flex align-items-start gap-3 mb-4">
@@ -7,7 +7,7 @@
       <h1 class="h3 mb-2">{{ composition.title }}</h1>
       <div class="d-flex flex-wrap align-items-center gap-2">
         {% include "components/badge_status.html" with value=composition.status label=composition.get_status_display %}
-        {% include "components/badge_status.html" with value="stage" label=composition.get_current_stage_display %}
+        {% stage_badge composition.current_stage %}
         <span class="cp-badge cp-badge-draft">{% blocktranslate %}Seu papel: {{ role_label }}{% endblocktranslate %}</span>
         {% if visible_project %}<a class="cp-badge text-decoration-none" href="{{ visible_project.get_absolute_url }}"><i class="bi bi-collection me-1" aria-hidden="true"></i>{{ visible_project.name }}</a>{% endif %}
         {% if composition.explicit %}<span class="cp-badge">{% translate "Explícita" %}</span>{% endif %}
@@ -20,8 +20,11 @@
     </div>
   </div>
 
+  {% stage_stepper composition can_change_stage %}
+
   <div id="composition-tabs">{% include "compositions/partials/tabs.html" %}</div>
 
+  {% if can_change_stage %}{% include "workflow/partials/stage_modal.html" %}{% endif %}
   {% if can_trash %}
     {% url "compositions:trash" composition.pk as trash_url %}
     {% translate "Enviar para a lixeira?" as trash_title %}
@@ -34,4 +37,5 @@
   <script src="{% static 'vendor/sortablejs/Sortable.min.js' %}" defer></script>
   <script src="{% static 'js/compositions.js' %}" defer></script>
   <script src="{% static 'js/uploads.js' %}" defer></script>
+  <script src="{% static 'js/workflow.js' %}" defer></script>
 {% endblock %}

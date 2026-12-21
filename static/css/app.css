@@ -356,12 +356,6 @@ body {
   border-color: var(--bs-danger-border-subtle);
 }
 
-.cp-badge-stage {
-  background-color: rgba(var(--cp-primary-rgb), 0.12);
-  color: var(--bs-primary-text-emphasis);
-  border-color: rgba(var(--cp-primary-rgb), 0.3);
-}
-
 /* Tabela compacta para listas densas (métricas, receitas, importações). */
 .table-compact {
   --bs-table-bg: transparent;
@@ -670,4 +664,190 @@ ins.cp-diff-word {
 
 .cp-comment-body > p:last-child {
   margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * 10. Fase 09: etapas e tarefas
+ * ------------------------------------------------------------------------- */
+
+/* Uma cor por etapa; o texto a mistura com a cor do tema para manter o contraste. */
+.cp-stage-idea { --cp-stage-rgb: 234, 179, 8; }
+.cp-stage-composition { --cp-stage-rgb: 124, 92, 255; }
+.cp-stage-pre_production { --cp-stage-rgb: 59, 130, 246; }
+.cp-stage-recording { --cp-stage-rgb: 239, 68, 68; }
+.cp-stage-editing { --cp-stage-rgb: 249, 115, 22; }
+.cp-stage-mixing { --cp-stage-rgb: 236, 72, 153; }
+.cp-stage-mastering { --cp-stage-rgb: 6, 182, 212; }
+.cp-stage-finished { --cp-stage-rgb: 34, 197, 94; }
+.cp-stage-released { --cp-stage-rgb: 45, 212, 191; }
+
+.cp-stage {
+  background-color: rgba(var(--cp-stage-rgb), 0.14);
+  border-color: rgba(var(--cp-stage-rgb), 0.45);
+  color: color-mix(in srgb, rgb(var(--cp-stage-rgb)) 45%, var(--bs-body-color));
+}
+
+/* Nove abas numa linha só, na largura comum de um notebook. */
+#composition-tabs > .nav-tabs .nav-link {
+  padding-inline: 0.6rem;
+}
+
+.cp-stepper {
+  display: flex;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+/* Linha entre um passo e o anterior. */
+.cp-step + .cp-step::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background-color: var(--bs-border-color);
+}
+
+.cp-step-past + .cp-step::before {
+  background-color: var(--bs-primary);
+}
+
+/* Acima da linha do passo seguinte, que vem depois no HTML. */
+.cp-step > button,
+.cp-step > div {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 0 0.15rem;
+  border: 0;
+  background: none;
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+}
+
+.cp-step-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0 auto 0.35rem;
+  border: 2px solid var(--bs-border-color);
+  border-radius: 50%;
+  background-color: var(--bs-body-bg);
+}
+
+.cp-step-past .cp-step-dot {
+  border-color: var(--bs-primary);
+  color: var(--bs-primary-text-emphasis);
+}
+
+.cp-step-current > div {
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+.cp-step-current .cp-step-dot {
+  border-color: rgb(var(--cp-stage-rgb));
+  background-color: color-mix(in srgb, rgb(var(--cp-stage-rgb)) 22%, var(--bs-body-bg));
+}
+
+.cp-step > button:hover,
+.cp-step > button:focus-visible {
+  color: var(--bs-body-color);
+}
+
+.cp-step > button:hover .cp-step-dot {
+  border-color: var(--bs-primary);
+}
+
+/* workflow.js marca a visão escolhida no <html>; sem JavaScript, fica a lista. */
+html[data-tasks="kanban"] .cp-task-list,
+html:not([data-tasks="kanban"]) .cp-task-kanban {
+  display: none;
+}
+
+.cp-kanban {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.cp-kanban-column {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--cp-radius);
+  background-color: var(--bs-tertiary-bg);
+}
+
+/* Ocupa a coluna toda, para dar onde soltar mesmo vazia. */
+.cp-kanban-cards {
+  flex-grow: 1;
+  min-height: 5rem;
+}
+
+.cp-task-card {
+  margin-bottom: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.5rem;
+  background-color: var(--cp-surface);
+  cursor: grab;
+}
+
+.cp-task-card[data-locked] {
+  cursor: default;
+}
+
+.cp-task-title {
+  color: var(--bs-body-color);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.cp-task-title:hover {
+  text-decoration: underline;
+}
+
+.cp-task-done .cp-task-title {
+  color: var(--bs-secondary-color);
+  text-decoration: line-through;
+}
+
+.cp-task-group > th {
+  background-color: var(--bs-tertiary-bg);
+}
+
+.cp-due-today {
+  color: var(--bs-warning-text-emphasis);
+  font-weight: 600;
+}
+
+.cp-priority-low {
+  color: var(--bs-secondary-color);
+  border-color: var(--bs-border-color);
+}
+
+.cp-priority-medium {
+  background-color: var(--bs-info-bg-subtle);
+  color: var(--bs-info-text-emphasis);
+  border-color: var(--bs-info-border-subtle);
+}
+
+.cp-priority-high {
+  background-color: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+  border-color: var(--bs-danger-border-subtle);
 }

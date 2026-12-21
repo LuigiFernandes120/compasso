@@ -151,6 +151,7 @@ def composition_detail(request, pk, tab_slug=None):
         "active_tab": active,
         "can_edit": Action.EDIT in actions,
         "can_trash": Action.TRASH in actions,
+        "can_change_stage": Action.CHANGE_STAGE in actions,
         **active.context(request, composition),
     }
     # Ao voltar no histórico sem cópia local, o HTMX pede a página inteira.

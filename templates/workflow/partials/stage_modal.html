@@ -1,0 +1,23 @@
+{% load i18n %}
+{# Aberto pelo stepper; static/js/workflow.js preenche a etapa escolhida. #}
+<div class="modal fade" id="stage-modal" tabindex="-1" aria-labelledby="stage-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{% url 'workflow:stage_change' composition.pk %}" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="stage" value="">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="stage-modal-title">{% translate "Mudar etapa" %}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Fechar' %}"></button>
+      </div>
+      <div class="modal-body">
+        <p>{% translate "De" %} <strong>{{ composition.get_current_stage_display }}</strong> {% translate "para" %} <strong data-stage-target></strong>.</p>
+        <label class="form-label" for="stage-note">{% translate "Nota (opcional)" %}</label>
+        <textarea class="form-control" id="stage-note" name="note" rows="2" maxlength="500"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Cancelar" %}</button>
+        <button type="submit" class="btn btn-primary">{% translate "Mudar etapa" %}</button>
+      </div>
+    </form>
+  </div>
+</div>

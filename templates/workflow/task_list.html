@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Minhas tarefas" %}{% endblock %}
+{% block content %}
+  <div class="mb-3">
+    <h1 class="h3 mb-1">{% translate "Minhas tarefas" %}</h1>
+    <p class="text-body-secondary mb-0">{% translate "O que está sob sua responsabilidade, por composição." %}</p>
+  </div>
+  {% include "workflow/partials/panel.html" %}
+  {% include "workflow/partials/modal_shell.html" %}
+{% endblock %}
+{% block extra_js %}
+  <script src="{% static 'vendor/sortablejs/Sortable.min.js' %}" defer></script>
+  <script src="{% static 'js/workflow.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% load i18n workflow_tags %}
+<tr{% if task.is_done %} class="cp-task-done"{% endif %}>
+  <td><button type="button" class="btn btn-link p-0 text-start cp-task-title" hx-get="{% url 'workflow:task' task.pk %}" hx-target="#task-modal-content">{{ task.title }}</button></td>
+  <td>{{ task.assignee.profile.name|default:"—" }}</td>
+  <td>{% if task.due_date %}{% include "workflow/partials/due_date.html" %}{% else %}—{% endif %}</td>
+  <td>{% include "workflow/partials/priority.html" %}</td>
+  <td>
+    {% if task.can_move %}
+      <select class="form-select form-select-sm w-auto" name="status" aria-label="{% blocktranslate with title=task.title %}Status de “{{ title }}”{% endblocktranslate %}"
+              hx-post="{% url 'workflow:task_status' task.pk %}" hx-trigger="change" hx-swap="none">
+        {% for value, label in status_choices %}<option value="{{ value }}"{% if value == task.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    {% else %}{% include "components/badge_status.html" with value=task.status label=task.get_status_display %}{% endif %}
+  </td>
+  <td>{% stage_badge task.stage %}</td>
+</tr>

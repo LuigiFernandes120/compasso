@@ -1,0 +1,32 @@
+{% load i18n workflow_tags %}
+<div class="row g-4">
+  <div class="col-xl-8"><div class="card"><div class="card-body">
+    <h2 class="h5 mb-3">{% translate "Histórico" %}</h2>
+    <div class="table-responsive"><table class="table table-compact align-middle mb-0">
+      <thead><tr><th>{% translate "Quando" %}</th><th>{% translate "De" %}</th><th>{% translate "Para" %}</th><th>{% translate "Quem" %}</th><th>{% translate "Nota" %}</th></tr></thead>
+      <tbody>
+        {% for change in changes %}
+          <tr>
+            <td class="text-nowrap">{{ change.changed_at|date:"d/m/Y H:i" }}</td>
+            <td>{% if change.from_stage %}{% stage_badge change.from_stage %}{% else %}<span class="text-body-secondary">{% translate "Início" %}</span>{% endif %}</td>
+            <td>{% stage_badge change.to_stage %}</td>
+            <td>{{ change.changed_by.profile.name }}</td>
+            <td class="cp-pre-line">{{ change.note|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div></div></div>
+  <div class="col-xl-4"><div class="card"><div class="card-body">
+    <h2 class="h5 mb-3">{% translate "Tempo em cada etapa" %}</h2>
+    <table class="table table-compact align-middle mb-0">
+      <thead><tr><th>{% translate "Etapa" %}</th><th class="text-end">{% translate "Tempo" %}</th></tr></thead>
+      <tbody>
+        {% for row in durations %}
+          <tr><td>{% stage_badge row.stage %}{% if row.is_current %} <span class="small text-body-secondary">{% translate "atual" %}</span>{% endif %}</td><td class="text-end text-nowrap">{{ row.duration|duration }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="form-text mb-0">{% translate "Visitas repetidas à mesma etapa são somadas." %}</p>
+  </div></div></div>
+</div>

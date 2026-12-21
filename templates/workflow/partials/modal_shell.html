@@ -1,0 +1,5 @@
+{% load i18n %}
+{# Casca do modal de tarefa: o conteúdo vem por HTMX e static/js/workflow.js abre e fecha. #}
+<div class="modal fade" id="task-modal" tabindex="-1" aria-label="{% translate 'Tarefa' %}" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content" id="task-modal-content"></div></div>
+</div>

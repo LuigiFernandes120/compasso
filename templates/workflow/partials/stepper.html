@@ -1,0 +1,14 @@
+{% load i18n %}
+<ol class="cp-stepper" aria-label="{% translate 'Etapas da produção' %}">
+  {% for step in steps %}
+    <li class="cp-step cp-step-{{ step.state }} cp-stage-{{ step.stage.value }}"{% if step.state == "current" %} aria-current="step"{% endif %}>
+      {% if can_change and step.state != "current" %}
+        <button type="button" data-bs-toggle="modal" data-bs-target="#stage-modal" data-stage="{{ step.stage.value }}" data-stage-label="{{ step.stage.label }}"
+                title="{% blocktranslate with stage=step.stage.label %}Mudar para “{{ stage }}”{% endblocktranslate %}">
+      {% else %}<div>{% endif %}
+        <span class="cp-step-dot"><i class="bi bi-{% if step.state == 'past' %}check-lg{% else %}{{ step.stage.icon }}{% endif %}" aria-hidden="true"></i></span>
+        <span class="cp-step-label">{{ step.stage.label }}</span>
+      {% if can_change and step.state != "current" %}</button>{% else %}</div>{% endif %}
+    </li>
+  {% endfor %}
+</ol>

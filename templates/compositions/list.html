@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n core_tags %}
+{% load i18n core_tags workflow_tags %}
 {% block title %}{% translate "Composições" %}{% endblock %}
 {% block content %}
   <div class="d-flex align-items-center justify-content-between mb-3">
@@ -42,7 +42,7 @@
             <tr>
               <td><a class="fw-semibold" href="{{ composition.get_absolute_url }}">{{ composition.title }}</a></td>
               <td>{% include "components/badge_status.html" with value=composition.status label=composition.get_status_display %}</td>
-              <td>{% include "components/badge_status.html" with value="stage" label=composition.get_current_stage_display %}</td>
+              <td>{% stage_badge composition.current_stage %}</td>
               <td>{{ composition.genre|default:"—" }}</td>
               <td>{% for tag in composition.tags.all %}<a class="cp-badge text-decoration-none me-1" href="{% url 'compositions:list' %}?tag={{ tag.slug }}">{{ tag.name }}</a>{% empty %}—{% endfor %}</td>
               <td class="text-end">{{ composition.bpm|default:"—" }}</td>

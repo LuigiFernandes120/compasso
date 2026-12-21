@@ -1,4 +1,4 @@
-{% load i18n core_tags %}
+{% load i18n core_tags workflow_tags %}
 {# Uso: page_obj com composições; `can_edit` mostra o botão de tirar do projeto. #}
 <div class="table-responsive"><table class="table table-compact align-middle mb-0">
   <thead><tr><th>{% translate "Título" %}</th><th>{% translate "Status" %}</th><th>{% translate "Etapa" %}</th><th>{% translate "Gênero" %}</th><th>{% translate "Atualizada em" %}</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
@@ -7,7 +7,7 @@
       <tr>
         <td><a class="fw-semibold" href="{{ composition.get_absolute_url }}">{{ composition.title }}</a></td>
         <td>{% include "components/badge_status.html" with value=composition.status label=composition.get_status_display %}</td>
-        <td>{% include "components/badge_status.html" with value="stage" label=composition.get_current_stage_display %}</td>
+        <td>{% stage_badge composition.current_stage %}</td>
         <td>{{ composition.genre|default:"—" }}</td>
         <td class="text-nowrap">{{ composition.updated_at|date_br }}</td>
         {% if can_edit %}<td class="text-end">

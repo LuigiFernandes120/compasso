@@ -1,0 +1,22 @@
+{% load i18n l10n workflow_tags %}
+{# Um quadro por composição: `data-board` impede arrastar de um para outro. #}
+<div class="cp-kanban">
+  {% for column in board.columns %}
+    <div class="cp-kanban-column">
+      <h3 class="h6 d-flex justify-content-between">{{ column.label }}<span class="text-body-secondary">{{ column.tasks|length }}</span></h3>
+      <div class="cp-kanban-cards" data-board="{{ board.composition.pk|unlocalize }}" data-status="{{ column.status }}">
+        {% for task in column.tasks %}
+          <article class="cp-task-card{% if task.is_done %} cp-task-done{% endif %}" data-task="{{ task.pk|unlocalize }}" data-move-url="{% url 'workflow:task_move' task.pk %}"{% if not task.can_move %} data-locked{% endif %}>
+            <button type="button" class="btn btn-link p-0 text-start cp-task-title" hx-get="{% url 'workflow:task' task.pk %}" hx-target="#task-modal-content">{{ task.title }}</button>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small">
+              {% include "workflow/partials/priority.html" %}
+              {% if task.stage %}{% stage_badge task.stage %}{% endif %}
+              {% include "workflow/partials/due_date.html" %}
+              {% if task.assignee %}<span class="ms-auto" title="{{ task.assignee.profile.name }}">{% include "profiles/partials/avatar.html" with profile=task.assignee.profile %}<span class="visually-hidden">{{ task.assignee.profile.name }}</span></span>{% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</div>

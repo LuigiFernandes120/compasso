@@ -1,0 +1,75 @@
+{% load i18n %}
+{# Lista e Kanban das mesmas tarefas; static/js/workflow.js lembra qual das duas mostrar. #}
+<section id="tasks-panel" aria-label="{% translate 'Tarefas' %}"
+         data-forbidden="{% translate 'Você não tem permissão para mudar esta tarefa.' %}"
+         data-failed="{% translate 'Não foi possível salvar. Tente de novo.' %}">
+  {# Elemento à parte: no <section>, os botões de dentro herdariam estes atributos. #}
+  <div hidden hx-get="{{ panel_url }}" hx-trigger="tasksChanged from:body" hx-target="#tasks-panel" hx-swap="outerHTML" hx-include="#task-filters"></div>
+
+  <div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <form method="get" id="task-filters" class="d-flex flex-wrap align-items-end gap-2">
+      {% for field in filter_form %}
+        {% if field.widget_type == "checkbox" %}
+          <div class="form-check mb-2 mx-1">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+        {% else %}
+          <div><label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+        {% endif %}
+      {% endfor %}
+      <button type="submit" class="btn btn-outline-primary">{% translate "Filtrar" %}</button>
+      {% if filter_form.has_filters %}<a class="btn btn-link" href="?">{% translate "Limpar" %}</a>{% endif %}
+    </form>
+    <div class="d-flex gap-2 ms-auto">
+      <div class="btn-group" role="group" aria-label="{% translate 'Visualização' %}">
+        <button type="button" class="btn btn-outline-primary" data-task-view="list"><i class="bi bi-list-ul me-1" aria-hidden="true"></i>{% translate "Lista" %}</button>
+        <button type="button" class="btn btn-outline-primary" data-task-view="kanban"><i class="bi bi-kanban me-1" aria-hidden="true"></i>{% translate "Kanban" %}</button>
+      </div>
+      {% if can_manage_tasks %}<button type="button" class="btn btn-primary" hx-get="{% url 'workflow:task_create' composition.pk %}" hx-target="#task-modal-content"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Nova tarefa" %}</button>{% endif %}
+    </div>
+  </div>
+
+  {% if quick_tasks %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <span class="small text-body-secondary">{% translate "Sugestões:" %}</span>
+      {% for quick in quick_tasks %}
+        <button type="button" class="btn btn-sm btn-outline-secondary" hx-post="{% url 'workflow:task_quick_add' composition.pk %}" hx-vals='{"key": "{{ quick.key }}"}' hx-swap="none" hx-disabled-elt="this"{% if quick.exists %} disabled title="{% translate 'Já existe uma tarefa aberta com este título.' %}"{% endif %}>
+          <i class="bi bi-{% if quick.exists %}check-lg{% else %}plus{% endif %}" aria-hidden="true"></i> {{ quick.title }}</button>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="alert alert-danger" id="task-error" role="alert" hidden></div>
+
+  {% if task_total %}
+    <div class="cp-task-list">
+      <div class="card"><div class="table-responsive"><table class="table table-compact align-middle mb-0">
+        <thead><tr><th>{% translate "Título" %}</th><th>{% translate "Responsável" %}</th><th>{% translate "Prazo" %}</th><th>{% translate "Prioridade" %}</th><th>{% translate "Status" %}</th><th>{% translate "Etapa" %}</th></tr></thead>
+        <tbody>
+          {% for task in page_obj.object_list %}
+            {% if show_composition %}{% ifchanged task.composition_id %}
+              <tr class="cp-task-group"><th colspan="6" scope="rowgroup"><a href="{% url 'compositions:tab' task.composition_id 'tarefas' %}">{{ task.composition.title }}</a></th></tr>
+            {% endifchanged %}{% endif %}
+            {% include "workflow/partials/task_row.html" %}
+          {% endfor %}
+        </tbody>
+      </table></div></div>
+      {% include "components/pagination.html" %}
+    </div>
+    <div class="cp-task-kanban">
+      {% for board in boards %}
+        {% if show_composition %}<h2 class="h6 mb-2{% if not forloop.first %} mt-4{% endif %}"><a href="{% url 'compositions:tab' board.composition.pk 'tarefas' %}">{{ board.composition.title }}</a></h2>{% endif %}
+        {% include "workflow/partials/board.html" %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card"><div class="card-body">
+      {% if filter_form.has_filters %}
+        {% translate "Nenhuma tarefa com estes filtros." as t %}
+        {% include "components/empty_state.html" with icon="funnel" title=t %}
+      {% else %}
+        {% translate "Nenhuma tarefa." as t %}
+        {% if show_composition %}{% translate "As tarefas atribuídas a você aparecem aqui." as text %}{% endif %}
+        {% include "components/empty_state.html" with icon="check2-square" title=t text=text %}
+      {% endif %}
+    </div></div>
+  {% endif %}
+</section>
