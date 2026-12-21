@@ -65,6 +65,8 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Antes do CSRF, que lê o corpo inteiro da requisição para achar o token.
+    "apps.core.middleware.UploadLimitMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     # Ativa a tradução conforme LANGUAGE_CODE/Accept-Language (precisa vir após sessões).
     "django.middleware.locale.LocaleMiddleware",
@@ -160,6 +162,14 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Arquivos enviados ficam FORA do repositório (pasta irmã), para nunca irem ao git.
 # Não há MEDIA_URL servida: arquivos só saem por view autenticada (D-072).
 MEDIA_ROOT = Path(env("MEDIA_ROOT") or BASE_DIR.parent / "compasso_media")
+
+# Limite por arquivo anexado (D-024). Conferido no cabeçalho da requisição, por
+# apps.core.middleware.UploadLimitMiddleware, e de novo no arquivo recebido.
+MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+# Acima de 5 MB o arquivo é recebido em disco temporário, não na memória.
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+# Dono lê e grava, grupo só lê, demais usuários da máquina não acessam.
+FILE_UPLOAD_PERMISSIONS = 0o640
 
 # --- Formulários -------------------------------------------------------------
 
