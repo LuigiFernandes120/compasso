@@ -26,6 +26,10 @@ PROTECTED_URLS = [
     ("profiles:participant_list", {}),
     ("profiles:participant_create", {}),
     ("profiles:participant_search", {}),
+    ("compositions:list", {}),
+    ("compositions:create", {}),
+    ("core:search", {}),
+    ("core:trash", {}),
 ]
 
 
