@@ -60,7 +60,15 @@ ROUTES = [
     Route("compositions:detail", READ),
     *(
         Route("compositions:tab", READ, ("song", f"={slug}"))
-        for slug in ("resumo", "letra", "arquivos", "versoes", "compartilhamento")
+        for slug in (
+            "resumo",
+            "letra",
+            "arquivos",
+            "versoes",
+            "comentarios",
+            "atividade",
+            "compartilhamento",
+        )
     ),
     Route("compositions:edit", WRITE, data={"title": "X", "status": "draft"}),
     Route("compositions:trash", WRITE),
@@ -83,10 +91,19 @@ ROUTES = [
     Route("compositions:section_duplicate", WRITE, SECTION),
     Route("files:serve", READ, ("file",)),
     Route("projects:detail", READ, ("project",)),
+    Route("projects:activity", READ, ("project",)),
     Route("projects:edit", WRITE, ("project",), {"name": "X"}),
     Route("projects:trash", WRITE, ("project",)),
     Route("projects:composition_add", WRITE, ("project",), {"composition": "@loose"}),
     Route("projects:composition_remove", WRITE, ("song",)),
+    Route("projects:comments", READ, ("=composicao", "song")),
+    Route("projects:comments", WRITE, ("=composicao", "song"), {"body": "Oi"}),
+    Route("projects:comments", READ, ("=arquivo", "attachment")),
+    Route("projects:comments", WRITE, ("=arquivo", "attachment"), {"body": "Oi"}),
+    Route("projects:comment", READ, ("comment",)),
+    Route("projects:comment", WRITE, ("comment",), {"body": "Oi"}),
+    Route("projects:comment_edit", "GET-EDIT", ("comment",)),
+    Route("projects:comment_delete", WRITE, ("comment",)),
     *sharing_routes("composicao", "song", "song_member", "song_invite"),
     *sharing_routes("projeto", "project", "project_member", "project_invite"),
 ]
@@ -109,14 +126,14 @@ def world(user, media_root):
     """Uma composição com tudo dentro, num projeto, cada um com membro e convite."""
     song = CompositionFactory(by=user, title="Maré")
     person = Participant.objects.create(created_by=user, name="Rui")
-    section = compositions.add_section(song, kind="verse", text="o mar")
-    credit = compositions.add_credit(song, participant=person, role="producer")
+    section = compositions.add_section(song, kind="verse", text="o mar", by=user)
+    credit = compositions.add_credit(song, participant=person, role="producer", by=user)
     attachment = compositions.upload_new_attachment(
         song, by=user, file=upload("a.wav", wav_bytes()), title="Guia", category="demo"
     )
     compositions.create_version(song, author=user, note="primeira")
     # Muda algo depois da versão: restaurar e salvar outra precisam ter efeito.
-    compositions.update_composition(song, bpm=100)
+    compositions.update_composition(song, bpm=100, by=user)
     project = ProjectFactory(by=user)
     projects.add_composition(project, song, by=user)
 
@@ -131,6 +148,7 @@ def world(user, media_root):
         "credit": credit,
         "attachment": attachment,
         "file": attachment.current_version,
+        "comment": projects.add_comment("composition", song.pk, by=user, body="Gostei"),
         "project": project,
         "song_member": join(song, UserFactory(), Role.COMMENTER),
         "project_member": join(project, UserFactory(), Role.COMMENTER),
