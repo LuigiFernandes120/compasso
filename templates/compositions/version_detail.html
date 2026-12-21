@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load i18n core_tags %}
+{% block title %}{% blocktranslate with number=version.number title=composition.title %}Versão {{ number }} de {{ title }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+  <a class="small" href="{% url 'compositions:tab' composition.pk 'versoes' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ composition.title }}</a>
+  <div class="d-flex align-items-start gap-3 mb-4 mt-1">
+    <div class="flex-grow-1 min-w-0">
+      <h1 class="h3 mb-1">{% blocktranslate with number=version.number %}Versão {{ number }}{% endblocktranslate %}</h1>
+      <p class="mb-0">{{ version.note }}</p>
+      <p class="small text-body-secondary mb-0">{{ version.author.profile.name }} · {{ version.created_at|date_br }} · {% translate "somente leitura" %}</p>
+    </div>
+    <div class="d-flex gap-2 flex-shrink-0">
+      <a class="btn btn-outline-primary" href="{% url 'compositions:version_compare' composition.pk %}?a={{ version.number|stringformat:'d' }}&amp;b=atual">{% translate "Comparar com a atual" %}</a>
+      {% if can_version %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#restore-version"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{% translate "Restaurar" %}</button>{% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7"><div class="card"><div class="card-body">
+      <h2 class="h5 mb-3">{% translate "Letra" %}</h2>
+      {% for section in sections %}
+        <section class="mb-4"><h3 class="h6 text-body-secondary mb-1">[{{ section.heading }}]</h3><p class="mb-0 cp-pre-line">{{ section.text }}</p></section>
+      {% empty %}<p class="text-body-secondary mb-0">{% translate "Sem letra nesta versão." %}</p>{% endfor %}
+    </div></div></div>
+    <div class="col-lg-5">
+      <div class="card mb-4"><div class="card-body">
+        <h2 class="h5 mb-3">{% translate "Dados da música" %}</h2>
+        <dl class="row mb-0">{% for row in metadata %}<dt class="col-sm-5">{{ row.label }}</dt><dd class="col-sm-7 cp-pre-line">{{ row.value }}</dd>{% endfor %}</dl>
+      </div></div>
+      <div class="card mb-4"><div class="card-body">
+        <h2 class="h5 mb-3">{% translate "Créditos" %}</h2>
+        <ul class="list-unstyled mb-0">{% for name in credits %}<li>{{ name }}</li>{% empty %}<li class="text-body-secondary">{% translate "Sem créditos." %}</li>{% endfor %}</ul>
+      </div></div>
+      <div class="card"><div class="card-body">
+        <h2 class="h5 mb-3">{% translate "Arquivos" %}</h2>
+        <ul class="list-unstyled mb-0">
+          {% for item in attachments %}
+            <li class="mb-1">{{ item.title }} <span class="small text-body-secondary">{{ item.category_label }} · v{{ item.version_number }}</span>
+              {% if item.file %}<a class="small" href="{% url 'files:serve' item.file.pk %}?download=1">{% translate "Baixar" %}</a>{% else %}<span class="small text-body-secondary">({% translate "excluído" %})</span>{% endif %}</li>
+          {% empty %}<li class="text-body-secondary">{% translate "Sem arquivos." %}</li>{% endfor %}
+        </ul>
+      </div></div>
+    </div>
+  </div>
+
+  {% if can_version %}
+    <div class="modal fade" id="restore-version" tabindex="-1" aria-labelledby="restore-version-title" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <form method="post" action="{% url 'compositions:version_restore' composition.pk version.number %}" class="modal-content">
+          {% csrf_token %}
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="restore-version-title">{% blocktranslate with number=version.number %}Restaurar a versão {{ number }}?{% endblocktranslate %}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Fechar' %}"></button>
+          </div>
+          <div class="modal-body">
+            <p>{% translate "Nada é perdido. Ao confirmar:" %}</p>
+            <ol class="mb-0">
+              <li>{% translate "o estado atual é salvo como uma versão de segurança, se tiver mudanças;" %}</li>
+              <li>{% translate "letra, dados, tags e créditos voltam a ser os desta versão (a etapa de produção não muda);" %}</li>
+              <li>{% translate "arquivos que mudaram ganham uma nova versão com o conteúdo antigo, e os que foram excluídos voltam da lixeira;" %}</li>
+              <li>{% translate "arquivos adicionados depois continuam;" %}</li>
+              <li>{% translate "o resultado é salvo como uma nova versão." %}</li>
+            </ol>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Cancelar" %}</button>
+            <button type="submit" class="btn btn-primary">{% translate "Restaurar" %}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

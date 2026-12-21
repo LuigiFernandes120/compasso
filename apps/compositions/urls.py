@@ -28,6 +28,11 @@ urlpatterns = [
         views.attachment_trash,
         name="attachment_trash",
     ),
+    # Versões ("comparar" vem antes para não depender da ordem com <int:number>)
+    path("<int:pk>/versoes/", views.version_create, name="version_create"),
+    path("<int:pk>/versoes/comparar/", views.version_compare, name="version_compare"),
+    path("<int:pk>/versoes/<int:number>/", views.version_detail, name="version_detail"),
+    path("<int:pk>/versoes/<int:number>/restaurar/", views.version_restore, name="version_restore"),
     # Letra
     path("<int:pk>/letra/", views.lyrics_editor, name="lyrics_editor"),
     path("<int:pk>/letra/completa/", views.lyrics_full, name="lyrics_full"),

@@ -1,0 +1,61 @@
+{% load i18n core_tags %}
+<div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+  <p class="text-body-secondary mb-0">{% translate "Cada versão guarda a letra, os dados, os créditos e quais arquivos valiam naquele momento." %}</p>
+  <div class="d-flex gap-2 flex-shrink-0">
+    {% if page_obj.object_list %}<a class="btn btn-outline-primary" href="{% url 'compositions:version_compare' composition.pk %}"><i class="bi bi-layout-split me-1" aria-hidden="true"></i>{% translate "Comparar" %}</a>{% endif %}
+    {% if can_version %}<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#new-version-modal"><i class="bi bi-bookmark-plus me-1" aria-hidden="true"></i>{% translate "Salvar nova versão" %}</button>{% endif %}
+  </div>
+</div>
+
+{% if page_obj.object_list %}
+  <div class="card"><div class="table-responsive">
+    <table class="table table-compact align-middle mb-0">
+      <thead><tr><th>{% translate "Versão" %}</th><th>{% translate "Data" %}</th><th>{% translate "Autor" %}</th><th>{% translate "Nota" %}</th><th>{% translate "O que mudou" %}</th><th></th></tr></thead>
+      <tbody>
+        {% for version in page_obj.object_list %}
+          <tr>
+            <td class="fw-semibold">{{ version.number }}</td>
+            <td class="text-nowrap">{{ version.created_at|date_br }}</td>
+            <td>{{ version.author.profile.name }}</td>
+            <td>{{ version.note }}</td>
+            <td class="text-body-secondary">{% if version.changes is None %}{% translate "Primeira versão" %}{% else %}{{ version.changes|join:", " }}{% endif %}</td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-link" href="{% url 'compositions:version_detail' composition.pk version.number %}">{% translate "Abrir" %}</a>
+              <a class="btn btn-sm btn-link" href="{% url 'compositions:version_compare' composition.pk %}?a={{ version.number|stringformat:'d' }}&amp;b=atual">{% translate "Comparar com a atual" %}</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% include "components/pagination.html" %}
+{% else %}
+  <div class="card"><div class="card-body">
+    {% translate "Nenhuma versão salva." as t %}
+    {% translate "Salve uma versão antes de mudanças grandes: dá para comparar e voltar atrás." as text %}
+    {% include "components/empty_state.html" with icon="clock-history" title=t text=text %}
+  </div></div>
+{% endif %}
+
+{% if can_version %}
+  <div class="modal fade" id="new-version-modal" tabindex="-1" aria-labelledby="new-version-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form method="post" action="{% url 'compositions:version_create' composition.pk %}" class="modal-content">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="new-version-title">{% translate "Salvar nova versão" %}</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Fechar' %}"></button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label" for="version-note">{% translate "O que esta versão tem de importante?" %}</label>
+          <input type="text" name="note" id="version-note" class="form-control" required minlength="{{ note_min_length }}" maxlength="255"
+                 placeholder="{% translate 'Ex.: refrão novo e andamento mais lento' %}">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Cancelar" %}</button>
+          <button type="submit" class="btn btn-primary">{% translate "Salvar versão" %}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endif %}

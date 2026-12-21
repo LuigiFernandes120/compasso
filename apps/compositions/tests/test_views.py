@@ -282,6 +282,7 @@ class TestDetail:
             "resumo",
             "letra",
             "arquivos",
+            "versoes",
         ]
         assert "HX-Request" in response["Vary"]
 

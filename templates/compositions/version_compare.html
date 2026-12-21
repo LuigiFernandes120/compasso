@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Comparar versões" %}{% endblock %}
+{% block content %}
+  <a class="small" href="{% url 'compositions:tab' composition.pk 'versoes' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ composition.title }}</a>
+  <h1 class="h3 mb-3 mt-1">{% translate "Comparar versões" %}</h1>
+
+  <form method="get" class="card mb-4"><div class="card-body row g-3 align-items-end">
+    <div class="col-md-5"><label class="form-label" for="compare-a">{% translate "Antes" %}</label>
+      <select name="a" id="compare-a" class="form-select">{% for value, label in choices %}<option value="{{ value }}"{% if value == before %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-5"><label class="form-label" for="compare-b">{% translate "Depois" %}</label>
+      <select name="b" id="compare-b" class="form-select">{% for value, label in choices %}<option value="{{ value }}"{% if value == after %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">{% translate "Comparar" %}</button></div>
+  </div></form>
+
+  <section class="card mb-4"><div class="card-body">
+    <h2 class="h5 mb-3">{% translate "Dados da música" %}</h2>
+    {% if comparison.metadata %}
+      <div class="table-responsive"><table class="table table-compact mb-0">
+        <thead><tr><th>{% translate "Campo" %}</th><th>{% translate "Antes" %}</th><th>{% translate "Depois" %}</th></tr></thead>
+        <tbody>{% for row in comparison.metadata %}<tr><th scope="row">{{ row.label }}</th><td class="cp-pre-line cp-diff-old-value">{{ row.before }}</td><td class="cp-pre-line cp-diff-new-value">{{ row.after }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    {% else %}<p class="text-body-secondary mb-0">{% translate "Nenhum dado mudou." %}</p>{% endif %}
+  </div></section>
+
+  <section class="card mb-4"><div class="card-body">
+    <h2 class="h5 mb-3">{% translate "Letra" %}</h2>
+    {% if not comparison.lyrics_changed %}<p class="text-body-secondary mb-0">{% translate "A letra não mudou." %}</p>{% else %}
+      {% for section in comparison.sections %}
+        <div class="mb-4">
+          <h3 class="h6 mb-2">{% if section.old_heading %}{{ section.old_heading }} → {% endif %}{{ section.heading }}
+            {% if section.status == "added" %}<span class="cp-badge cp-badge-active">{% translate "adicionada" %}</span>
+            {% elif section.status == "removed" %}<span class="cp-badge cp-badge-declined">{% translate "removida" %}</span>
+            {% elif section.status == "changed" %}<span class="cp-badge cp-badge-pending">{% translate "alterada" %}</span>{% endif %}
+            {% if section.moved %}<span class="cp-badge cp-badge-draft">{% blocktranslate with old=section.moved.0 new=section.moved.1 %}movida de {{ old }} para {{ new }}{% endblocktranslate %}</span>{% endif %}
+          </h3>
+          {% if section.html %}
+            <table class="cp-diff">
+              <colgroup><col class="cp-diff-col-sign"><col><col class="cp-diff-col-sign"><col></colgroup>
+              <thead class="visually-hidden"><tr><th></th><th>{% translate "Antes" %}</th><th></th><th>{% translate "Depois" %}</th></tr></thead>
+              <tbody>{{ section.html }}</tbody>
+            </table>
+          {% else %}<p class="small text-body-secondary mb-0">{% translate "Sem texto." %}</p>{% endif %}
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div></section>
+
+  <div class="row g-4">
+    <div class="col-lg-6"><section class="card h-100"><div class="card-body">
+      <h2 class="h5 mb-3">{% translate "Créditos" %}</h2>
+      {% if comparison.credits_changed %}<ul class="list-unstyled mb-0">
+        {% for name in comparison.credits.removed %}<li><span class="cp-badge cp-badge-declined">{% translate "removido" %}</span> {{ name }}</li>{% endfor %}
+        {% for name in comparison.credits.added %}<li><span class="cp-badge cp-badge-active">{% translate "adicionado" %}</span> {{ name }}</li>{% endfor %}
+      </ul>{% else %}<p class="text-body-secondary mb-0">{% translate "Os créditos não mudaram." %}</p>{% endif %}
+    </div></section></div>
+    <div class="col-lg-6"><section class="card h-100"><div class="card-body">
+      <h2 class="h5 mb-3">{% translate "Arquivos" %}</h2>
+      {% if comparison.attachments_changed %}<ul class="list-unstyled mb-0">
+        {% for item in comparison.attachments.removed %}<li><span class="cp-badge cp-badge-declined">{% translate "removido" %}</span> {{ item.title }} <span class="small text-body-secondary">{{ item.category_label }}</span></li>{% endfor %}
+        {% for item in comparison.attachments.added %}<li><span class="cp-badge cp-badge-active">{% translate "adicionado" %}</span> {{ item.title }} <span class="small text-body-secondary">{{ item.category_label }}</span></li>{% endfor %}
+        {% for item in comparison.attachments.changed %}<li><span class="cp-badge cp-badge-pending">{% translate "alterado" %}</span> {{ item.title }} <span class="small text-body-secondary">v{{ item.before }} → v{{ item.after }}</span></li>{% endfor %}
+      </ul>{% else %}<p class="text-body-secondary mb-0">{% translate "Os arquivos não mudaram." %}</p>{% endif %}
+    </div></section></div>
+  </div>
+{% endblock %}

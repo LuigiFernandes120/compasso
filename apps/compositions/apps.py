@@ -71,3 +71,13 @@ class CompositionsConfig(AppConfig):
                 order=30,
             )
         )
+        register_tab(
+            CompositionTab(
+                slug="versoes",
+                label=_("Versões"),
+                icon="clock-history",
+                template="compositions/partials/tab_versions.html",
+                context=views.versions_context,
+                order=40,
+            )
+        )

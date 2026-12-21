@@ -14,6 +14,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import content_disposition_header
+from django.utils.text import Truncator
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST, require_safe
 from django.views.decorators.vary import vary_on_headers
@@ -24,7 +25,7 @@ from apps.core.pagination import paginate
 from apps.profiles.forms import ParticipantForm
 from apps.projects.permissions import Action, can, require
 
-from . import services
+from . import diff, services
 from .forms import (
     AttachmentForm,
     CompositionFilterForm,
@@ -34,9 +35,15 @@ from .forms import (
     SectionForm,
     VersionForm,
 )
-from .models import Composition
-from .selectors import attachments_by_category, storage_used, visible_versions
+from .models import Composition, CompositionVersion
+from .selectors import (
+    attachments_by_category,
+    current_file_versions,
+    storage_used,
+    visible_versions,
+)
 from .selectors import composition_list as filtered_compositions
+from .snapshots import build_snapshot
 from .tabs import tabs_for
 
 logger = logging.getLogger(__name__)
@@ -386,3 +393,148 @@ def attachment_file(request, pk):
     # Sem cópia reaproveitada sem consulta: perder o acesso vale já no próximo pedido.
     response["Cache-Control"] = "private, no-cache"
     return response
+
+
+# --- Versões ---------------------------------------------------------------------------
+
+# Valor de `?a=`/`?b=` que representa a composição como está agora.
+CURRENT = "atual"
+
+
+def versions_context(request, composition) -> dict:
+    page_obj = paginate(request, composition.versions.select_related("author__profile"))
+    # O resumo de cada versão precisa da anterior, inclusive da última da página seguinte.
+    numbers = [version.number for version in page_obj]
+    snapshots = dict(
+        composition.versions.filter(number__in={number - 1 for number in numbers}).values_list(
+            "number", "snapshot"
+        )
+    )
+    for version in page_obj:
+        previous = snapshots.get(version.number - 1)
+        version.changes = diff.changed_parts(previous, version.snapshot) if previous else None
+    return {
+        "composition": composition,
+        "page_obj": page_obj,
+        "note_min_length": services.NOTE_MIN_LENGTH,
+        "can_version": can(request.user, Action.CREATE_VERSION, composition),
+    }
+
+
+@require_POST
+@login_required
+def version_create(request, pk):
+    composition = _composition(request, pk, Action.CREATE_VERSION)
+    note = request.POST.get("note", "")
+    if len(note) > CompositionVersion._meta.get_field("note").max_length:
+        messages.error(request, _("A nota é longa demais (máximo de 255 caracteres)."))
+        return redirect("compositions:tab", pk=pk, tab_slug="versoes")
+    try:
+        version = services.create_version(composition, author=request.user, note=note)
+    except services.CompositionError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, _("Versão %(number)s salva.") % {"number": version.number})
+    return redirect("compositions:tab", pk=pk, tab_slug="versoes")
+
+
+@require_GET
+@login_required
+def version_detail(request, pk, number):
+    composition = _composition(request, pk)
+    version = get_object_or_404(
+        composition.versions.select_related("author__profile"), number=number
+    )
+    snapshot = version.snapshot
+    available = current_file_versions(composition, snapshot)
+    attachments = [
+        {**item, "file": available.get((item["attachment_id"], item["version_number"]))}
+        for item in diff.attachment_rows(snapshot)
+    ]
+    return render(
+        request,
+        "compositions/version_detail.html",
+        {
+            "composition": composition,
+            "version": version,
+            "metadata": diff.metadata_rows(snapshot),
+            "credits": diff.credit_names(snapshot),
+            "sections": [
+                {"heading": diff.section_heading(section), "text": section["text"]}
+                for section in snapshot["sections"]
+            ],
+            "attachments": attachments,
+            "can_version": can(request.user, Action.CREATE_VERSION, composition),
+        },
+    )
+
+
+def _snapshot_for(composition, choice: str) -> dict:
+    """Snapshot da versão escolhida na comparação; valor desconhecido → 404."""
+    if choice == CURRENT:
+        return build_snapshot(composition)
+    # O limite de tamanho evita converter um número absurdo vindo da URL.
+    if not (choice.isascii() and choice.isdigit() and len(choice) <= 9):
+        raise Http404
+    return get_object_or_404(composition.versions, number=int(choice)).snapshot
+
+
+@require_GET
+@login_required
+def version_compare(request, pk):
+    """Compara `?a=` (antes) com `?b=` (depois); padrão: última versão × estado atual."""
+    composition = _composition(request, pk)
+    versions = list(composition.versions.only("number", "note"))
+    if not versions:
+        messages.info(request, _("Salve uma versão para poder comparar."))
+        return redirect("compositions:tab", pk=pk, tab_slug="versoes")
+    before = request.GET.get("a") or str(versions[0].number)
+    after = request.GET.get("b") or CURRENT
+    choices = [
+        (CURRENT, _("Estado atual")),
+        *(
+            (
+                str(version.number),
+                _("Versão %(number)s: %(note)s")
+                % {"number": version.number, "note": Truncator(version.note).chars(50)},
+            )
+            for version in versions
+        ),
+    ]
+    return render(
+        request,
+        "compositions/version_compare.html",
+        {
+            "composition": composition,
+            "choices": choices,
+            "before": before,
+            "after": after,
+            "comparison": diff.compare(
+                _snapshot_for(composition, before), _snapshot_for(composition, after)
+            ),
+        },
+    )
+
+
+@require_POST
+@login_required
+def version_restore(request, pk, number):
+    composition = _composition(request, pk, Action.CREATE_VERSION)
+    version = get_object_or_404(composition.versions, number=number)
+    try:
+        result = services.restore_version(version, actor=request.user)
+    except services.CompositionError as exc:
+        messages.error(request, str(exc))
+        return redirect("compositions:version_detail", pk=pk, number=number)
+    messages.success(
+        request,
+        _("Versão %(old)s restaurada. O resultado foi salvo como versão %(new)s.")
+        % {"old": number, "new": result.version.number},
+    )
+    if result.warnings:
+        messages.warning(
+            request,
+            _("Não foi possível recuperar, porque não existe mais: %(items)s.")
+            % {"items": ", ".join(result.warnings)},
+        )
+    return redirect("compositions:tab", pk=pk, tab_slug="versoes")

@@ -565,3 +565,67 @@ body {
 #lyric-sections:has(.cp-lyric-card) + .cp-lyrics-empty {
   display: none;
 }
+
+/* ---------------------------------------------------------------------------
+ * 7. Fase 06: comparação de versões
+ *    As cores vêm das variáveis "subtle" do Bootstrap, que já mudam com o tema.
+ * ------------------------------------------------------------------------- */
+.cp-diff {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 0.9rem;
+}
+
+.cp-diff td {
+  padding: 0.15rem 0.5rem;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Com table-layout: fixed, quem define as larguras é o <colgroup>. */
+.cp-diff .cp-diff-col-sign {
+  width: 1.75rem;
+}
+
+.cp-diff .cp-diff-sign {
+  padding-inline: 0;
+  text-align: center;
+  color: var(--bs-secondary-color);
+  user-select: none;
+}
+
+.cp-diff-removed .cp-diff-old,
+.cp-diff-changed .cp-diff-old,
+.cp-diff-old-value {
+  background-color: var(--bs-danger-bg-subtle);
+}
+
+.cp-diff-added .cp-diff-new,
+.cp-diff-changed .cp-diff-new,
+.cp-diff-new-value {
+  background-color: var(--bs-success-bg-subtle);
+}
+
+.table > tbody > tr > .cp-diff-old-value {
+  --bs-table-bg: var(--bs-danger-bg-subtle);
+}
+
+.table > tbody > tr > .cp-diff-new-value {
+  --bs-table-bg: var(--bs-success-bg-subtle);
+}
+
+.cp-diff-word {
+  border-radius: 0.2rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+del.cp-diff-word {
+  background-color: var(--bs-danger-border-subtle);
+  text-decoration: line-through;
+}
+
+ins.cp-diff-word {
+  background-color: var(--bs-success-border-subtle);
+}

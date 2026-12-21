@@ -102,3 +102,20 @@ def visible_versions(user) -> QuerySet:
         attachment__deleted_at__isnull=True,
         attachment__composition__in=Composition.objects.visible_to(user),
     ).select_related("attachment__composition")
+
+
+def current_file_versions(composition, snapshot: dict) -> dict[tuple[int, int], AttachmentVersion]:
+    """
+    Arquivos citados num snapshot que ainda podem ser abertos, por (anexo, número).
+
+    Um anexo que foi para a lixeira ou foi apagado fica de fora.
+    """
+    wanted = {(item["attachment_id"], item["version_number"]) for item in snapshot["attachments"]}
+    versions = AttachmentVersion.objects.filter(
+        attachment__in=composition.attachments.filter(pk__in={pk for pk, _number in wanted})
+    )
+    return {
+        (version.attachment_id, version.number): version
+        for version in versions
+        if (version.attachment_id, version.number) in wanted
+    }
