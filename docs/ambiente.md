@@ -67,5 +67,5 @@ SHA-256 de cada arquivo em `static/vendor/VERSIONS.md`.
 | Sistema operacional | Windows 11 Pro (10.0.26300) |
 | Python | 3.15.3, com os pacotes nas versões do `uv.lock` no `.venv` (o CI continua no 3.12) |
 | uv | 0.14.0, instalado dentro do `.venv` |
-| Docker | não instalado |
-| Banco | PostgreSQL 17.12 portátil (binários oficiais da EDB), porta `127.0.0.1:5433`, em pasta **temporária**: serve só para os testes do agente. Para uso contínuo, instalar o Docker ou o PostgreSQL 17 (ver README) |
+| Docker | 29.10.2, com Compose v5.8.1 (instalado pela pessoa depois da fase 04) |
+| Banco | contêiner `postgres:17` do `docker-compose.yml`, `127.0.0.1:5433`. Na fase 04 foi usado um PostgreSQL portátil temporário |

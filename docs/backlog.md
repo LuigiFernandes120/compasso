@@ -10,6 +10,8 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 03 | Recortar a foto (quadrado) no navegador antes de enviar; hoje a imagem é só reduzida e o recorte é feito pelo CSS (`object-fit: cover`). |
 | Fase 04 | Reordenar as seções da letra também pelo teclado (hoje só arrastando). |
 | Fase 04 | Lista de perfis artísticos com busca, para a busca global oferecer "Ver todos" nesse grupo. |
+| Fase 05 | Forma de onda no player (D-024). |
+| Fase 05 | Num navegador em inglês, números e tamanhos saem no formato inglês ("1.7 MB"), porque o `LocaleMiddleware` segue o idioma do navegador. Como a interface é só pt-BR, bastaria retirá-lo. |
 
 ## Implementadas
 

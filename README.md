@@ -124,6 +124,8 @@ PowerShell), dá para omitir o `uv run`.
 
 - `/composicoes/`: lista com filtros, ordenação e paginação; o detalhe tem as abas Resumo
   (dados e créditos) e Letra (seções editadas uma a uma e reordenadas por arrastar).
+- Aba Arquivos: áudio (MP3, WAV), imagens, PDF e ZIP de até 100 MB, com versões e player.
+  Os arquivos ficam em `MEDIA_ROOT` e só saem por `/midia/arquivo/<id>/`, com login e permissão.
 - `/busca/?q=`: composições (título, tags e letra), perfis artísticos e participantes, sem
   diferenciar acentos. Mínimo de 2 caracteres.
 - `/lixeira/`: restaura ou apaga de vez o que você excluiu nos últimos 30 dias.
@@ -135,7 +137,11 @@ uv run python manage.py purge_trash --dry-run   # mostra o que está na lixeira 
 uv run python manage.py purge_trash             # apaga esses itens definitivamente (--days N muda o prazo)
 ```
 
-Para rodar todo dia, agende o comando no `cron` (Linux/macOS) ou no Agendador de Tarefas
+```bash
+uv run python manage.py check_media_orphans     # lista arquivos de mídia sem registro (não apaga nada)
+```
+
+Para rodar o `purge_trash` todo dia, agende o comando no `cron` (Linux/macOS) ou no Agendador de Tarefas
 (Windows).
 
 ## Estrutura
