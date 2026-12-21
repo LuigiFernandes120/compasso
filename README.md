@@ -121,6 +121,8 @@ PowerShell), dá para omitir o `uv run`.
 - Os convites saem por e-mail (no terminal do `runserver`, em desenvolvimento) e valem 7 dias.
   O prazo é conferido no uso; para atualizar também os que ninguém abriu, agende
   `uv run python manage.py expire_invitations`.
+- Abas Comentários (também em cada arquivo) e Atividade; `/projetos/<id>/atividade/` reúne o que
+  aconteceu no projeto e nas composições dele. Só `log_activity` grava eventos.
 - `/gerenciados/`: composições liberadas ao empresário, somente para leitura.
 
 ## Perfis
