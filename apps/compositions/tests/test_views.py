@@ -289,6 +289,7 @@ class TestDetail:
             "versoes",
             "fluxo",
             "tarefas",
+            "metricas",
             "comentarios",
             "atividade",
             "compartilhamento",

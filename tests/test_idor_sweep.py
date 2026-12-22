@@ -13,6 +13,7 @@ Os lançamentos têm tabela e papéis próprios (`RELEASE_ROUTES`), que vêm do 
 """
 
 from dataclasses import dataclass, field
+from datetime import date
 
 import pytest
 from django.urls import get_resolver, reverse
@@ -26,6 +27,8 @@ from apps.projects import services as projects
 from apps.projects.permissions import Role
 from apps.projects.tests.factories import ProjectFactory, join
 from apps.releases.tests.factories import ReleaseFactory, join_artist, manage
+from apps.streaming import services as streaming
+from apps.streaming.models import Platform
 from apps.workflow import services as workflow
 
 pytestmark = pytest.mark.django_db
@@ -71,6 +74,7 @@ ROUTES = [
             "versoes",
             "fluxo",
             "tarefas",
+            "metricas",
             "comentarios",
             "atividade",
             "compartilhamento",
@@ -113,6 +117,14 @@ ROUTES = [
     Route("projects:comments", READ, ("=tarefa", "task")),
     Route("projects:comments", WRITE, ("=tarefa", "task"), {"body": "Oi"}),
     Route("workflow:stage_change", WRITE, data={"stage": "mixing"}),
+    Route("streaming:grid", "GET-EDIT", ("=composicao", "song")),
+    Route(
+        "streaming:grid",
+        WRITE,
+        ("=composicao", "song"),
+        {"platform": "@platform", "granularity": "month", "month": "2026-03", "streams": "9"},
+    ),
+    Route("streaming:entry_delete", WRITE, ("metric",)),
     Route("workflow:composition_tasks", READ),
     Route("workflow:task_create", "GET-EDIT"),
     Route("workflow:task_create", WRITE, data={"title": "X", "priority": "low"}),
@@ -167,6 +179,16 @@ def world(user, media_root):
         "attachment": attachment,
         "file": attachment.current_version,
         "task": workflow.create_task(song, by=user, title="Mixar"),
+        "platform": Platform.objects.get(slug="spotify"),
+        "metric": streaming.set_metric(
+            song,
+            Platform.objects.get(slug="spotify"),
+            "streams",
+            "month",
+            date(2026, 3, 1),
+            1,
+            user,
+        ).entry,
         "comment": projects.add_comment("composition", song.pk, by=user, body="Gostei"),
         "project": project,
         "song_member": join(song, UserFactory(), Role.COMMENTER),
@@ -248,6 +270,8 @@ RELEASE_ROUTES = [
 ]
 # Aba do perfil artístico, só para membros (releases/tests/test_views.py).
 EXEMPT.add("releases:artist")
+# Aba de métricas do perfil artístico, só para membros (streaming/tests/test_views.py).
+EXEMPT.add("streaming:artist")
 
 
 @pytest.fixture
@@ -281,7 +305,7 @@ def test_release_routes(client, user, release_world, route):
 
 def test_table_is_complete():
     names = set()
-    for namespace in ("compositions", "files", "projects", "workflow", "releases"):
+    for namespace in ("compositions", "files", "projects", "workflow", "releases", "streaming"):
         _prefix, resolver = get_resolver().namespace_dict[namespace]
         for name, matches in resolver.reverse_dict.lists():
             if isinstance(name, str) and any(params for match in matches for _, params in match[0]):
