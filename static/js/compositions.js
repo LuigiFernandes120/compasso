@@ -62,8 +62,26 @@
     });
   }
 
+  // Com as abas rolando na horizontal, a ativa pode estar fora da vista (a última, por
+  // exemplo): a lista rola até ela, sem mexer na rolagem da página.
+  function showActiveTab() {
+    var active = document.querySelector("#composition-tabs > .nav-tabs .nav-link.active");
+    if (!active) {
+      return;
+    }
+    var list = active.closest(".nav-tabs");
+    var item = active.parentElement;
+    if (item.offsetLeft + item.offsetWidth > list.scrollLeft + list.clientWidth) {
+      list.scrollLeft = item.offsetLeft + item.offsetWidth - list.clientWidth;
+    } else if (item.offsetLeft < list.scrollLeft) {
+      list.scrollLeft = item.offsetLeft;
+    }
+  }
+
   setupTagSuggestions();
   setupSorting();
+  showActiveTab();
+  document.body.addEventListener("htmx:afterSettle", showActiveTab);
   // A aba da letra pode chegar depois, por HTMX, ou voltar pelo histórico do navegador.
   document.body.addEventListener("htmx:afterSettle", setupSorting);
   document.body.addEventListener("htmx:historyRestore", setupSorting);

@@ -20,6 +20,6 @@
   {% translate "em breve" as soon %}
   <li class="nav-item"><span class="nav-link disabled" title="{{ soon }}">{% translate "Composições" %}</span></li>
   <li class="nav-item"><a class="nav-link{% if active == "releases" %} active{% endif %}"{% if active == "releases" %} aria-current="page"{% endif %} href="{% url 'releases:artist' artist.pk %}">{% translate "Lançamentos" %}</a></li>
-  <li class="nav-item"><span class="nav-link disabled" title="{{ soon }}">{% translate "Métricas" %}</span></li>
+  <li class="nav-item"><a class="nav-link{% if active == "metrics" %} active{% endif %}"{% if active == "metrics" %} aria-current="page"{% endif %} href="{% url 'streaming:artist' artist.pk %}">{% translate "Métricas" %}</a></li>
   <li class="nav-item"><span class="nav-link disabled" title="{{ soon }}">{% translate "Vínculos" %}</span></li>
 </ul>

@@ -8,3 +8,19 @@ class StreamingConfig(AppConfig):
     name = "apps.streaming"
     label = "streaming"
     verbose_name = _("Streaming")
+
+    def ready(self):
+        from apps.compositions.tabs import CompositionTab, register_tab
+
+        from . import views
+
+        register_tab(
+            CompositionTab(
+                slug="metricas",
+                label=_("Métricas"),
+                icon="graph-up",
+                template="streaming/partials/metrics_panel.html",
+                context=views.composition_metrics_context,
+                order=65,
+            )
+        )

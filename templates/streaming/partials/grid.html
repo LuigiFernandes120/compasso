@@ -1,0 +1,36 @@
+{% load i18n l10n %}
+{# Grade de um período: trocar plataforma, mês, granularidade ou data recarrega os valores gravados. #}
+{% url "streaming:grid" metrics_kind metrics_target.pk as grid_url %}
+{% with granularity=grid_form.selected_granularity %}
+<form id="metric-grid" class="card mb-4" method="post" action="{{ grid_url }}" hx-post="{{ grid_url }}" hx-target="this" hx-swap="outerHTML" novalidate>
+  <div class="card-body">
+    {% csrf_token %}
+    <h2 class="h5 mb-3">{% translate "Registrar métricas" %}</h2>
+    {% if grid_form.non_field_errors %}<div class="alert alert-danger py-2">{{ grid_form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="row g-3">
+      <div class="col-sm-6">
+        {% include "components/form_field.html" with field=grid_form.platform %}
+      </div>
+      <div class="col-sm-6"{% if granularity != "month" %} hidden{% endif %}>
+        {% include "components/form_field.html" with field=grid_form.month %}
+      </div>
+    </div>
+    <details class="mb-3"{% if granularity != "month" %} open{% endif %}>
+      <summary class="small text-body-secondary mb-2">{% translate "Opções avançadas" %}</summary>
+      <div class="row g-3">
+        <div class="col-sm-6">{% include "components/form_field.html" with field=grid_form.granularity %}</div>
+        <div class="col-sm-6"{% if granularity == "month" %} hidden{% endif %}>{% include "components/form_field.html" with field=grid_form.day %}</div>
+      </div>
+    </details>
+    <div class="row g-3">
+      {% for field in grid_form.value_fields %}
+        <div class="col-sm-6 col-xl-4">{% include "components/form_field.html" with field=field %}</div>
+      {% endfor %}
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <button type="submit" class="btn btn-primary">{% translate "Salvar" %}</button>
+      <span class="small text-body-secondary">{% translate "Campos vazios não são gravados. Valores são do período, não acumulados." %}</span>
+    </div>
+  </div>
+</form>
+{% endwith %}

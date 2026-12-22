@@ -13,6 +13,7 @@ urlpatterns = [
     path("", include("apps.projects.urls")),
     path("", include("apps.workflow.urls")),
     path("", include("apps.releases.urls")),
+    path("", include("apps.streaming.urls")),
     path("", include("apps.core.urls")),
 ]
 

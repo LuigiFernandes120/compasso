@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Métricas" %} · {{ artist.stage_name }}{% endblock %}
+{% block content %}
+  {% include "profiles/partials/artist_header.html" with active="metrics" %}
+  {% include "streaming/partials/metrics_panel.html" %}
+{% endblock %}

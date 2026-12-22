@@ -1,0 +1,57 @@
+{% load i18n l10n core_tags streaming_tags %}
+{# Aba "Métricas" (composição e perfil artístico). #}
+<div class="row g-4">
+  {% if metrics_can_edit %}
+    <div class="col-xl-5">{% include "streaming/partials/grid.html" %}</div>
+  {% endif %}
+  <div class="{% if metrics_can_edit %}col-xl-7{% else %}col-12{% endif %}">
+    <div class="card"><div class="card-body">
+      <h2 class="h5 mb-3">{% translate "Histórico" %}</h2>
+      <form method="get" action="{{ metrics_tab_url }}" class="row g-2 align-items-end mb-2" role="search">
+        <div class="col-sm-4">{% include "components/form_field.html" with field=filter_form.plataforma %}</div>
+        <div class="col-sm-3">{% include "components/form_field.html" with field=filter_form.de %}</div>
+        <div class="col-sm-3">{% include "components/form_field.html" with field=filter_form.ate %}</div>
+        <div class="col-sm-2"><div class="mb-3"><button type="submit" class="btn btn-outline-primary w-100">{% translate "Filtrar" %}</button></div></div>
+      </form>
+      {% if page_obj.object_list %}
+        <div class="table-responsive">
+          <table class="table table-compact align-middle mb-0">
+            <thead><tr>
+              <th>{% translate "Período" %}</th><th>{% translate "Plataforma" %}</th><th>{% translate "Métrica" %}</th>
+              <th class="text-end">{% translate "Valor" %}</th>{% if metrics_can_edit %}<th class="text-end"><span class="visually-hidden">{% translate "Ações" %}</span></th>{% endif %}
+            </tr></thead>
+            <tbody>
+              {% url "streaming:grid" metrics_kind metrics_target.pk as grid_url %}
+              {% for entry in page_obj.object_list %}
+                <tr>
+                  <td class="text-nowrap">{{ entry|period_label }}</td>
+                  <td class="text-nowrap"><i class="bi bi-{{ entry.platform.icon }} me-1" aria-hidden="true"></i>{{ entry.platform.name }}</td>
+                  <td>{{ entry.get_metric_display }}</td>
+                  <td class="text-end font-monospace">{{ entry.value }}</td>
+                  {% if metrics_can_edit %}
+                    <td class="text-end text-nowrap">
+                      <button type="button" class="btn btn-sm btn-link" title="{% translate 'Editar' %}"
+                              hx-get="{{ grid_url }}?platform={{ entry.platform_id|unlocalize }}&amp;granularity={{ entry.granularity }}&amp;month={{ entry.period_start|date:'Y-m' }}&amp;day={{ entry.period_start|date:'Y-m-d' }}"
+                              hx-target="#metric-grid" hx-swap="outerHTML show:top"><i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">{% translate "Editar" %}</span></button>
+                      <button type="button" class="btn btn-sm btn-link text-danger" title="{% translate 'Excluir' %}"
+                              hx-post="{% url 'streaming:entry_delete' entry.pk %}" hx-vals='{"query": "{{ metric_query|escapejs }}"}'
+                              hx-confirm="{% translate 'Excluir este registro?' %}"><i class="bi bi-trash3" aria-hidden="true"></i><span class="visually-hidden">{% translate "Excluir" %}</span></button>
+                    </td>
+                  {% endif %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "components/pagination.html" %}
+      {% elif filter_form.has_filters %}
+        {% translate "Nenhum registro nesse filtro." as t %}
+        {% include "components/empty_state.html" with icon="search" title=t %}
+      {% else %}
+        {% translate "Nenhuma métrica registrada." as t %}
+        {% if metrics_can_edit %}{% translate "Escolha a plataforma e o mês e preencha os números do período." as text %}{% endif %}
+        {% include "components/empty_state.html" with icon="bar-chart" title=t text=text %}
+      {% endif %}
+    </div></div>
+  </div>
+</div>
