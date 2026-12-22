@@ -157,6 +157,14 @@ PowerShell), dá para omitir o `uv run`.
   chegado). Marcar como lançado leva as músicas à etapa "Lançada".
 - O acesso vem do perfil artístico: membros editam; só o responsável exclui ou desfaz um lançamento.
 
+## Métricas de streaming
+
+- Aba Métricas da composição (streams, visualizações, curtidas, salvamentos, compartilhamentos) e do perfil
+  artístico (ouvintes mensais, seguidores): escolha plataforma e mês e preencha a grade. O valor é o do
+  período, não o acumulado; dia e semana ficam em "Opções avançadas".
+- Grava quem edita a composição ou o responsável pelo perfil artístico; leitores e membros só veem.
+- O detalhe do lançamento soma os streams das faixas no último mês registrado.
+
 ## Tarefas de manutenção
 
 ```bash

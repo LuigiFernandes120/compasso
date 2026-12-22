@@ -22,6 +22,9 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 10 | Cadastrar links de plataformas também para artistas e composições; o modelo já aceita os três alvos, mas só o lançamento tem tela. |
 | Fase 10 | Reordenar a tracklist pelo teclado (hoje só arrastando). |
 | Fase 10 | Capa em resolução original para download; hoje é reduzida para 512 px, como as demais imagens. |
+| Fase 11 | Mostrar as métricas do artista na área do empresário (`/gerenciados/`), para quem tem `can_view_metrics` (DA-077). |
+| Fase 11 | Escolher a plataforma padrão da grade (hoje é a primeira da lista) e lembrar a última usada. |
+| Fase 11 | Indicar visualmente que há mais abas à direita quando a barra da composição rola. |
 
 ## Implementadas
 
