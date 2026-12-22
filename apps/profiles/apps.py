@@ -37,3 +37,13 @@ class ProfilesConfig(AppConfig):
             can_restore=owner_can_restore,
         )
         search.register()
+
+        from apps.projects.permissions import register_policy
+
+        from .permissions import ArtistAction, allowed_artist_actions
+
+        register_policy(
+            ArtistProfile,
+            view=ArtistAction.VIEW_METRICS,
+            allowed_actions=allowed_artist_actions,
+        )

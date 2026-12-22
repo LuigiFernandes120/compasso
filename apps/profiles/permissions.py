@@ -9,10 +9,13 @@ O papel de acesso em composições e projetos (owner/admin/editor...) é outra c
 mora em `apps.projects.permissions` (fases 04 e 07).
 """
 
+from enum import StrEnum
+
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.http import Http404
 
-from .models import ArtistMember, ArtistProfile, Participant
+from .models import ArtistMember, ArtistProfile, ManagerLink, Participant
 
 
 def artist_profiles_for(user):
@@ -54,3 +57,41 @@ def participants_for(user):
     outras pessoas: o e-mail deles continua restrito a quem os cadastrou (DA-053).
     """
     return Participant.objects.filter(created_by=user)
+
+
+# --- Ações sobre o perfil artístico (fase 11) -------------------------------------------
+# Registradas em `apps.projects.permissions` (ProfilesConfig.ready), para que as telas usem
+# os mesmos `can` e `require` das composições e dos lançamentos (DA-067).
+
+
+class ArtistAction(StrEnum):
+    VIEW_METRICS = "artist_view_metrics"
+    EDIT_METRICS = "artist_edit_metrics"
+
+
+def allowed_artist_actions(user, artist) -> frozenset[ArtistAction]:
+    """Membros veem as métricas, o responsável as edita e o empresário com a flag as lê."""
+    if not user.is_authenticated or artist.is_deleted:
+        return frozenset()
+    membership = ArtistMember.objects.filter(artist_profile=artist, user=user).first()
+    if membership:
+        return frozenset(ArtistAction) if membership.is_owner else {ArtistAction.VIEW_METRICS}
+    if metric_links(user).filter(artist_profile=artist).exists():
+        return frozenset({ArtistAction.VIEW_METRICS})
+    return frozenset()
+
+
+def metric_links(user):
+    """Vínculos ativos de empresário que liberam as métricas do artista."""
+    return ManagerLink.objects.filter(
+        manager=user, status=ManagerLink.Status.ACTIVE, can_view_metrics=True
+    )
+
+
+def artists_with_metrics_for(user):
+    """Perfis (fora da lixeira) cujas métricas `user` pode ver."""
+    if not user.is_authenticated:
+        return ArtistProfile.objects.none()
+    return ArtistProfile.objects.filter(
+        Q(memberships__user=user) | Q(pk__in=metric_links(user).values("artist_profile"))
+    ).distinct()
