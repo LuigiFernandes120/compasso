@@ -1,0 +1,9 @@
+{% load i18n %}
+{# Topo das telas do financeiro. Espera `active`. #}
+<div class="d-flex align-items-center justify-content-between gap-3 mb-4">
+  <ul class="nav nav-pills">
+    <li class="nav-item"><a class="nav-link{% if active == 'overview' %} active{% endif %}"{% if active == 'overview' %} aria-current="page"{% endif %} href="{% url 'finance:overview' %}">{% translate "Visão geral" %}</a></li>
+    <li class="nav-item"><a class="nav-link{% if active == 'expenses' %} active{% endif %}"{% if active == 'expenses' %} aria-current="page"{% endif %} href="{% url 'finance:expenses' %}">{% translate "Despesas" %}</a></li>
+  </ul>
+  {% include "finance/partials/add_button.html" %}
+</div>

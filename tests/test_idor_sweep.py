@@ -24,7 +24,8 @@ from django.urls import get_resolver, reverse
 from apps.accounts.tests.factories import UserFactory
 from apps.compositions import services as compositions
 from apps.compositions.tests.factories import CompositionFactory
-from apps.compositions.tests.files import upload, wav_bytes
+from apps.compositions.tests.files import PDF, upload, wav_bytes
+from apps.finance.tests.factories import spend
 from apps.profiles.models import Participant
 from apps.projects import services as projects
 from apps.projects.permissions import Role
@@ -445,6 +446,44 @@ def test_revenue_routes(client, user, other_user, route):
     assert request(client, route, world).status_code in (200, 302)
 
 
+# --- Financeiro: o membro do artista vê o lançamento, mas não o dinheiro ----------------
+
+EXPENSE = {
+    "scope": "personal",
+    "category": "studio",
+    "description": "X",
+    "amount": "1",
+    "date": "2026-03-01",
+}
+FINANCE_ROUTES = [
+    Route("finance:expense_edit", READ, ("expense",)),
+    Route("finance:expense_edit", WRITE, ("expense",), EXPENSE),
+    Route("finance:expense_trash", WRITE, ("expense",)),
+    Route("finance:receipt", READ, ("expense",)),
+    Route("finance:release", READ, ("release",)),
+    Route("finance:budget_save", WRITE, ("release",)),
+    Route("finance:budget_export", READ, ("release",)),
+]
+# O argumento é o nome do gráfico, e não um id.
+EXEMPT.add("finance:chart_data")
+
+
+@pytest.mark.parametrize("route", FINANCE_ROUTES, ids=str)
+def test_finance_routes(client, user, other_user, media_root, route):
+    """O empresário, que só lê, está em finance/tests/test_views.py."""
+    release = ReleaseFactory(by=user)
+    expense = spend(user, release=release, receipt=upload("a.pdf", PDF))
+    world = {"release": release.pk, "expense": expense.pk}
+
+    assert request(client, route, world).url.startswith(reverse("accounts:login"))
+    client.force_login(other_user)
+    assert request(client, route, world).status_code == 404
+    join_artist(release.artist_profile, other_user)
+    assert request(client, route, world).status_code == 404
+    client.force_login(user)
+    assert request(client, route, world).status_code in (200, 302)
+
+
 def test_table_is_complete():
     names = set()
     for namespace in (
@@ -455,6 +494,7 @@ def test_table_is_complete():
         "releases",
         "streaming",
         "rights",
+        "finance",
     ):
         _prefix, resolver = get_resolver().namespace_dict[namespace]
         for name, matches in resolver.reverse_dict.lists():
@@ -465,7 +505,12 @@ def test_table_is_complete():
         names
         == {
             route.name
-            for route in ROUTES + RELEASE_ROUTES + IMPORT_ROUTES + RIGHTS_ROUTES + REVENUE_ROUTES
+            for route in ROUTES
+            + RELEASE_ROUTES
+            + IMPORT_ROUTES
+            + RIGHTS_ROUTES
+            + REVENUE_ROUTES
+            + FINANCE_ROUTES
         }
         | EXEMPT
     )

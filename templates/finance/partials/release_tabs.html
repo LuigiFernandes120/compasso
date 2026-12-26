@@ -1,0 +1,6 @@
+{% load i18n %}
+{# Abas do lançamento, só para quem vê o financeiro. Espera `active` e `release`. #}
+<ul class="nav nav-tabs mb-4">
+  <li class="nav-item"><a class="nav-link{% if active == 'details' %} active{% endif %}"{% if active == 'details' %} aria-current="page"{% endif %} href="{{ release.get_absolute_url }}"><i class="bi bi-vinyl me-1" aria-hidden="true"></i>{% translate "Detalhes" %}</a></li>
+  <li class="nav-item"><a class="nav-link{% if active == 'finance' %} active{% endif %}"{% if active == 'finance' %} aria-current="page"{% endif %} href="{% url 'finance:release' release.pk %}"><i class="bi bi-cash-coin me-1" aria-hidden="true"></i>{% translate "Financeiro" %}</a></li>
+</ul>

@@ -1,0 +1,21 @@
+{% load i18n core_tags %}
+{# Lista de despesas. Espera `page_obj`; `hide_scope` tira a coluna do lançamento/projeto. #}
+<div class="table-responsive"><table class="table table-compact align-middle mb-0">
+  <thead><tr><th>{% translate "Data" %}</th><th>{% translate "Descrição" %}</th><th>{% translate "Categoria" %}</th>{% if not hide_scope %}<th>{% translate "Escopo" %}</th>{% endif %}<th>{% translate "Pago a" %}</th><th class="text-end">{% translate "Valor" %}</th><th><span class="visually-hidden">{% translate "Ações" %}</span></th></tr></thead>
+  <tbody>
+    {% for expense in page_obj.object_list %}
+      <tr>
+        <td>{{ expense.date|date_br }}</td>
+        <td>{{ expense.description }}{% if expense.composition and not expense.composition.is_deleted %}<div class="small text-body-secondary">{{ expense.composition.title }}</div>{% endif %}</td>
+        <td>{{ expense.get_category_display }}</td>
+        {% if not hide_scope %}<td>{{ expense.get_scope_display }}{% if expense.target %}<div class="small text-body-secondary">{{ expense.target }}</div>{% elif expense.owner_id != user.pk %}<div class="small text-body-secondary">{{ expense.owner.profile.name }}</div>{% endif %}</td>{% endif %}
+        <td>{{ expense.paid_to.name|default:"—" }}</td>
+        <td class="text-end text-nowrap font-monospace">{{ expense.amount|money }}</td>
+        <td class="text-end text-nowrap">{% if expense.can_edit %}
+          {% if expense.receipt %}<a class="btn btn-sm btn-link" href="{% url 'finance:receipt' expense.pk %}" target="_blank" rel="noopener" title="{% translate 'Abrir comprovante' %}"><i class="bi bi-paperclip" aria-hidden="true"></i><span class="visually-hidden">{% translate "Abrir comprovante" %}</span></a>{% endif %}
+          <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#expense-modal" hx-get="{% url 'finance:expense_edit' expense.pk %}" hx-target="#expense-modal-content">{% translate "Editar" %}</button>
+        {% endif %}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table></div>

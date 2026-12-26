@@ -15,6 +15,7 @@ urlpatterns = [
     path("", include("apps.releases.urls")),
     path("", include("apps.streaming.urls")),
     path("", include("apps.rights.urls")),
+    path("financeiro/", include("apps.finance.urls")),
     path("", include("apps.core.urls")),
 ]
 

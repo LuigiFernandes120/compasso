@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n l10n %}
 {% block title %}{{ project.name }}{% endblock %}
 {% block content %}
   <div class="d-flex align-items-start gap-3 mb-4">
@@ -11,6 +11,7 @@
     </div>
     <div class="d-flex gap-2 flex-shrink-0">
       <a href="{% url 'projects:activity' project.pk %}" class="btn btn-outline-primary"><i class="bi bi-activity me-1" aria-hidden="true"></i>{% translate "Atividade" %}</a>
+      {% if can_view_finance %}<a href="{% url 'finance:overview' %}?escopo=projeto:{{ project.pk|unlocalize }}" class="btn btn-outline-primary"><i class="bi bi-cash-coin me-1" aria-hidden="true"></i>{% translate "Financeiro" %}</a>{% endif %}
       {% if can_edit %}<a href="{% url 'projects:edit' project.pk %}" class="btn btn-primary"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{% translate "Editar" %}</a>{% endif %}
       {% if can_trash %}<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#trash-project"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>{% translate "Excluir" %}</button>{% endif %}
     </div>

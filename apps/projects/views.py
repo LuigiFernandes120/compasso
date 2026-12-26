@@ -85,6 +85,7 @@ def detail(request, pk):
             "role_label": ROLE_LABELS[effective_role(request.user, project)],
             "can_edit": can_edit,
             "can_trash": Action.TRASH in actions,
+            "can_view_finance": Action.VIEW_FINANCE in actions,
             "add_form": AddCompositionForm(user=request.user) if can_edit else None,
             **sharing_panel(request, project),
         },

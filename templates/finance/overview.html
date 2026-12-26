@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Financeiro" %}{% endblock %}
+{% block content %}
+  {% include "finance/partials/header.html" with active="overview" %}
+  <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+    <div><h1 class="h3 mb-1">{% translate "Visão geral" %}</h1>
+      <p class="text-body-secondary mb-0">{% translate "Valores em reais; o dólar entra pela cotação de cada receita." %}</p></div>
+    <a class="btn btn-outline-secondary flex-shrink-0" href="{% url 'finance:report_export' %}{% if query %}?{{ query }}{% endif %}"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Exportar CSV" %}</a>
+  </div>
+  <form method="get" class="card mb-4" novalidate><div class="card-body pb-0"><div class="row g-3 align-items-end">
+    <div class="col-md-5">{% include "components/form_field.html" with field=form.escopo %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.de %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.ate %}</div>
+    <div class="col-md-auto mb-3"><button type="submit" class="btn btn-primary">{% translate "Filtrar" %}</button> <a class="btn btn-link" href="{% url 'finance:overview' %}">{% translate "Limpar" %}</a></div>
+  </div></div></form>
+  {% if scope %}
+    {% include "finance/partials/cards.html" %}
+    {% translate "Registre despesas ou receitas para ver o gráfico." as text %}
+    <div class="row g-4">
+      {% for name, title, heading in charts %}
+        <div class="{% if name == 'saldo' %}col-12{% else %}col-xl-6{% endif %}">{% url "finance:chart_data" name as chart_url %}{% include "components/chart_card.html" %}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% include "finance/partials/modal_shell.html" %}
+{% endblock %}
+{% block extra_js %}
+  <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+  <script src="{% static 'js/charts.js' %}" defer></script>
+{% endblock %}

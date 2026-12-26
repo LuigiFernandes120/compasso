@@ -1,0 +1,4 @@
+{% load i18n %}
+{# Abre o modal de nova despesa. `params` (opcional) já escolhe o escopo. #}
+<button type="button" class="btn btn-primary flex-shrink-0" data-bs-toggle="modal" data-bs-target="#expense-modal"
+        hx-get="{% url 'finance:expense_create' %}{{ params }}" hx-target="#expense-modal-content"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Adicionar despesa" %}</button>

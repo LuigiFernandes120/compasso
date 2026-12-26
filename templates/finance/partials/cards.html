@@ -1,0 +1,26 @@
+{% load i18n core_tags %}
+{# Cartões do saldo. Espera `balance` e `scope`; `show_roi` acrescenta o retorno. #}
+<div class="row g-4 mb-4">
+  <div class="col-md"><div class="card h-100"><div class="card-body">
+    <h2 class="small text-body-secondary fw-normal mb-1">{% if scope.is_personal %}{% translate "Recebido" %}{% else %}{% translate "Receitas líquidas" %}{% endif %}</h2><div class="cp-stat">{{ balance.revenue|money }}</div>
+  </div></div></div>
+  <div class="col-md"><div class="card h-100"><div class="card-body">
+    <h2 class="small text-body-secondary fw-normal mb-1">{% translate "Despesas" %}</h2><div class="cp-stat">{{ balance.expenses|money }}</div>
+  </div></div></div>
+  <div class="col-md"><div class="card h-100"><div class="card-body">
+    <h2 class="small text-body-secondary fw-normal mb-1">{% translate "Saldo" %}</h2><div class="cp-stat{% if balance.balance < 0 %} text-danger-emphasis{% endif %}">{{ balance.balance|money }}</div>
+  </div></div></div>
+  {% if balance.receivable is not None %}
+    <div class="col-md"><div class="card h-100"><div class="card-body">
+      <h2 class="small text-body-secondary fw-normal mb-1">{% translate "A receber" %}</h2><div class="cp-stat">{{ balance.receivable|money }}</div><div class="small text-body-secondary">{% translate "Fora do saldo até ser pago." %}</div>
+    </div></div></div>
+  {% endif %}
+  {% if show_roi %}
+    <div class="col-md"><div class="card h-100"><div class="card-body">
+      <h2 class="small text-body-secondary fw-normal mb-1">{% translate "Retorno (ROI)" %}</h2><div class="cp-stat">{{ balance.roi|percent }}</div><div class="small text-body-secondary">{% translate "(receitas − despesas) ÷ despesas" %}</div>
+    </div></div></div>
+  {% endif %}
+</div>
+{% if scope.hidden_tracks %}
+  <div class="alert alert-warning small" role="note">{% blocktranslate count total=scope.hidden_tracks %}{{ total }} música ficou fora das receitas: você não vê o financeiro dela.{% plural %}{{ total }} músicas ficaram fora das receitas: você não vê o financeiro delas.{% endblocktranslate %}</div>
+{% endif %}

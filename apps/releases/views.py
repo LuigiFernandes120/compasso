@@ -133,6 +133,7 @@ def detail(request, pk):
             "can_edit": ReleaseAction.EDIT in actions,
             "can_revert": ReleaseAction.REVERT in actions,
             "can_delete": ReleaseAction.DELETE in actions,
+            "can_view_finance": ReleaseAction.VIEW_FINANCE in actions,
         },
     )
 

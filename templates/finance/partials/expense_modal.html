@@ -1,0 +1,33 @@
+{% load i18n %}
+<div class="modal-header">
+  <h2 class="modal-title fs-5">{% if expense %}{% translate "Editar despesa" %}{% else %}{% translate "Nova despesa" %}{% endif %}</h2>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Fechar' %}"></button>
+</div>
+<div class="modal-body">
+  <form class="cp-expense-form" hx-post="{% if expense %}{% url 'finance:expense_edit' expense.pk %}{% else %}{% url 'finance:expense_create' %}{% endif %}" hx-target="#expense-modal-content" hx-encoding="multipart/form-data" hx-disabled-elt="find button[type=submit]" novalidate>
+    {% for error in form.non_field_errors %}<div class="alert alert-danger py-2" role="alert">{{ error }}</div>{% endfor %}
+    {% include "components/form_field.html" with field=form.description %}
+    <div class="row">
+      <div class="col-md-4">{% include "components/form_field.html" with field=form.amount %}</div>
+      <div class="col-md-4">{% include "components/form_field.html" with field=form.date %}</div>
+      <div class="col-md-4">{% include "components/form_field.html" with field=form.category %}</div>
+      <div class="col-md-6">{% include "components/form_field.html" with field=form.scope %}</div>
+      <div class="col-md-6" data-scope="release">{% include "components/form_field.html" with field=form.release %}</div>
+      <div class="col-md-6" data-scope="project">{% include "components/form_field.html" with field=form.project %}</div>
+    </div>
+    <div class="row">
+      <div class="col-md-6">{% include "components/form_field.html" with field=form.composition %}</div>
+      <div class="col-md-6">{% include "components/form_field.html" with field=form.paid_to %}</div>
+    </div>
+    {% include "components/form_field.html" with field=form.receipt %}
+    {% if form.has_receipt %}
+      <p class="small mb-2"><a href="{% url 'finance:receipt' expense.pk %}" target="_blank" rel="noopener"><i class="bi bi-paperclip" aria-hidden="true"></i> {% translate "Abrir o comprovante atual" %}</a></p>
+      {% include "components/form_field.html" with field=form.remove_receipt %}
+    {% endif %}
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">{% translate "Salvar" %}</button>
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Cancelar" %}</button>
+      {% if expense %}<button type="button" class="btn btn-outline-danger ms-auto" hx-post="{% url 'finance:expense_trash' expense.pk %}" hx-swap="none" hx-confirm="{% translate 'Enviar esta despesa para a lixeira?' %}">{% translate "Excluir" %}</button>{% endif %}
+    </div>
+  </form>
+</div>

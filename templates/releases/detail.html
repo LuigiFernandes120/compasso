@@ -28,6 +28,8 @@
     </div>
   </div>
 
+  {% if can_view_finance %}{% include "finance/partials/release_tabs.html" with active="details" %}{% endif %}
+
   <div class="row g-4">
     <div class="col-lg-7">
       {% include "releases/partials/tracklist.html" %}
@@ -74,11 +76,6 @@
         {% else %}
           <p class="text-body-secondary mb-0">{% translate "Nenhum stream mensal registrado nas faixas." %}</p>
         {% endif %}
-      </div></div>
-      {# Bloco reservado: financeiro (fase 16). #}
-      <div class="card"><div class="card-body">
-        <h2 class="h5">{% translate "Financeiro" %}</h2>
-        <p class="text-body-secondary mb-0">{% translate "Em breve: orçamento e despesas do lançamento." %}</p>
       </div></div>
     </div>
   </div>

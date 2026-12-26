@@ -1,0 +1,4 @@
+{% load i18n %}
+{% if line.planned is None %}<span class="small text-body-secondary">{% translate "sem previsão" %}</span>
+{% else %}<div class="progress" role="progressbar" aria-label="{{ line.label }}" aria-valuenow="{{ line.progress }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar{% if line.over_budget %} bg-danger{% endif %}" style="width: {{ line.progress }}%"></div></div>
+{% if line.over_budget %}<span class="small text-danger-emphasis">{% translate "acima do orçamento" %}</span>{% endif %}{% endif %}

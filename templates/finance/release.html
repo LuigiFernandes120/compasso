@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n l10n core_tags %}
+{% block title %}{% translate "Financeiro" %}: {{ release.title }}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-start justify-content-between gap-3 mb-4">
+    <div><h1 class="h3 mb-1">{{ release.title }}</h1><div class="text-body-secondary">{{ release.artist_profile }}</div></div>
+    {% if can_edit %}{% with key=release.pk|unlocalize %}{% with params="?scope=release&release="|add:key %}{% include "finance/partials/add_button.html" %}{% endwith %}{% endwith %}{% endif %}
+  </div>
+  {% if can_view %}{% include "finance/partials/release_tabs.html" with active="finance" %}{% endif %}
+  {% include "finance/partials/cards.html" with show_roi=True %}
+  <section class="card mb-4"><div class="card-body">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h2 class="h5 mb-0">{% translate "Orçamento: previsto × realizado" %}</h2>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'finance:budget_export' release.pk %}"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Exportar CSV" %}</a>
+    </div>
+    {% if over %}<div class="alert alert-warning py-2" role="alert"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{% translate "Acima do orçamento:" %} {{ over|join:", " }}.</div>{% endif %}
+    <form method="post" action="{% url 'finance:budget_save' release.pk %}" novalidate>{% csrf_token %}
+      <div class="table-responsive"><table class="table table-compact align-middle">
+        <thead><tr><th>{% translate "Categoria" %}</th><th class="text-end">{% translate "Previsto (R$)" %}</th><th class="text-end">{% translate "Realizado" %}</th><th class="w-25">{% translate "Uso" %}</th><th class="text-end">{% translate "Variação" %}</th></tr></thead>
+        <tbody>
+          {% for line, field in lines %}
+            <tr>
+              <th scope="row">{% if can_edit %}<label for="{{ field.id_for_label }}">{{ line.label }}</label>{% else %}{{ line.label }}{% endif %}</th>
+              <td class="text-end">{% if can_edit %}{{ field }}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}{% else %}<span class="font-monospace">{{ line.planned|money }}</span>{% endif %}</td>
+              <td class="text-end text-nowrap font-monospace">{{ line.actual|money }}</td>
+              <td>{% include "finance/partials/progress.html" %}</td>
+              <td class="text-end text-nowrap font-monospace">{% include "finance/partials/variation.html" %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>{% with line=total %}<tr><th>{{ line.label }}</th><td class="text-end font-monospace">{{ line.planned|money }}</td><td class="text-end text-nowrap font-monospace">{{ line.actual|money }}</td><td>{% include "finance/partials/progress.html" %}</td><td class="text-end text-nowrap font-monospace">{% include "finance/partials/variation.html" %}</td></tr>{% endwith %}</tfoot>
+      </table></div>
+      {% if can_edit %}<button type="submit" class="btn btn-primary">{% translate "Salvar orçamento" %}</button> <span class="small text-body-secondary ms-2">{% translate "Em branco = sem previsão." %}</span>{% endif %}
+    </form>
+  </div></section>
+  <section class="card"><div class="card-body">
+    <h2 class="h5 mb-3">{% translate "Despesas do lançamento" %}</h2>
+    {% if page_obj.object_list %}{% include "finance/partials/expense_table.html" with hide_scope=True %}{% include "components/pagination.html" %}
+    {% else %}<p class="text-body-secondary mb-0">{% translate "Nenhuma despesa registrada neste lançamento." %}</p>{% endif %}
+  </div></section>
+  {% include "finance/partials/modal_shell.html" %}
+{% endblock %}

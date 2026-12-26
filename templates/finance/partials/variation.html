@@ -1,0 +1,1 @@
+{% load core_tags %}{% if line.variation is None %}—{% else %}{{ line.variation|money }}{% if line.variation_percent is not None %} <span class="text-body-secondary">({{ line.variation_percent|percent }})</span>{% endif %}{% endif %}

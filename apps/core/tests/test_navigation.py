@@ -49,7 +49,7 @@ def test_is_active(url, path, expected):
 
 
 def test_default_menu_shows_only_existing_routes():
-    # Só aparecem as telas que já existem (até a fase 14: direitos);
+    # Só aparecem as telas que já existem (até a fase 16: financeiro);
     # as demais chegam nas próximas fases.
     menu = build_menu("/")
 
@@ -63,6 +63,7 @@ def test_default_menu_shows_only_existing_routes():
         "streaming:dashboard",
         "streaming:import_list",
         "rights:overview",
+        "finance:overview",
         "profiles:participant_list",
         "profiles:manager_links",
         "core:trash",

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n core_tags %}
+{% block title %}{% translate "Despesas" %}{% endblock %}
+{% block content %}
+  {% include "finance/partials/header.html" with active="expenses" %}
+  <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+    <h1 class="h3 mb-0">{% translate "Despesas" %}</h1>
+    <a class="btn btn-outline-secondary" href="{% url 'finance:expense_export' %}{% if query %}?{{ query }}{% endif %}"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Exportar CSV" %}</a>
+  </div>
+  <form method="get" class="card mb-4" novalidate><div class="card-body pb-0"><div class="row g-3 align-items-end">
+    <div class="col-md">{% include "components/form_field.html" with field=form.q %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.categoria %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.tipo %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.de %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.ate %}</div>
+    <div class="col-md-auto mb-3"><button type="submit" class="btn btn-primary">{% translate "Filtrar" %}</button> <a class="btn btn-link" href="{% url 'finance:expenses' %}">{% translate "Limpar" %}</a></div>
+  </div></div></form>
+  <div class="card"><div class="card-body">
+    {% if page_obj.object_list %}
+      <p class="small text-body-secondary mb-2">{% translate "Total com estes filtros:" %} <strong class="font-monospace">{{ total|money }}</strong></p>
+      {% include "finance/partials/expense_table.html" %}
+      {% include "components/pagination.html" %}
+    {% else %}
+      {% translate "Nenhuma despesa encontrada." as t %}
+      {% translate "Use “Adicionar despesa” para registrar a primeira, ou mude os filtros." as text %}
+      {% include "components/empty_state.html" with icon="receipt" title=t text=text %}
+    {% endif %}
+  </div></div>
+  {% include "finance/partials/modal_shell.html" %}
+{% endblock %}
