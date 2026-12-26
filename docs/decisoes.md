@@ -260,3 +260,10 @@ Formato: `DA-NNN | fase | decisão | motivo`
 | DA-128 | 17 | `purge_notifications` guarda o aviso de vencimento enquanto a tarefa estiver aberta. As não lidas nunca são apagadas. | Sem ele, o `check_deadlines` avisaria de novo, e o combinado é avisar uma vez só. |
 | DA-129 | 17 | No calendário, os itens do dia seguem a urgência: vencidas, lançamentos, tarefas abertas e concluídas. "Todas as visíveis" inclui tarefas sem responsável. | O limite de 3 por dia não pode esconder o que está atrasado. |
 | DA-130 | 17 | O Admin mostra só destinatário, tipo e datas das notificações. | O conteúdo é particular (`docs/permissoes.md` §1). |
+| DA-131 | 18 | O responsável cadastra os links do artista em `/artistas/<id>/links/`. | O bloco "links do perfil" não teria conteúdo: até a fase 17, só lançamentos tinham essa tela. |
+| DA-132 | 18 | Uma migration desliga os blocos dos perfis que já existiam. | Eles nasceram ligados antes de haver tela; publicar mostraria tudo sem a pessoa ter escolhido. |
+| DA-133 | 18 | As páginas públicas não usam sessão, usuário nem token CSRF: saem iguais para todo visitante. | Elas vão para caches compartilhados (`Cache-Control: public`). |
+| DA-134 | 18 | No Admin, a moderação é feita só pelas ações "Ocultar" e "Reexibir", por quem tem permissão de alterar perfis; os campos não são editáveis no formulário. | A edição direta permitiria ocultar sem motivo e sem avisar o responsável. |
+| DA-135 | 18 | "Reexibir" libera o perfil, mas não o publica; o responsável é avisado e decide. | Publicar é escolha da pessoa. |
+| DA-136 | 18 | O endereço antigo deixa de funcionar na hora, sem redirecionamento, e fica livre para outro perfil. | É o que o plano pede (avisar que o link muda); guardar endereços antigos exigiria outro modelo. |
+| DA-137 | 18 | A discografia lista só os lançamentos do próprio perfil, sem as participações (feat.). | O disco é de outro artista, que pode não ter publicado nada. |

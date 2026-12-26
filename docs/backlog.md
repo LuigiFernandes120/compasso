@@ -18,7 +18,7 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 09 | Esconder do Kanban as tarefas concluídas há muito tempo, se a coluna ficar longa (DA-066). |
 | Fase 09 | Mover cartões do Kanban pelo teclado; hoje o caminho sem mouse é o campo de status da visão em lista. |
 | Fase 10 | Escolher como participante (feat.) o perfil de outra pessoa, por busca entre os perfis públicos da fase 18 (DA-068). |
-| Fase 10 | Cadastrar links de plataformas também para artistas e composições; o modelo já aceita os três alvos, mas só o lançamento tem tela. |
+| Fase 10 | Cadastrar links de plataformas também para composições; o modelo já aceita, mas só artistas (fase 18) e lançamentos têm tela. |
 | Fase 10 | Reordenar a tracklist pelo teclado (hoje só arrastando). |
 | Fase 10 | Capa em resolução original para download; hoje é reduzida para 512 px, como as demais imagens. |
 | Fase 11 | Mostrar as métricas do artista na área do empresário (`/gerenciados/`), para quem tem `can_view_metrics` (DA-077). |
@@ -48,3 +48,5 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 02 | Limitar os pedidos de "esqueci a senha" por IP | fase 02, ajuste pós-revisão (DA-021) |
 | Fase 02 | Trocar o e-mail da conta com confirmação no endereço novo | fase 02, ajuste pós-revisão (DA-022) |
 | Fase 03 | Notificar o empresário quando receber um convite de vínculo | fase 17 |
+| Fase 18 | Redirecionar o endereço público antigo depois de uma troca (DA-136). |
+| Fase 18 | Mostrar na página pública os discos em que o artista participa, quando o perfil principal também for público (DA-137). |

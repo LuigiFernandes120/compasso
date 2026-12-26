@@ -40,7 +40,7 @@ erDiagram
 ## apps/profiles
 - **Profile** (1–1 `User`): `display_name`, `bio`, `avatar?`, `functions` (`ArrayField` de `artist|composer|producer|manager`).
 - **Genre**: `name` (único), `slug`. Lista inicial semeada (migration de dados) e editável pelo administrador.
-- **ArtistProfile** (🗑): `stage_name`, `slug` (único), `bio`, `photo?`, `genres` (M2M `Genre`), `is_public` (bool), flags públicas `show_bio`, `show_photo`, `show_genres`, `show_discography`, `show_links` (fase 18).
+- **ArtistProfile** (🗑): `stage_name`, `slug` (único), `bio`, `photo?`, `genres` (M2M `Genre`), `is_public` (bool), flags públicas `show_bio`, `show_photo`, `show_genres`, `show_discography`, `show_links` (todas desligadas por padrão), `moderated_hidden`, `moderation_note`. Um perfil ocultado pela moderação não pode ser público (`CheckConstraint`).
 - **ArtistMember**: `artist_profile`, `user`, `role` (`owner|member`). Exatamente um `owner` por perfil.
 - **ManagerLink**: `artist_profile`, `manager` (User), `status` (`pending|active|revoked`), `can_view_compositions`, `can_view_metrics`, `can_view_finance`.
 - **Participant**: `name`, `email?`, `user?` (vínculo opcional com conta), `created_by`. Representa qualquer pessoa creditada ou titular de direitos (com ou sem conta). Nunca guarda CPF.

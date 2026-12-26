@@ -132,6 +132,10 @@ PowerShell), dá para omitir o `uv run`.
   convites de empresário. `/participantes/`: pessoas citadas nos créditos.
 - Fotos (JPG, PNG ou WebP, até 2 MB) são reduzidas para 512 px, perdem os metadados e
   ficam em `media/profiles/`, servidas só a quem está logado.
+- `/artistas/<id>/publico/`: página pública do artista, privada por padrão. O responsável
+  escolhe os blocos e o endereço, vê uma prévia e publica em `/a/<slug>/`, que também entra em
+  `/artistas-publicos/`. Só essas páginas e suas imagens (`/midia/publico/`) abrem sem login; o
+  resto vai com `X-Robots-Tag: noindex`. A moderação fica no Admin, em "Perfis artísticos".
 
 ## Composições, busca e lixeira
 
