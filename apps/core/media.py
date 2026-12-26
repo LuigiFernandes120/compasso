@@ -12,6 +12,7 @@ outros apps: quem conhece o modelo é o app dono (ele registra no próprio `read
 
 import mimetypes
 from collections.abc import Callable
+from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ObjectDoesNotExist
@@ -56,7 +57,7 @@ def image_url(kind: str, pk: int, field_file) -> str:
 @login_required
 def image_view(request, kind, pk):
     """
-    Devolve a imagem para usuários logados (a versão pública vem na fase 18).
+    Devolve a imagem para usuários logados (a pública está em profiles/public_views.py).
 
     Tipo desconhecido, objeto inexistente (ou na lixeira) e objeto sem imagem dão 404.
     """
@@ -70,17 +71,26 @@ def image_view(request, kind, pk):
         field_file = getter(pk)
     except ObjectDoesNotExist as exc:
         raise Http404 from exc
+    # private: só o navegador da pessoa guarda (nunca um proxy compartilhado).
+    return image_response(field_file, cache_control="private, max-age=86400")
+
+
+def image_response(field_file, *, cache_control: str, name: str = "") -> FileResponse:
+    """
+    Entrega o arquivo de um campo de imagem; vazio ou sumido do disco → 404.
+
+    `name` troca o nome gravado no disco, que o Django mandaria em `Content-Disposition`.
+    """
     if not field_file:
         raise Http404
     try:
         handle = field_file.open("rb")
     except FileNotFoundError as exc:
         raise Http404 from exc
-
     content_type = mimetypes.guess_type(field_file.name)[0] or "application/octet-stream"
-    response = FileResponse(handle, content_type=content_type)
-    # private: só o navegador da pessoa guarda (nunca um proxy compartilhado).
-    response["Cache-Control"] = "private, max-age=86400"
+    filename = f"{name}{Path(field_file.name).suffix}" if name else ""
+    response = FileResponse(handle, content_type=content_type, filename=filename)
+    response["Cache-Control"] = cache_control
     # Impede o navegador de "adivinhar" outro tipo e executar o conteúdo.
     response["X-Content-Type-Options"] = "nosniff"
     return response

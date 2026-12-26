@@ -5,14 +5,16 @@ from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 
+from apps.core.middleware import PUBLIC_PREFIXES
+
 
 class OnboardingMiddleware:
     """
     Usuário logado que não concluiu o primeiro acesso vai para `/bem-vindo/`.
 
     Ficam liberados: o próprio assistente, as telas de conta em `/conta/` (sair, senha,
-    configurações), convites recebidos, arquivos estáticos, o Admin, a verificação de saúde
-    e as imagens.
+    configurações), convites recebidos, arquivos estáticos, o Admin, a verificação de saúde,
+    as imagens e as páginas públicas.
     Requisições HTMX recebem `HX-Redirect`, para o navegador trocar a página inteira em
     vez de encaixar o assistente dentro de um fragmento.
     """
@@ -21,13 +23,12 @@ class OnboardingMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # O caminho antes do usuário: consultar o usuário abre a sessão, e as páginas públicas
+        # não podem depender dela (elas vão para caches compartilhados).
+        if self._is_allowed(request.path):
+            return self.get_response(request)
         user = getattr(request, "user", None)
-        if (
-            user is not None
-            and user.is_authenticated
-            and not user.onboarding_completed
-            and not self._is_allowed(request.path)
-        ):
+        if user is not None and user.is_authenticated and not user.onboarding_completed:
             target = reverse("onboarding:start")
             if request.headers.get("HX-Request") == "true":
                 response = HttpResponse(status=204)
@@ -46,6 +47,7 @@ class OnboardingMiddleware:
             "/admin/",
             reverse("core:health"),
             "/midia/",
+            *PUBLIC_PREFIXES,
             static_url,
         )
         return path.startswith(allowed_prefixes)

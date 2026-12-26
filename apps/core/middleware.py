@@ -34,3 +34,25 @@ class UploadLimitMiddleware:
                 content_type="text/plain; charset=utf-8",
             )
         return self.get_response(request)
+
+
+# Páginas abertas a visitantes e a buscadores (fase 18).
+PUBLIC_PREFIXES = ("/a/", "/artistas-publicos/")
+
+
+class RobotsMiddleware:
+    """
+    `X-Robots-Tag: noindex` em tudo, menos nas páginas públicas.
+
+    É um cabeçalho, e não um robots.txt: este só pede para não visitar, e um endereço
+    citado em outro site ainda poderia aparecer na busca.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if not request.path.startswith(PUBLIC_PREFIXES):
+            response["X-Robots-Tag"] = "noindex, nofollow"
+        return response

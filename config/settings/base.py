@@ -65,6 +65,8 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # No começo, para valer também nas respostas dos middlewares abaixo (413, redirecionamentos).
+    "apps.core.middleware.RobotsMiddleware",
     # Antes do CSRF, que lê o corpo inteiro da requisição para achar o token.
     "apps.core.middleware.UploadLimitMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
