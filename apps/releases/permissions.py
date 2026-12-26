@@ -12,7 +12,7 @@ from enum import StrEnum
 from django.db.models import Exists, OuterRef, Q
 
 from apps.profiles.models import ArtistMember
-from apps.projects.permissions import composition_manager_links
+from apps.projects.permissions import composition_manager_links, finance_manager_links
 
 
 class ReleaseAction(StrEnum):
@@ -22,6 +22,10 @@ class ReleaseAction(StrEnum):
     REVERT = "release_revert"
     # Enviar para a lixeira e restaurar.
     DELETE = "release_delete"
+    # Orçamento, despesas e retorno (fase 16): só o responsável; o empresário com
+    # `can_view_finance` lê.
+    VIEW_FINANCE = "release_view_finance"
+    EDIT_FINANCE = "release_edit_finance"
 
 
 ROLE_ACTIONS = {
@@ -51,16 +55,26 @@ def owned_q(user) -> Q:
     return Q(Exists(owned.filter(artist_profile=OuterRef("artist_profile"))))
 
 
+def finance_q(user) -> Q:
+    """Filtro com os lançamentos cujo financeiro `user` pode ver."""
+    if not user.is_authenticated:
+        return Q(pk__in=[])
+    links = finance_manager_links(user).filter(artist_profile=OuterRef("artist_profile"))
+    return owned_q(user) | Q(Exists(links))
+
+
 def allowed_actions(user, release) -> frozenset[ReleaseAction]:
     if not user.is_authenticated:
         return frozenset()
     artist_id = release.artist_profile_id
     membership = _memberships(user).filter(artist_profile=artist_id).first()
-    if membership:
-        allowed = ROLE_ACTIONS[membership.role]
-    elif composition_manager_links(user).filter(artist_profile=artist_id).exists():
+    allowed = ROLE_ACTIONS[membership.role] if membership else frozenset()
+    if not membership and composition_manager_links(user).filter(artist_profile=artist_id).exists():
         allowed = frozenset({ReleaseAction.VIEW})
-    else:
-        return frozenset()
+    if (
+        ReleaseAction.VIEW_FINANCE not in allowed
+        and finance_manager_links(user).filter(artist_profile=artist_id).exists()
+    ):
+        allowed |= {ReleaseAction.VIEW_FINANCE}
     # Na lixeira só resta restaurar.
     return allowed & {ReleaseAction.DELETE} if release.is_deleted else allowed

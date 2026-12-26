@@ -162,6 +162,11 @@ def action_q(user, action: Action) -> Q:
     return q
 
 
+def project_action_q(user, action: Action) -> Q:
+    """Filtro com os **projetos** em que `user` pode executar `action`."""
+    return project_role_q(user, MINIMUM_ROLE[action])
+
+
 def members_who_can(action: Action, composition):
     """
     Pessoas ativas que podem executar `action` em `composition` por papel direto ou herdado.

@@ -16,8 +16,8 @@ from .factories import ReleaseFactory, join_artist, manage
 
 pytestmark = pytest.mark.django_db
 
-VIEW, EDIT, REVERT, DELETE = ReleaseAction
-EVERYTHING = {VIEW, EDIT, REVERT, DELETE}
+VIEW, EDIT, REVERT, DELETE, VIEW_FINANCE, EDIT_FINANCE = ReleaseAction
+EVERYTHING = {VIEW, EDIT, REVERT, DELETE, VIEW_FINANCE, EDIT_FINANCE}
 
 
 @pytest.fixture
@@ -50,6 +50,15 @@ def test_owner_member_manager_and_stranger(user, other_user, release):
     link.status = "revoked"
     link.save()
     assert allowed_actions(other_user, release) == set() and not sees(other_user)
+
+
+def test_finance_is_separate_from_viewing(user, other_user, release):
+    """O empresário com a permissão lê o dinheiro sem ver o lançamento; o membro, o contrário."""
+    link = manage(release.artist_profile, other_user, by=user, can_view_finance=True)
+    assert allowed_actions(other_user, release) == {VIEW_FINANCE} and not sees(other_user)
+    link.can_view_compositions = True
+    link.save()
+    assert allowed_actions(other_user, release) == {VIEW, VIEW_FINANCE}
 
 
 def test_anonymous(release):

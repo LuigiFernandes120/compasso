@@ -25,7 +25,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.core.media import image_url
 from apps.core.models import SoftDeleteModel, SoftDeleteQuerySet, TimeStampedModel
 
-from .permissions import ROLE_LABELS, Action, Role, action_q, project_visible_q
+from .permissions import ROLE_LABELS, Action, Role, action_q, project_action_q, project_visible_q
 
 ROLE_CHOICES = [(role.value, label) for role, label in ROLE_LABELS.items()]
 INVITATION_DAYS = 7
@@ -280,9 +280,12 @@ class ActivityLogQuerySet(models.QuerySet):
         from apps.compositions.models import Composition
 
         rights = Composition.objects.filter(action_q(user, Action.VIEW_RIGHTS))
+        finance = Project.objects.filter(project_action_q(user, Action.VIEW_FINANCE))
         return self.filter(
             # A divisão de direitos é só de editor para cima; a existência dela também.
             ~Q(verb__in=RIGHTS_VERBS) | Q(composition__in=rights),
+            # Despesas de projeto: só quem vê o financeiro dele.
+            ~Q(verb__in=EXPENSE_VERBS) | Q(project__in=finance),
             Q(composition__isnull=True) | Q(composition__in=Composition.objects.visible_to(user)),
             Q(project__isnull=True) | Q(project__in=Project.objects.visible_to(user)),
         )
@@ -322,6 +325,10 @@ class ActivityLog(models.Model):
         RIGHTS_ACCEPTED = "rights_accepted", _("Participação aceita")
         RIGHTS_DECLINED = "rights_declined", _("Participação recusada")
         RIGHTS_ACTIVATED = "rights_activated", _("Divisão de direitos ativa")
+        EXPENSE_ADDED = "expense_added", _("Despesa registrada")
+        EXPENSE_UPDATED = "expense_updated", _("Despesa alterada")
+        EXPENSE_TRASHED = "expense_trashed", _("Despesa excluída")
+        EXPENSE_RESTORED = "expense_restored", _("Despesa restaurada")
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -374,3 +381,5 @@ class ActivityLog(models.Model):
 
 # Eventos que só quem tem `VIEW_RIGHTS` na composição pode ler.
 RIGHTS_VERBS = tuple(verb for verb in ActivityLog.Verb if verb.name.startswith("RIGHTS_"))
+# Eventos que só quem vê o financeiro do projeto pode ler.
+EXPENSE_VERBS = tuple(verb for verb in ActivityLog.Verb if verb.name.startswith("EXPENSE_"))

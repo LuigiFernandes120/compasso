@@ -415,7 +415,8 @@ def participant_delete(request, pk):
     except ProtectedError:
         # A partir das fases de créditos/direitos, participantes em uso ficam protegidos.
         messages.error(
-            request, _("Este participante está em uso (créditos ou direitos) e não pode sair.")
+            request,
+            _("Este participante está em uso (créditos, direitos ou despesas) e não pode sair."),
         )
     else:
         messages.success(request, _("Participante excluído."))
