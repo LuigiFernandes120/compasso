@@ -225,3 +225,10 @@ Formato: `DA-NNN | fase | decisão | motivo`
 | DA-093 | 13 | "Últimos N meses" inclui o mês corrente. Num intervalo livre, entra também o período que contém a data inicial. | O mês corrente já aceita registros (DA-075); sem isso, começar no dia 15 perderia o mês inteiro. |
 | DA-094 | 13 | Mudar um filtro troca a URL sem criar uma entrada no histórico do navegador. | "Voltar" sai do painel em vez de desfazer filtros um a um, e o HTMX não guarda os números no `localStorage`. |
 | DA-095 | 13 | `register` recusa provedor duplicado, a não ser com `replace=True`. | É como um provedor real toma o lugar do vazio, sem trocar um pelo outro por engano. |
+| DA-096 | 14 | A unicidade por composição, tipo e data vale separadamente para `active` e `pending_acceptance` (duas restrições), e não para os dois juntos, como diz o texto da fase. | Com uma só, corrigir uma divisão ativa na mesma data seria impossível: a nova não poderia esperar aceites, e a regra de `superseded` nunca se aplicaria. A antiga vale até a nova ser aceita. |
+| DA-097 | 14 | Quem administra pode retirar um envio, que volta a rascunho. | Sem isso, um titular que não responde travaria para sempre aquela data. |
+| DA-098 | 14 | Os eventos de direitos na atividade só aparecem para quem tem `VIEW_RIGHTS`, e não trazem percentuais; o único nome é o de quem agiu. | Leitores e comentaristas veem a atividade, mas não os direitos. |
+| DA-099 | 14 | A divisão aceita os participantes cadastrados por quem edita e os já citados nos créditos ou em outra divisão da música, sem mostrar o e-mail dos cadastrados por colegas. | Outro administrador precisa conseguir copiar e corrigir uma divisão (DA-053 mantida). |
+| DA-100 | 14 | “Nova divisão” começa copiando a que vale hoje. | Mudar costuma ser ajustar poucas linhas. |
+| DA-101 | 14 | Um titular com conta desativada conta como sem conta no envio. | Ele não teria como responder. |
+| DA-102 | 14 | Rascunhos não aparecem em “Meus direitos”; depois de uma recusa, a participação some até o novo envio. | Um rascunho ainda não foi proposto a ninguém. As respostas ficam no histórico da aba. |

@@ -30,6 +30,8 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 12 | Mostrar o id da música na tela, para preencher `id_alvo`; hoje ele aparece na mensagem de título ambíguo e no endereço da página. |
 | Fase 13 | Cor fixa por música nos gráficos; hoje ela depende da posição entre as que aparecem e pode mudar com os filtros. |
 | Fase 13 | Escolher de que artista é o cartão de crescimento sem filtrar o painel inteiro (DA-090). |
+| Fase 14 | Pedir um motivo opcional ao recusar uma participação. |
+| Fase 14 | Agrupar as abas da composição: com 11, a última fica fora da vista em 1366 px e a barra rola. |
 
 ## Implementadas
 
