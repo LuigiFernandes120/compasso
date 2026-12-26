@@ -39,6 +39,7 @@ PROTECTED_URLS = [
     ("streaming:export", {}),
     ("streaming:import_list", {}),
     ("streaming:import_new", {}),
+    ("rights:overview", {}),
     ("core:search", {}),
     ("core:trash", {}),
 ]

@@ -10,7 +10,8 @@ alguma ficar de fora. Para cada uma, conferimos:
 - proprietário → funciona.
 
 Os lançamentos têm tabela e papéis próprios (`RELEASE_ROUTES`), que vêm do artista; as
-importações (`IMPORT_ROUTES`) são só de quem enviou.
+importações (`IMPORT_ROUTES`) são só de quem enviou; os direitos (`RIGHTS_ROUTES`) exigem editor
+para ler e administrador para escrever.
 """
 
 from dataclasses import dataclass, field
@@ -29,6 +30,7 @@ from apps.projects import services as projects
 from apps.projects.permissions import Role
 from apps.projects.tests.factories import ProjectFactory, join
 from apps.releases.tests.factories import ReleaseFactory, join_artist, manage
+from apps.rights.tests.factories import draft, person
 from apps.streaming import services as streaming
 from apps.streaming.models import ImportBatch, Platform
 from apps.workflow import services as workflow
@@ -348,12 +350,70 @@ def test_import_routes(client, user, other_user, media_root, route):
     assert request(client, route, world).status_code in (200, 302)
 
 
+# --- Direitos: o leitor não vê nem a leitura -------------------------------------------
+
+SPLIT = ("song", "split")
+SPLIT_DATA = {
+    "effective_from": "2026-03-01",
+    "shares-TOTAL_FORMS": "0",
+    "shares-INITIAL_FORMS": "0",
+}
+RIGHTS_ROUTES = [
+    Route("compositions:tab", READ, ("song", "=direitos")),
+    Route("rights:split_create", "GET-EDIT", ("song", "=autoral")),
+    Route("rights:split_create", WRITE, ("song", "=autoral"), SPLIT_DATA),
+    Route("rights:share_row", "GET-EDIT", ("song", "=autoral")),
+    Route("rights:split_edit", "GET-EDIT", SPLIT),
+    Route("rights:split_edit", WRITE, SPLIT, SPLIT_DATA),
+    Route("rights:split_submit", WRITE, SPLIT),
+    Route("rights:split_withdraw", WRITE, SPLIT),
+    Route("rights:split_delete", WRITE, SPLIT),
+]
+# Quem responde é o titular, sem papel na composição (rights/tests/test_views.py).
+EXEMPT.add("rights:share_respond")
+
+
+@pytest.mark.parametrize("route", RIGHTS_ROUTES, ids=str)
+def test_rights_routes(client, user, other_user, route):
+    song = CompositionFactory(by=user)
+    split = draft(song, user, (person(user), "other", "100"))
+    world = {"song": song.pk, "split": split.pk}
+
+    assert request(client, route, world).url.startswith(reverse("accounts:login"))
+    client.force_login(other_user)
+    assert request(client, route, world).status_code == 404
+    member = join(song, other_user, Role.VIEWER)
+    assert request(client, route, world).status_code == (404 if route.method == READ else 403)
+    member.role = Role.EDITOR
+    member.save()
+    assert request(client, route, world).status_code == (200 if route.method == READ else 403)
+    client.force_login(user)
+    if "split" in route.args:
+        # A divisão de uma música não abre pela URL de outra.
+        mixed = {**world, "song": CompositionFactory(by=user).pk}
+        assert request(client, route, mixed).status_code == 404
+    if route.name != "rights:share_row":  # precisa do contador do formulário (test_views.py)
+        assert request(client, route, world).status_code in (200, 302)
+
+
 def test_table_is_complete():
     names = set()
-    for namespace in ("compositions", "files", "projects", "workflow", "releases", "streaming"):
+    for namespace in (
+        "compositions",
+        "files",
+        "projects",
+        "workflow",
+        "releases",
+        "streaming",
+        "rights",
+    ):
         _prefix, resolver = get_resolver().namespace_dict[namespace]
         for name, matches in resolver.reverse_dict.lists():
             if isinstance(name, str) and any(params for match in matches for _, params in match[0]):
                 names.add(f"{namespace}:{name}")
 
-    assert names == {route.name for route in ROUTES + RELEASE_ROUTES + IMPORT_ROUTES} | EXEMPT
+    assert (
+        names
+        == {route.name for route in ROUTES + RELEASE_ROUTES + IMPORT_ROUTES + RIGHTS_ROUTES}
+        | EXEMPT
+    )

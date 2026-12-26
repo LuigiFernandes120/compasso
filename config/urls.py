@@ -14,6 +14,7 @@ urlpatterns = [
     path("", include("apps.workflow.urls")),
     path("", include("apps.releases.urls")),
     path("", include("apps.streaming.urls")),
+    path("", include("apps.rights.urls")),
     path("", include("apps.core.urls")),
 ]
 

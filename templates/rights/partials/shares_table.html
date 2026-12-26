@@ -1,0 +1,16 @@
+{% load i18n core_tags %}
+{# Participações de uma divisão. Espera `split`. #}
+<div class="table-responsive"><table class="table table-compact align-middle mb-0">
+  <thead><tr><th>{% translate "Participante" %}</th><th>{% translate "Papel" %}</th><th class="text-end">%</th><th>{% translate "Aceite" %}</th></tr></thead>
+  <tbody>
+    {% for share in split.shares.all %}
+      <tr>
+        <td>{{ share.participant.name }}</td><td>{{ share.get_role_display }}</td>
+        <td class="text-end font-monospace">{{ share.percentage|percent }}</td>
+        {# No rascunho só interessa a resposta dada ao envio anterior. #}
+        <td>{% if not split.is_draft or share.responded_at %}{% include "components/badge_status.html" with value=share.acceptance label=share.get_acceptance_display %}{% if share.responded_at %} <span class="small text-body-secondary">{{ share.responded_at|date:"d/m/Y" }}</span>{% endif %}{% else %}—{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="4" class="text-body-secondary">{% translate "Nenhum participante ainda." %}</td></tr>{% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="2">{% translate "Total" %}</th><th class="text-end font-monospace">{{ split.total|percent }}</th><td></td></tr></tfoot>
+</table></div>

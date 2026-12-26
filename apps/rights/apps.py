@@ -8,3 +8,21 @@ class RightsConfig(AppConfig):
     name = "apps.rights"
     label = "rights"
     verbose_name = _("Direitos e royalties")
+
+    def ready(self):
+        from apps.compositions.tabs import CompositionTab, register_tab
+        from apps.projects.permissions import Action
+
+        from . import views
+
+        register_tab(
+            CompositionTab(
+                slug="direitos",
+                label=_("Direitos"),
+                icon="file-earmark-text",
+                template="rights/partials/tab.html",
+                context=views.tab_context,
+                order=67,
+                action=Action.VIEW_RIGHTS,
+            )
+        )

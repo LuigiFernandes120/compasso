@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n core_tags %}
+{% block title %}{% translate "Meus direitos" %}{% endblock %}
+{% block content %}
+  <h1 class="h3 mb-1">{% translate "Meus direitos" %}</h1>
+  <p class="text-body-secondary">{% translate "Suas participações nas divisões de direitos. Você só vê a sua parte." %}</p>
+  <div class="card"><div class="card-body">
+    {% if page_obj.object_list %}
+      <div class="table-responsive"><table class="table table-compact align-middle mb-0">
+        <thead><tr><th>{% translate "Composição" %}</th><th>{% translate "Divisão" %}</th><th>{% translate "Papel" %}</th><th class="text-end">%</th><th>{% translate "Vale a partir de" %}</th><th>{% translate "Situação" %}</th><th>{% translate "Sua resposta" %}</th></tr></thead>
+        <tbody>
+          {% for share in page_obj.object_list %}
+            {% with split=share.split %}
+              <tr>
+                <td>{% if split.composition_id in visible %}<a href="{{ split.composition.get_absolute_url }}">{{ split.composition.title }}</a>{% else %}{{ split.composition.title }}{% endif %}</td>
+                <td>{{ split.get_kind_display }}</td><td>{{ share.get_role_display }}</td>
+                <td class="text-end font-monospace">{{ share.percentage|percent }}</td>
+                <td>{{ split.effective_from|date_br }}</td>
+                <td>{% include "components/badge_status.html" with value=split.status label=split.get_status_display %}</td>
+                <td>
+                  {% if split.status == "pending_acceptance" and share.acceptance == "pending" %}
+                    <form method="post" action="{% url 'rights:share_respond' share.pk %}" class="d-flex gap-2">{% csrf_token %}
+                      <button type="submit" name="answer" value="accept" class="btn btn-sm btn-primary">{% translate "Aceitar" %}</button>
+                      <button type="submit" name="answer" value="decline" class="btn btn-sm btn-outline-danger">{% translate "Recusar" %}</button>
+                    </form>
+                  {% elif share.acceptance == "not_applicable" %}<span class="small text-body-secondary">{% translate "Não foi pedida" %}</span>
+                  {% else %}{% include "components/badge_status.html" with value=share.acceptance label=share.get_acceptance_display %}{% endif %}
+                </td>
+              </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table></div>
+      {% include "components/pagination.html" %}
+    {% else %}
+      {% translate "Nenhuma participação ainda." as t %}
+      {% translate "Ela aparece aqui quando alguém incluir você numa divisão e vincular seu cadastro à sua conta." as text %}
+      {% include "components/empty_state.html" with icon="file-earmark-text" title=t text=text %}
+    {% endif %}
+  </div></div>
+{% endblock %}

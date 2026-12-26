@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Divisão de direitos" %}{% endblock %}
+{% block content %}
+  <nav class="small mb-2"><a href="{% url 'compositions:tab' composition.pk 'direitos' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ composition.title }}</a></nav>
+  <h1 class="h3 mb-1">{% if split %}{% translate "Editar rascunho" %}{% else %}{% translate "Nova divisão" %}{% endif %}: {{ kind_label }}</h1>
+  <p class="text-body-secondary">{% if copied %}{% translate "Copiada da divisão vigente, que continua no histórico." %}{% else %}{% translate "Quem detém quanto, somando 100%." %}{% endif %}</p>
+  <form method="post" class="card" novalidate><div class="card-body">
+    {% csrf_token %}
+    {% if error %}<div class="alert alert-danger py-2" role="alert">{{ error }}</div>{% endif %}
+    {% for item in formset.non_form_errors %}<div class="alert alert-danger py-2" role="alert">{{ item }}</div>{% endfor %}
+    <div class="row"><div class="col-md-4">{% include "components/form_field.html" with field=form.effective_from %}</div></div>
+    {{ formset.management_form }}
+    <div id="share-rows" data-share-rows>
+      {% for row in formset.rows %}{% include "rights/partials/share_row_fields.html" %}{% endfor %}
+    </div>
+    <button type="button" class="btn btn-outline-primary btn-sm" hx-get="{% url 'rights:share_row' composition.pk kind_slug %}" hx-include="[name='shares-TOTAL_FORMS']" hx-params="shares-TOTAL_FORMS" hx-target="#share-rows" hx-swap="beforeend"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Adicionar participante" %}</button>
+    <p class="mt-3 mb-3 fw-semibold" data-share-total aria-live="polite" data-missing="{% translate 'faltam' %}" data-over="{% translate 'sobram' %}" data-label="{% translate 'Total' %}"></p>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" name="submit" value="1" class="btn btn-primary">{% translate "Salvar e enviar para aceite" %}</button>
+      <button type="submit" class="btn btn-outline-secondary">{% translate "Salvar rascunho" %}</button>
+      <a class="btn btn-link" href="{% url 'compositions:tab' composition.pk 'direitos' %}">{% translate "Cancelar" %}</a>
+    </div>
+    <p class="small text-body-secondary mt-2 mb-0">{% translate "Depois de enviada, a divisão não muda mais: para alterá-la, crie outra." %}</p>
+  </div></form>
+  {% include "profiles/partials/participant_quick_modal.html" with target_select="[data-new-participant]" %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/rights.js' %}" defer></script>{% endblock %}

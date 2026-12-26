@@ -1,0 +1,30 @@
+{% load i18n l10n %}
+{# Uma participação. Espera `row` (ShareForm). Remover é só tirar a linha da página (js/rights.js). #}
+<div class="row g-2 align-items-start mb-3 cp-share-row" data-share-row>
+  {% for error in row.non_field_errors %}<div class="col-12 text-danger small">{{ error }}</div>{% endfor %}
+  <div class="col-md-5">
+    <label class="form-label small" for="{{ row.participant.id_for_label }}">{% translate "Participante" %}</label>
+    <input type="search" name="q" class="form-control form-control-sm mb-1" autocomplete="off" placeholder="{% translate 'Buscar participante…' %}" aria-label="{% translate 'Buscar participante' %}"
+           hx-get="{% url 'profiles:participant_search' %}" hx-trigger="input changed delay:300ms, search" hx-target="next select" hx-swap="innerHTML">
+    <select name="{{ row.participant.html_name }}" id="{{ row.participant.id_for_label }}" class="form-select{% if row.participant.errors %} is-invalid{% endif %}" data-share-participant>
+      <option value="">{% translate "Escolha…" %}</option>
+      {% for option in row.options %}<option value="{{ option.pk|unlocalize }}"{% if option.is_chosen %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+    </select>
+    {% for error in row.participant.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    <button type="button" class="btn btn-link btn-sm px-0" data-new-participant-button data-bs-toggle="modal" data-bs-target="#participant-quick-modal"><i class="bi bi-plus-lg" aria-hidden="true"></i> {% translate "Cadastrar novo participante" %}</button>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small" for="{{ row.role.id_for_label }}">{% translate "Papel" %}</label>
+    {{ row.role }}
+    {% for error in row.role.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small" for="{{ row.percentage.id_for_label }}">{% translate "Percentual" %}</label>
+    <div class="input-group">{{ row.percentage }}<span class="input-group-text">%</span></div>
+    {% for error in row.percentage.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  </div>
+  <div class="col-md-1">
+    <span class="form-label small d-block" aria-hidden="true">&nbsp;</span>
+    <button type="button" class="btn btn-link text-danger" data-share-remove title="{% translate 'Remover linha' %}"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">{% translate "Remover linha" %}</span></button>
+  </div>
+</div>

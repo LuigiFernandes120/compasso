@@ -1,0 +1,64 @@
+{% load i18n l10n core_tags %}
+{# Aba "Direitos": as divisões que valem hoje e o histórico completo. #}
+<div class="row g-4 mb-4">
+  {% for slug, label, split in cards %}
+    <div class="col-xl-6"><div class="card h-100"><div class="card-body">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="h5 mb-0">{{ label }}</h2>
+        {% if can_edit %}<a class="btn btn-sm btn-outline-primary" href="{% url 'rights:split_create' composition.pk slug %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Nova divisão" %}</a>{% endif %}
+      </div>
+      {% if split %}
+        <p class="small text-body-secondary">{% include "components/badge_status.html" with value="active" label=_("Vigente") %} {% translate "desde" %} {{ split.effective_from|date_br }}</p>
+        {% include "rights/partials/shares_table.html" %}
+      {% else %}
+        {% translate "Nenhuma divisão vigente hoje." as t %}
+        {% include "components/empty_state.html" with icon="pie-chart" title=t %}
+      {% endif %}
+    </div></div></div>
+  {% endfor %}
+</div>
+{% if without_account %}
+  <div class="alert alert-info small" role="note">
+    {% blocktranslate with names=without_account|join:", " %}Sem conta no Compasso: {{ names }}. A participação vale sem aceite. Para colaborar também na música, dá para convidar para a plataforma.{% endblocktranslate %}
+    <a href="{% url 'compositions:tab' composition.pk 'compartilhamento' %}">{% translate "Convidar em Compartilhamento" %}</a>
+  </div>
+{% endif %}
+<h2 class="h5 mb-3">{% translate "Histórico" %}</h2>
+{% for split in splits %}
+  <article class="card mb-3"><div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h3 class="h6 mb-0">{{ split.get_kind_display }}, {% translate "a partir de" %} {{ split.effective_from|date_br }}</h3>
+      {% include "components/badge_status.html" with value=split.status label=split.get_status_display %}
+      <span class="small text-body-secondary">{% translate "Criada por" %} {{ split.created_by.get_full_name|default:_("alguém") }} {% translate "em" %} {{ split.created_at|date:"d/m/Y H:i" }}</span>
+      {% if can_edit %}
+        <div class="d-flex gap-2 ms-auto">
+          {% if split.is_draft %}
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'rights:split_edit' composition.pk split.pk %}">{% translate "Editar" %}</a>
+            <form method="post" action="{% url 'rights:split_submit' composition.pk split.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-primary">{% translate "Enviar para aceite" %}</button></form>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-split-{{ split.pk|unlocalize }}">{% translate "Excluir" %}</button>
+          {% elif split.status == "pending_acceptance" %}
+            <form method="post" action="{% url 'rights:split_withdraw' composition.pk split.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Retirar envio" %}</button></form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+    <details{% if split.status == "draft" or split.status == "pending_acceptance" %} open{% endif %}>
+      <summary class="small mb-2">{% translate "Participações e eventos" %}</summary>
+      {% include "rights/partials/shares_table.html" %}
+      <ul class="list-unstyled small text-body-secondary mt-3 mb-0">
+        {% for event in split.events %}<li>{{ event.created_at|date:"d/m/Y H:i" }} · {{ event.summary }}</li>{% endfor %}
+      </ul>
+    </details>
+    {% if can_edit and split.is_draft %}
+      {% url "rights:split_delete" composition.pk split.pk as delete_url %}
+      {% translate "Excluir este rascunho?" as delete_title %}
+      {% translate "As participações digitadas nele se perdem." as delete_message %}
+      {% translate "Excluir rascunho" as delete_label %}
+      {% with key=split.pk|unlocalize %}{% with modal_id="delete-split-"|add:key %}
+        {% include "components/confirm_modal.html" with title=delete_title message=delete_message action_url=delete_url confirm_label=delete_label %}
+      {% endwith %}{% endwith %}
+    {% endif %}
+  </div></article>
+{% empty %}
+  <p class="text-body-secondary">{% translate "Nenhuma divisão registrada ainda." %}</p>
+{% endfor %}

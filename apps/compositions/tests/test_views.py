@@ -290,6 +290,7 @@ class TestDetail:
             "fluxo",
             "tarefas",
             "metricas",
+            "direitos",
             "comentarios",
             "atividade",
             "compartilhamento",
