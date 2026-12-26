@@ -1,4 +1,6 @@
 import io
+import struct
+import zlib
 
 import pytest
 from django import forms
@@ -160,3 +162,25 @@ def test_delete_replaced_file_keeps_unchanged():
     delete_replaced_file("", Field())
 
     assert default_storage.exists(old)
+
+
+def test_decompression_bomb_is_a_form_error_and_not_a_crash():
+    """Muito acima do teto, é o próprio Pillow que recusa, com um erro fora de `OSError`."""
+
+    def chunk(kind, data):
+        return (
+            struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        )
+
+    header = struct.pack(">IIBBBBB", 30_000, 30_000, 8, 2, 0, 0, 0)
+    content = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(b""))
+        + chunk(b"IEND", b"")
+    )
+
+    with pytest.raises(ValidationError) as caught:
+        process_image(SimpleUploadedFile("bomba.png", content))
+
+    assert caught.value.code == "invalid_image"

@@ -68,6 +68,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     # No começo, para valer também nas respostas dos middlewares abaixo (413, redirecionamentos).
     "apps.core.middleware.RobotsMiddleware",
+    "apps.core.middleware.ContentSecurityPolicyMiddleware",
     # Antes do CSRF, que lê o corpo inteiro da requisição para achar o token.
     "apps.core.middleware.UploadLimitMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

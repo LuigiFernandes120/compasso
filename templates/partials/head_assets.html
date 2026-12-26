@@ -1,10 +1,14 @@
 {% load static %}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{# Sem `eval` nem estilos embutidos pelo HTMX: ver a política de conteúdo no middleware. #}
+<meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false}'>
 {% include "partials/theme_init.html" %}
+<link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
 <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
 <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
 <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
 <script src="{% static 'js/theme.js' %}" defer></script>
+<script src="{% static 'js/confirm.js' %}" defer></script>

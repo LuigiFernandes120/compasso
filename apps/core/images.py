@@ -34,6 +34,14 @@ FORMATS = {
     "PNG": ({".png"}, ".png"),
     "WEBP": ({".webp"}, ".webp"),
 }
+# O Pillow recusa sozinho as imagens muito acima do teto, com um erro que não é `OSError`.
+IMAGE_ERRORS = (
+    UnidentifiedImageError,
+    Image.DecompressionBombError,
+    OSError,
+    SyntaxError,
+    ValueError,
+)
 ALLOWED_EXTENSIONS = sorted(ext for exts, _ext in FORMATS.values() for ext in exts)
 
 
@@ -57,12 +65,13 @@ def process_image(upload, *, max_bytes=MAX_UPLOAD_BYTES, max_side=MAX_SIDE) -> C
 
     upload.seek(0)
     try:
-        with Image.open(upload) as probe:
+        # `formats`: os outros leitores do Pillow (TIFF, PSD...) nem chegam a ver o arquivo.
+        with Image.open(upload, formats=list(FORMATS)) as probe:
             detected = probe.format
             width, height = probe.size
             # verify() confere a estrutura do arquivo sem decodificar os pixels.
             probe.verify()
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
+    except IMAGE_ERRORS as exc:
         raise ValidationError(
             _("O arquivo não é uma imagem válida."), code="invalid_image"
         ) from exc
@@ -79,7 +88,7 @@ def process_image(upload, *, max_bytes=MAX_UPLOAD_BYTES, max_side=MAX_SIDE) -> C
 
     # verify() deixa o objeto inutilizável: é preciso abrir de novo para ler os pixels.
     upload.seek(0)
-    with Image.open(upload) as original:
+    with Image.open(upload, formats=list(FORMATS)) as original:
         # Aplica a rotação indicada no EXIF antes de descartá-lo, senão fotos de celular
         # ficariam de lado.
         image = ImageOps.exif_transpose(original)

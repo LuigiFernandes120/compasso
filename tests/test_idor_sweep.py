@@ -11,7 +11,9 @@ alguma ficar de fora. Para cada uma, conferimos:
 
 Os lançamentos têm tabela e papéis próprios (`RELEASE_ROUTES`), que vêm do artista; as
 importações (`IMPORT_ROUTES`) são só de quem enviou; os direitos (`RIGHTS_ROUTES`) exigem editor
-para ler e administrador para escrever.
+para ler e administrador para escrever; perfis artísticos, vínculos, participantes e lixeira estão
+em `PEOPLE_ROUTES`. A tabela completa cobre **todos** os apps (fase 20): o que segue outra regra
+fica em `EXEMPT`, com o teste que o cobre.
 """
 
 from dataclasses import dataclass, field
@@ -19,14 +21,15 @@ from datetime import date
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.urls import get_resolver, reverse
+from django.urls import URLResolver, get_resolver, reverse
 
 from apps.accounts.tests.factories import UserFactory
 from apps.compositions import services as compositions
 from apps.compositions.tests.factories import CompositionFactory
 from apps.compositions.tests.files import PDF, upload, wav_bytes
 from apps.finance.tests.factories import spend
-from apps.profiles.models import Participant
+from apps.profiles.models import ArtistMember, Participant
+from apps.profiles.services import invite_manager
 from apps.projects import services as projects
 from apps.projects.permissions import Role
 from apps.projects.tests.factories import ProjectFactory, join
@@ -488,34 +491,138 @@ def test_finance_routes(client, user, other_user, media_root, route):
 EXEMPT.add("notifications:open")
 
 
-def test_table_is_complete():
-    names = set()
-    for namespace in (
-        "compositions",
-        "files",
-        "projects",
-        "workflow",
-        "releases",
-        "streaming",
-        "rights",
-        "finance",
-        "notifications",
-    ):
-        _prefix, resolver = get_resolver().namespace_dict[namespace]
-        for name, matches in resolver.reverse_dict.lists():
-            if isinstance(name, str) and any(params for match in matches for _, params in match[0]):
-                names.add(f"{namespace}:{name}")
+# --- Perfis artísticos, vínculos, participantes e lixeira (fase 20) ---------------------
 
-    assert (
-        names
-        == {
-            route.name
-            for route in ROUTES
-            + RELEASE_ROUTES
-            + IMPORT_ROUTES
-            + RIGHTS_ROUTES
-            + REVENUE_ROUTES
-            + FINANCE_ROUTES
-        }
-        | EXEMPT
+ARTIST, LINK = ("artist",), ("artist", "link")
+OWNER, ANY_MEMBER, ADDRESSEE = "owner", "member", "addressee"
+PEOPLE_ROUTES = [
+    (Route("profiles:artist_detail", READ, ARTIST), ANY_MEMBER),
+    (Route("releases:artist", READ, ARTIST), ANY_MEMBER),
+    (Route("streaming:artist", READ, ARTIST), ANY_MEMBER),
+    (Route("profiles:artist_edit", READ, ARTIST), OWNER),
+    (Route("profiles:artist_edit", WRITE, ARTIST), OWNER),
+    (Route("profiles:artist_platform_links", READ, ARTIST), OWNER),
+    (Route("profiles:artist_platform_links", WRITE, ARTIST), OWNER),
+    (Route("profiles:artist_public", READ, ARTIST), OWNER),
+    (Route("profiles:artist_public", WRITE, ARTIST), OWNER),
+    (Route("profiles:artist_preview", READ, ARTIST), OWNER),
+    (Route("profiles:artist_links", READ, ARTIST), OWNER),
+    (Route("profiles:artist_links", WRITE, ARTIST), OWNER),
+    (Route("profiles:member_add", WRITE, ARTIST), OWNER),
+    (Route("profiles:member_remove", WRITE, ("artist", "member")), OWNER),
+    (Route("profiles:artist_transfer", WRITE, ARTIST), OWNER),
+    (Route("profiles:artist_trash", WRITE, ARTIST), OWNER),
+    (Route("profiles:artist_leave", WRITE, ARTIST), ANY_MEMBER),
+    (Route("profiles:link_flags", WRITE, LINK), OWNER),
+    (Route("profiles:link_revoke", WRITE, LINK), OWNER),
+    # Só quem recebeu o convite responde; nem o responsável pelo artista aceita por ele.
+    (Route("profiles:link_accept", WRITE, ("link",)), ADDRESSEE),
+    (Route("profiles:link_decline", WRITE, ("link",)), ADDRESSEE),
+    # Participantes e lixeira são de uma pessoa só: para o outro membro, nada disso existe.
+    (Route("profiles:participant_edit", READ, ("person",)), "private"),
+    (Route("profiles:participant_edit", WRITE, ("person",)), "private"),
+    (Route("profiles:participant_link", WRITE, ("person",)), "private"),
+    (Route("profiles:participant_unlink", WRITE, ("person",)), "private"),
+    (Route("profiles:participant_delete", WRITE, ("person",)), "private"),
+    (Route("core:trash_restore", WRITE, ("=compositions.composition", "trashed")), "private"),
+    (Route("core:trash_purge", READ, ("=compositions.composition", "trashed")), "private"),
+    (Route("core:trash_purge", WRITE, ("=compositions.composition", "trashed")), "private"),
+]
+EXEMPT -= {"releases:artist", "streaming:artist"}
+EXEMPT |= {
+    # Públicas de propósito, só do que o artista liberou (profiles/tests/test_public_pages.py).
+    "profiles:public_page",
+    "profiles:public_photo",
+    "profiles:public_cover",
+    # Acesso pelo token assinado, e não por id (accounts/tests).
+    "accounts:password_reset_confirm",
+    "accounts:email_change_confirm",
+    # Fotos de perfil: qualquer pessoa logada; capas, só quem vê o disco (core/tests/test_media.py).
+    "core:image",
+    # Gráficos do próprio usuário: o argumento é o nome do gráfico (test_protected_urls.py).
+    "streaming:chart_data",
+    "rights:report_chart",
+    "finance:chart_data",
+}
+
+
+@pytest.mark.parametrize(("route", "rule"), PEOPLE_ROUTES, ids=str)
+def test_people_routes(client, user, route, rule):
+    artist = ReleaseFactory(by=user).artist_profile
+    member, addressee, stranger = UserFactory(), UserFactory(), UserFactory()
+    trashed = CompositionFactory(by=user)
+    trashed.soft_delete()
+    world = {
+        "artist": artist.pk,
+        "member": join_artist(artist, member).pk,
+        "link": invite_manager(artist, email=addressee.email, by=user).pk,
+        "person": Participant.objects.create(created_by=user, name="Rui").pk,
+        "trashed": trashed.pk,
+    }
+
+    def status(person):
+        client.force_login(person)
+        return request(client, route, world).status_code
+
+    assert request(client, route, world).status_code == 302
+    assert status(stranger) == 404
+    if rule == ADDRESSEE:
+        assert (status(user), status(member), status(addressee)) == (404, 404, 302)
+        return
+    assert status(member) == {OWNER: 403, ANY_MEMBER: 200, "private": 404}[rule] or (
+        route.name == "profiles:artist_leave"
+        and not ArtistMember.objects.filter(user=member).exists()
     )
+    assert status(user) in (200, 302)
+
+
+def test_link_of_another_artist_gets_404(auth_client, user):
+    """Dono de um artista não alcança o vínculo ou o membro de outro trocando o id."""
+    mine, other = ReleaseFactory(by=user).artist_profile, ReleaseFactory().artist_profile
+    link = invite_manager(other, email=UserFactory().email, by=other.memberships.get().user)
+    member = join_artist(other, UserFactory())
+
+    for name, child in (
+        ("link_flags", link),
+        ("link_revoke", link),
+        ("member_remove", member),
+    ):
+        url = reverse(f"profiles:{name}", args=[mine.pk, child.pk])
+        assert auth_client.post(url).status_code == 404, name
+
+
+# --- A tabela tem todas as rotas -------------------------------------------------------
+
+
+def _routes(resolver, prefix=""):
+    """Nome de cada rota que recebe argumento, incluindo os da parte incluída (`include`)."""
+    for pattern in resolver.url_patterns:
+        if isinstance(pattern, URLResolver):
+            space = f"{prefix}{pattern.namespace}:" if pattern.namespace else prefix
+            inherited = bool(pattern.pattern.converters)
+            for name, has_args in _routes(pattern, space):
+                yield name, has_args or inherited
+        else:
+            yield f"{prefix}{pattern.name}", bool(pattern.pattern.converters)
+
+
+def test_table_is_complete():
+    # O Admin tem regra própria: só superusuário (accounts/tests).
+    names = {
+        name
+        for name, has_args in _routes(get_resolver())
+        if has_args and not name.startswith("admin:")
+    }
+
+    swept = {
+        route.name
+        for route in ROUTES
+        + RELEASE_ROUTES
+        + IMPORT_ROUTES
+        + RIGHTS_ROUTES
+        + REVENUE_ROUTES
+        + FINANCE_ROUTES
+        + [route for route, _rule in PEOPLE_ROUTES]
+    }
+    assert names == swept | EXEMPT
+    assert not swept & EXEMPT

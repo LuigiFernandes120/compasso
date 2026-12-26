@@ -56,3 +56,34 @@ class RobotsMiddleware:
         if not request.path.startswith(PUBLIC_PREFIXES):
             response["X-Robots-Tag"] = "noindex, nofollow"
         return response
+
+
+# Tudo vem do próprio site (não há CDN). Scripts embutidos no HTML e `eval` ficam proibidos: um
+# trecho injetado por alguém não executa. Os estilos embutidos continuam liberados porque o
+# Chart.js e alguns templates usam o atributo `style`.
+CONTENT_SECURITY_POLICY = "; ".join(
+    (
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:",  # ícones do Bootstrap são SVGs dentro do CSS
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    )
+)
+
+
+class ContentSecurityPolicyMiddleware:
+    """`Content-Security-Policy` em todas as respostas (docs/seguranca.md)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        # A página de erro do modo de desenvolvimento usa scripts embutidos.
+        if not (settings.DEBUG and response.status_code >= 500):
+            response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+        return response
