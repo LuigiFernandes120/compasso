@@ -72,7 +72,19 @@
     {% translate "Resumo de métricas" as t %}{% translate "Sem métricas registradas." as e %}
     <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
       <div class="card-header"><i class="bi bi-graph-up" aria-hidden="true"></i> {{ t }}</div>
-      <div class="card-body">{% include "components/empty_state.html" with icon="bar-chart" title=e %}</div>
+      <div class="card-body">
+        {% if metrics %}
+          <div class="small text-body-secondary">{% translate "Streams em" %} {{ metrics.month|date:"m/Y" }}</div>
+          <div class="cp-stat">{{ metrics.total }}</div>
+          <div class="small mb-3">
+            {% if metrics.change is None %}<span class="text-body-secondary">{% translate "Sem registro do mês anterior para comparar." %}</span>
+            {% else %}{% include "streaming/partials/change.html" with change=metrics.change percent=metrics.percent %} {% translate "em relação ao mês anterior" %}{% endif %}
+          </div>
+          <a href="{% url 'streaming:dashboard' %}">{% translate "Abrir o painel" %}</a>
+        {% else %}
+          {% include "components/empty_state.html" with icon="bar-chart" title=e %}
+        {% endif %}
+      </div>
     </div></div>
 
     {% translate "Próximos lançamentos" as t %}{% translate "Nenhum lançamento planejado." as e %}

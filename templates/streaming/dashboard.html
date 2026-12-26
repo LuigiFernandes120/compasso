@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Painel" %}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h3 mb-1">{% translate "Painel" %}</h1>
+      <p class="text-body-secondary mb-0">{% translate "Os números das músicas e dos artistas que você acompanha." %}</p>
+    </div>
+    <a class="btn btn-outline-primary" href="{% url 'streaming:import_new' %}"><i class="bi bi-file-earmark-arrow-up me-1" aria-hidden="true"></i>{% translate "Importar planilha" %}</a>
+  </div>
+
+  {# O formulário fica fora do trecho trocado: não perde o foco nem a busca de músicas a cada filtro. #}
+  <form method="get" action="{% url 'streaming:dashboard' %}" class="card mb-4 cp-dashboard-filters" data-dashboard-filters novalidate
+        hx-get="{% url 'streaming:dashboard' %}" hx-trigger="change, submit" hx-target="#dashboard-results" hx-swap="outerHTML"
+        hx-indicator="#dashboard-results, #cp-loading-bar" hx-replace-url="true" hx-sync="this:replace">
+    <div class="card-body pb-0">
+      <div class="row g-3">
+        <div class="col-sm-6 col-xl">{% include "components/form_field.html" with field=form.periodo %}</div>
+        <div class="col-sm-6 col-xl">{% include "components/form_field.html" with field=form.granularidade %}</div>
+        <div class="col-sm-6 col-xl">{% include "components/form_field.html" with field=form.metrica %}</div>
+        <div class="col-sm-6 col-xl">{% include "components/form_field.html" with field=form.artista %}</div>
+        <div class="col-sm-6 col-xl">{% include "components/form_field.html" with field=form.lancamento %}</div>
+      </div>
+      <div class="row g-3 cp-custom-dates">
+        <div class="col-sm-3">{% include "components/form_field.html" with field=form.de %}</div>
+        <div class="col-sm-3">{% include "components/form_field.html" with field=form.ate %}</div>
+      </div>
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6 mb-1">{% translate "Plataformas" %} <span class="small text-body-secondary">{% translate "(nenhuma marcada = todas)" %}</span></legend>
+        {% for option in form.plataforma %}
+          <div class="form-check form-check-inline">{{ option.tag }} <label class="form-check-label" for="{{ option.id_for_label }}">{{ option.choice_label }}</label></div>
+        {% endfor %}
+      </fieldset>
+      <details class="mb-3"{% if filters.tracks %} open{% endif %}>
+        <summary>{% translate "Escolher músicas" %} <span class="small text-body-secondary">{% translate "(nenhuma marcada = todas)" %}</span></summary>
+        <fieldset class="mt-2">
+          <legend class="visually-hidden">{% translate "Músicas" %}</legend>
+          <input type="search" class="form-control form-control-sm mb-2" data-track-search autocomplete="off"
+                 placeholder="{% translate 'Buscar música' %}" aria-label="{% translate 'Buscar música' %}">
+          <div class="cp-track-options">
+            {% for option in form.musica %}
+              <div class="form-check" data-track-option>{{ option.tag }} <label class="form-check-label" for="{{ option.id_for_label }}">{{ option.choice_label }}</label></div>
+            {% empty %}
+              <p class="small text-body-secondary mb-0">{% translate "Nenhuma música com métricas ainda." %}</p>
+            {% endfor %}
+          </div>
+        </fieldset>
+      </details>
+      <div class="d-flex gap-2 mb-3">
+        <noscript><button type="submit" class="btn btn-primary btn-sm">{% translate "Filtrar" %}</button></noscript>
+        <a class="btn btn-link btn-sm px-0" href="{% url 'streaming:dashboard' %}">{% translate "Limpar filtros" %}</a>
+      </div>
+    </div>
+  </form>
+
+  {% include "streaming/partials/dashboard_results.html" %}
+{% endblock %}
+{% block extra_js %}
+  <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+  <script src="{% static 'js/charts.js' %}" defer></script>
+{% endblock %}

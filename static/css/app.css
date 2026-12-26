@@ -42,6 +42,14 @@
   --bs-tertiary-bg: #eeeef6;
 
   --cp-surface: #ffffff;
+
+  /* Séries dos gráficos, em ordem fixa. Tons conferidos para daltonismo e contraste de
+     3:1 com o cartão, em cada tema: não troque um sem conferir os vizinhos. */
+  --cp-chart-1: #7c5cff;
+  --cp-chart-2: #0d9488;
+  --cp-chart-3: #d97706;
+  --cp-chart-4: #2a78d6;
+  --cp-chart-5: #db2777;
   --cp-sidebar-bg: var(--cp-navy);
   --cp-sidebar-fg: #c9cbe3;
   --cp-sidebar-muted: #7d82a8;
@@ -68,6 +76,11 @@
   --bs-body-color: #dfe1f2;
 
   --cp-surface: var(--cp-navy-2);
+  --cp-chart-1: #8b72f5;
+  --cp-chart-2: #14a594;
+  --cp-chart-3: #c98500;
+  --cp-chart-4: #3987e5;
+  --cp-chart-5: #d55181;
   --cp-sidebar-bg: #0a0c1b;
   --cp-sidebar-fg: #c9cbe3;
   --cp-sidebar-muted: #6f7499;
@@ -907,4 +920,38 @@ html:not([data-tasks="kanban"]) .cp-task-kanban {
   color: var(--bs-secondary-color);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* ---------------------------------------------------------------------------
+ * 12. Fase 13: painel de métricas
+ * ------------------------------------------------------------------------- */
+.cp-stat {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Altura fixa: o Chart.js ocupa o espaço do contêiner, que não pode depender dele. */
+.cp-chart {
+  position: relative;
+  height: 18rem;
+}
+
+.cp-chart-data {
+  max-height: 16rem;
+  overflow: auto;
+}
+
+.cp-track-options {
+  max-height: 10rem;
+  overflow-y: auto;
+}
+
+/* As datas só aparecem quando o período é livre. */
+.cp-dashboard-filters:not(:has(option[value="livre"]:checked)) .cp-custom-dates {
+  display: none;
+}
+
+.cp-dashboard-results.htmx-request {
+  opacity: 0.6;
 }

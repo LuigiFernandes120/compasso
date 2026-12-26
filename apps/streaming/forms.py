@@ -1,17 +1,22 @@
-"""Formulários das métricas: grade de um período, filtros do histórico e importação."""
+"""Formulários das métricas: grade de um período, filtros do histórico e do painel, importação."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.compositions.models import Composition
 from apps.core.forms import BootstrapFormMixin
+from apps.profiles.permissions import artists_with_metrics_for
+from apps.releases.models import Release
 
+from .dashboard import DashboardFilters
 from .importing.mapping import FIELDS
 from .importing.readers import EXTENSIONS, ReadError, read_table
-from .models import MAX_VALUE, Platform
-from .periods import Granularity, normalize
+from .models import MAX_VALUE, MetricType, Platform
+from .periods import Granularity, normalize, period_end
+from .selectors import entries_visible_to
 
 MONTH_FORMAT = "%Y-%m"
 
@@ -166,3 +171,122 @@ class ImportMappingForm(BootstrapFormMixin, forms.Form):
 
     def mapping(self) -> dict[str, str]:
         return {name: header for name, header in self.cleaned_data.items() if header}
+
+
+class DashboardFilterForm(BootstrapFormMixin, forms.Form):
+    """
+    Filtros do painel, lidos da URL. Nada é obrigatório: sem parâmetros, são os últimos 12
+    meses de tudo. As opções são só o que a pessoa vê; um id alheio é uma escolha inválida.
+    """
+
+    CUSTOM = "livre"
+    DEFAULT_MONTHS = "12"
+    MAX_YEARS = 10
+
+    periodo = forms.ChoiceField(
+        label=_("Período"),
+        required=False,
+        choices=[
+            ("3", _("Últimos 3 meses")),
+            ("6", _("Últimos 6 meses")),
+            (DEFAULT_MONTHS, _("Últimos 12 meses")),
+            (CUSTOM, _("Escolher datas")),
+        ],
+    )
+    de = forms.DateField(
+        label=_("De"),
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    ate = forms.DateField(
+        label=_("Até"),
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    granularidade = forms.ChoiceField(label=_("Agrupar por"), required=False)
+    metrica = forms.ChoiceField(
+        label=_("Métrica"),
+        required=False,
+        choices=[("", _("Todas")), *MetricType.choices],
+    )
+    artista = forms.ModelChoiceField(
+        label=_("Artista"), required=False, queryset=None, empty_label=_("Todos")
+    )
+    lancamento = forms.ModelChoiceField(
+        label=_("Lançamento"), required=False, queryset=None, empty_label=_("Todos")
+    )
+    plataforma = forms.ModelMultipleChoiceField(
+        label=_("Plataformas"),
+        required=False,
+        queryset=Platform.objects.all(),
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+    )
+    musica = forms.ModelMultipleChoiceField(
+        label=_("Músicas"),
+        required=False,
+        queryset=None,
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+    )
+
+    def __init__(self, data, *args, user, **kwargs):
+        # Os padrões entram nos dados, e não em `initial`: o formulário está sempre
+        # preenchido pela URL e ignoraria `initial`.
+        data = data.copy()
+        data.setdefault("periodo", self.DEFAULT_MONTHS)
+        data.setdefault("granularidade", Granularity.MONTH.value)
+        super().__init__(data, *args, **kwargs)
+        self.user = user
+        visible = entries_visible_to(user)
+        # Dia e semana só aparecem se houver registros assim.
+        used = set(visible.order_by().values_list("granularity", flat=True).distinct())
+        self.fields["granularidade"].choices = [
+            choice
+            for choice in Granularity.choices
+            if choice[0] == Granularity.MONTH or choice[0] in used
+        ]
+        self.fields["artista"].queryset = artists_with_metrics_for(user).order_by("stage_name")
+        self.fields["lancamento"].queryset = Release.objects.visible_to(user).order_by("title")
+        self.fields["musica"].queryset = Composition.objects.filter(
+            pk__in=visible.filter(composition__isnull=False).values("composition")
+        ).order_by("title", "pk")
+
+    def clean(self):
+        data = super().clean()
+        if data.get("periodo") != self.CUSTOM or self.errors:
+            return data
+        start, end = data.get("de"), data.get("ate")
+        if not (start and end):
+            self.add_error("de", _("Informe as duas datas."))
+        elif start > end:
+            self.add_error("ate", _("A data final não pode vir antes da inicial."))
+        elif end.year - start.year > self.MAX_YEARS:
+            self.add_error("ate", _("Escolha um intervalo de até 10 anos."))
+        return data
+
+    def _range(self) -> tuple[date, date]:
+        data = self.cleaned_data
+        granularity = data["granularidade"] or Granularity.MONTH
+        if data["periodo"] == self.CUSTOM:
+            # Um período que começou antes da data inicial, mas a contém, também entra.
+            return normalize(data["de"], granularity), data["ate"]
+        today = timezone.localdate()
+        months = int(data["periodo"] or self.DEFAULT_MONTHS)
+        index = today.year * 12 + today.month - months
+        start = date(index // 12, index % 12 + 1, 1)
+        # Até o fim do mês corrente, que já aceita registros (DA-075).
+        return start, period_end(today.replace(day=1), Granularity.MONTH)
+
+    def to_filters(self) -> DashboardFilters:
+        data = self.cleaned_data
+        start, end = self._range()
+        return DashboardFilters(
+            user=self.user,
+            start=start,
+            end=end,
+            granularity=data["granularidade"] or Granularity.MONTH.value,
+            metric=data["metrica"],
+            platforms=list(data["plataforma"]),
+            tracks=list(data["musica"]),
+            release=data["lancamento"],
+            artist=data["artista"],
+        )

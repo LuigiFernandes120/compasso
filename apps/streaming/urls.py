@@ -2,11 +2,14 @@
 
 from django.urls import path
 
-from . import import_views, views
+from . import dashboard_views, import_views, views
 
 app_name = "streaming"
 
 urlpatterns = [
+    path("painel/", dashboard_views.panel, name="dashboard"),
+    path("painel/api/<str:name>/", dashboard_views.chart_data, name="chart_data"),
+    path("painel/exportar/", dashboard_views.export, name="export"),
     # `kind`: "composicao" ou "artista".
     path("metricas/<str:kind>/<int:pk>/grade/", views.grid, name="grid"),
     path("metricas/registro/<int:pk>/excluir/", views.entry_delete, name="entry_delete"),

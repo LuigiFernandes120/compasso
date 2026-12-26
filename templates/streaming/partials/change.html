@@ -1,0 +1,5 @@
+{% load i18n l10n %}
+{# Variação com sinal e seta: a cor nunca é a única pista. Espera `change` e `percent` (ou None). #}
+{% if change > 0 %}<span class="text-success-emphasis fw-semibold"><i class="bi bi-arrow-up-right" aria-hidden="true"></i> +{{ change }}{% if percent is not None %} (+{{ percent }}%){% endif %}</span>
+{% elif change < 0 %}<span class="text-danger-emphasis fw-semibold"><i class="bi bi-arrow-down-right" aria-hidden="true"></i> {{ change }}{% if percent is not None %} ({{ percent }}%){% endif %}</span>
+{% else %}<span class="fw-semibold">{% translate "Sem variação" %}</span>{% endif %}

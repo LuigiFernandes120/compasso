@@ -52,6 +52,11 @@ def period_end(start: date, granularity: str) -> date:
     raise PeriodError(_("Granularidade inválida."))
 
 
+def short_label(start: date, granularity: str) -> str:
+    """Rótulo de eixo: "03/2026" no mês, "02/03/2026" (o início) no dia e na semana."""
+    return start.strftime("%m/%Y" if granularity == Granularity.MONTH else "%d/%m/%Y")
+
+
 def iter_periods(start: date, end: date, granularity: str) -> Iterator[date]:
     """Inícios dos períodos que tocam o intervalo [`start`, `end`], em ordem."""
     current = normalize(start, granularity)

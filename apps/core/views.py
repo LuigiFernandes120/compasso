@@ -38,12 +38,14 @@ class HomeView(TemplateView):
             from apps.compositions.selectors import in_progress
             from apps.projects.selectors import recent_activity
             from apps.releases.selectors import upcoming_releases
+            from apps.streaming.dashboard import home_summary
             from apps.workflow.selectors import my_pending_tasks, upcoming_deadlines
 
             context["in_progress"] = in_progress(self.request.user)
             context["my_tasks"] = my_pending_tasks(self.request.user)
             context["deadlines"] = upcoming_deadlines(self.request.user)
             context["releases"] = upcoming_releases(self.request.user)
+            context["metrics"] = home_summary(self.request.user)
             context["recent_activity"] = recent_activity(self.request.user)
         return context
 

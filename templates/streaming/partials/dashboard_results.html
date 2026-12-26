@@ -1,0 +1,57 @@
+{% load i18n core_tags %}
+{# Tudo o que depende dos filtros; trocado inteiro a cada mudança. hx-history: os números não vão para o localStorage. #}
+<div id="dashboard-results" class="cp-dashboard-results" hx-history="false" aria-live="polite">
+  {% if form.errors %}
+    <div class="alert alert-danger" role="alert">
+      <p class="fw-semibold mb-1">{% translate "Confira os filtros:" %}</p>
+      <ul class="mb-0">{% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}</ul>
+    </div>
+  {% else %}
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <p class="small text-body-secondary mb-0">{% translate "Período:" %} {{ filters.start|date_br }} {% translate "a" %} {{ filters.end|date_br }}</p>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'streaming:export' %}{% if query %}?{{ query }}{% endif %}"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Exportar CSV" %}</a>
+    </div>
+    <div class="row g-4 mb-4">
+      <div class="col-md-4"><div class="card h-100"><div class="card-body">
+        <h2 class="small text-body-secondary fw-normal mb-1">{% translate "Total de streams" %}</h2>
+        <div class="cp-stat">{{ total|default_if_none:"—" }}</div>
+        {% if total is None %}<div class="small text-body-secondary">{% translate "Nenhum registro no período." %}</div>{% endif %}
+      </div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body">
+        <h2 class="small text-body-secondary fw-normal mb-1">{% translate "Música mais reproduzida" %}</h2>
+        {% if top %}
+          <div class="cp-stat text-truncate"><a class="text-reset text-decoration-none" href="{% url 'compositions:detail' top.pk %}" title="{{ top.title }}">{{ top.title }}</a></div>
+          <div class="small text-body-secondary">{{ top.total }} {% translate "streams" %}</div>
+        {% else %}<div class="cp-stat">—</div><div class="small text-body-secondary">{% translate "Nenhum registro no período." %}</div>{% endif %}
+      </div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body">
+        <h2 class="small text-body-secondary fw-normal mb-1">{% translate "Crescimento de ouvintes mensais" %}{% if growth %} · {{ growth.artist }}{% endif %}</h2>
+        {% if growth %}
+          <div class="cp-stat">{% include "streaming/partials/change.html" with change=growth.absolute percent=growth.percent %}</div>
+          <div class="small text-body-secondary">{% blocktranslate with first=growth.first last=growth.last %}De {{ first }} para {{ last }}, nas plataformas com registro nas duas pontas.{% endblocktranslate %}</div>
+        {% else %}<div class="cp-stat">—</div><div class="small text-body-secondary">{% translate "São precisos registros de ao menos dois períodos." %}</div>{% endif %}
+      </div></div></div>
+    </div>
+    <div class="row g-4">
+      {% for name, title in charts %}
+        <div class="{% if name == 'evolucao' %}col-12{% else %}col-xl-6{% endif %}">
+          <section class="card h-100" data-chart="{% url 'streaming:chart_data' name %}{% if query %}?{{ query }}{% endif %}"><div class="card-body">
+            <h2 class="h6" data-chart-title>{{ title }}</h2>
+            <div class="cp-chart" data-chart-area><canvas role="img" aria-label="{{ title }}"></canvas></div>
+            <div data-chart-empty hidden>
+              {% translate "Sem dados com estes filtros." as t %}
+              {% translate "Registre os números na aba Métricas da música ou do artista, ou importe uma planilha." as text %}
+              {% url "streaming:import_new" as import_url %}{% translate "Importar planilha" as action %}
+              {% include "components/empty_state.html" with icon="bar-chart" title=t text=text action_url=import_url action_label=action %}
+            </div>
+            <p class="text-danger-emphasis" data-chart-error hidden>{% translate "Não foi possível carregar este gráfico. Recarregue a página." %}</p>
+            <details class="mt-2 small" data-chart-details hidden>
+              <summary>{% translate "Ver em tabela" %}</summary>
+              <div class="cp-chart-data" tabindex="0"><table class="table table-compact mb-0" data-heading="{% if name == 'plataformas' %}{% translate 'Plataforma' %}{% elif name == 'lancamentos' %}{% translate 'Lançamento' %}{% else %}{% translate 'Período' %}{% endif %}"></table></div>
+            </details>
+          </div></section>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
