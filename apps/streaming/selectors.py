@@ -13,7 +13,7 @@ from django.db.models import Max, Q, QuerySet, Sum
 from apps.compositions.models import Composition
 from apps.profiles.permissions import artists_with_metrics_for
 
-from .models import MetricEntry, MetricType, Platform
+from .models import ImportBatch, MetricEntry, MetricType, Platform
 from .periods import Granularity, period_end
 from .services import _target_field
 
@@ -132,3 +132,8 @@ def release_streams(user, release) -> dict | None:
         key=lambda item: (-item[1], item[0].name),
     )
     return {"month": month, "platforms": rows, "total": sum(totals.values())}
+
+
+def imports_of(user) -> QuerySet:
+    """Importações de `user`: ninguém mais as vê, nem quem edita as mesmas músicas."""
+    return ImportBatch.objects.filter(user=user)

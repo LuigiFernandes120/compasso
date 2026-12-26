@@ -2,9 +2,11 @@
 Regras que gravam métricas.
 
 Quem pode gravar depende do alvo (docs/permissoes.md §5): na composição, `EDIT`; no perfil
-artístico, ser o responsável. A importação da fase 12 reaproveita `set_metric`.
+artístico, ser o responsável. A importação (`importing/batches.py`) grava muitas linhas de
+uma vez por `lock_targets` e `write_imported`, com as mesmas validações.
 """
 
+from collections.abc import Iterable
 from datetime import date
 from enum import StrEnum
 from typing import NamedTuple
@@ -20,6 +22,9 @@ from apps.projects.permissions import Action, require
 from .models import ARTIST_METRICS, MAX_VALUE, TRACK_METRICS, MetricEntry, MetricType, Platform
 from .periods import Granularity, PeriodError, check_not_future, normalize
 
+METRICS_BY_FIELD = {"composition": TRACK_METRICS, "artist_profile": ARTIST_METRICS}
+WRITE_BATCH_SIZE = 1000
+
 
 class MetricError(Exception):
     """Operação recusada por uma regra de negócio; `str(exc)` é a mensagem para a tela."""
@@ -32,7 +37,7 @@ class WriteStatus(StrEnum):
 
 
 class MetricWrite(NamedTuple):
-    """Resultado de `set_metric`. `previous` serve para desfazer uma importação (fase 12)."""
+    """Resultado de `set_metric`; `previous` é o valor substituído."""
 
     status: WriteStatus
     entry: MetricEntry
@@ -49,7 +54,7 @@ def _target_field(target) -> str:
 
 def metrics_for(target) -> tuple[MetricType, ...]:
     """Métricas que fazem sentido para o alvo (D-042)."""
-    return TRACK_METRICS if _target_field(target) == "composition" else ARTIST_METRICS
+    return METRICS_BY_FIELD[_target_field(target)]
 
 
 def require_edit(user, target) -> None:
@@ -69,8 +74,8 @@ def _lock(target, user):
     return locked
 
 
-def _clean(target, metric, granularity, period_start: date, value) -> date:
-    if metric not in metrics_for(target):
+def _clean(allowed_metrics, metric, granularity, period_start: date, value) -> date:
+    if metric not in allowed_metrics:
         raise MetricError(
             _("“%(metric)s” não é uma métrica deste tipo de item.")
             % {"metric": MetricType(metric).label if metric in MetricType.values else metric}
@@ -115,7 +120,9 @@ def _write(target, platform, metric, granularity, start, value, user, source) ->
         return MetricWrite(WriteStatus.UNCHANGED, entry, value)
     previous = entry.value
     entry.value, entry.source = value, source
-    entry.save(update_fields=["value", "source", "updated_at"])
+    # O registro deixa de ser do lote que o importou, que não pode mais desfazê-lo.
+    entry.import_batch = None
+    entry.save(update_fields=["value", "source", "import_batch", "updated_at"])
     return MetricWrite(WriteStatus.UPDATED, entry, previous)
 
 
@@ -132,7 +139,7 @@ def set_metric(
 ) -> MetricWrite:
     """Cria ou substitui o valor do período (o período é normalizado aqui)."""
     target = _lock(target, user)
-    start = _clean(target, metric, granularity, period_start, value)
+    start = _clean(metrics_for(target), metric, granularity, period_start, value)
     return _write(target, platform, metric, granularity, start, value, user, source)
 
 
@@ -158,7 +165,7 @@ def set_metrics_bulk(
         raise MetricError(_("Preencha ao menos um valor."))
     start = None
     for metric, value in filled.items():
-        start = _clean(target, metric, granularity, period_start, value)
+        start = _clean(metrics_for(target), metric, granularity, period_start, value)
     return {
         metric: _write(target, platform, metric, granularity, start, value, user, source)
         for metric, value in filled.items()
@@ -169,3 +176,100 @@ def set_metrics_bulk(
 def delete_metric(entry: MetricEntry, *, by) -> None:
     _lock(entry.target, by)
     entry.delete()
+
+
+# --- Gravação em lote (importação) -----------------------------------------------------
+
+
+class MetricKey(NamedTuple):
+    """Identidade de um registro: a mesma das restrições únicas de `MetricEntry`."""
+
+    field: str  # "composition" ou "artist_profile"
+    target_id: int
+    platform_id: int
+    metric: str
+    granularity: str
+    period_start: date
+
+
+def key_of(entry: MetricEntry) -> MetricKey:
+    field = "composition" if entry.composition_id else "artist_profile"
+    return MetricKey(
+        field,
+        getattr(entry, f"{field}_id"),
+        entry.platform_id,
+        entry.metric,
+        entry.granularity,
+        entry.period_start,
+    )
+
+
+def lock_targets(targets: Iterable[tuple[str, int]]) -> None:
+    """
+    Trava vários alvos `(campo, id)`, como `_lock` faz com um.
+
+    Sempre na mesma ordem (composições, depois artistas, por id): duas importações com as
+    mesmas músicas esperam uma pela outra, em vez de se travarem mutuamente.
+    """
+    ids = {"composition": set(), "artist_profile": set()}
+    for field, pk in targets:
+        ids[field].add(pk)
+    for field, model in (("composition", Composition), ("artist_profile", ArtistProfile)):
+        locked = model.all_objects.select_for_update().filter(pk__in=ids[field]).order_by("pk")
+        list(locked.values_list("pk", flat=True))
+
+
+def write_imported(
+    values: dict[MetricKey, int], existing: dict[MetricKey, MetricEntry], *, user, batch
+) -> dict[MetricKey, MetricEntry]:
+    """
+    Grava os valores de uma importação; os registros em `existing` são substituídos.
+
+    Quem chama já travou os alvos (`lock_targets`), conferiu a permissão e leu `existing`
+    com a trava. Chamar `set_metric` por linha faria mais de cem mil consultas numa
+    planilha de 20 mil linhas.
+    """
+    created, updated = [], []
+    for key, value in values.items():
+        start = _clean(
+            METRICS_BY_FIELD[key.field], key.metric, key.granularity, key.period_start, value
+        )
+        entry = existing.get(key)
+        if entry is None:
+            created.append(
+                MetricEntry(
+                    **{f"{key.field}_id": key.target_id},
+                    platform_id=key.platform_id,
+                    metric=key.metric,
+                    granularity=key.granularity,
+                    period_start=start,
+                    value=value,
+                    source=MetricEntry.Source.IMPORT,
+                    import_batch=batch,
+                    created_by=user,
+                )
+            )
+        else:
+            entry.value, entry.source = value, MetricEntry.Source.IMPORT
+            entry.import_batch = batch
+            updated.append(entry)
+    MetricEntry.objects.bulk_create(created, batch_size=WRITE_BATCH_SIZE)
+    update_entries(updated)
+    return {key_of(entry): entry for entry in [*created, *updated]}
+
+
+def update_entries(entries: list[MetricEntry]) -> None:
+    """
+    Regrava registros que já existem, com os alvos travados.
+
+    "INSERT ... ON CONFLICT DO UPDATE" pelo id: o `bulk_update` monta um CASE por linha e
+    levava dezenas de segundos numa planilha de 20 mil.
+    """
+    MetricEntry.objects.bulk_create(
+        entries,
+        batch_size=WRITE_BATCH_SIZE,
+        update_conflicts=True,
+        unique_fields=["id"],
+        # updated_at é preenchido pelo auto_now, que vale também no bulk_create.
+        update_fields=["value", "source", "import_batch", "updated_at"],
+    )

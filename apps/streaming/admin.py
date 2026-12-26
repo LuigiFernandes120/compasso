@@ -10,7 +10,7 @@ from django.contrib import admin
 
 from apps.profiles.admin import ReadOnlyAdmin
 
-from .models import MetricEntry, Platform
+from .models import ImportBatch, MetricEntry, Platform
 
 
 @admin.register(Platform)
@@ -33,3 +33,13 @@ class MetricEntryAdmin(ReadOnlyAdmin):
     list_select_related = ("platform", "composition", "artist_profile")
     search_fields = ("composition__title", "artist_profile__stage_name")
     date_hierarchy = "period_start"
+
+
+@admin.register(ImportBatch)
+class ImportBatchAdmin(ReadOnlyAdmin):
+    """Só situação e contagens: o arquivo é de quem importou e não tem link aqui."""
+
+    list_display = ("created_at", "user", "status", "rows_total", "rows_error")
+    list_filter = ("status",)
+    list_select_related = ("user",)
+    exclude = ("file",)

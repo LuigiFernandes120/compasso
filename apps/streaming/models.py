@@ -2,8 +2,14 @@
 Plataformas e métricas de streaming (D-040 a D-043).
 
 O valor de cada `MetricEntry` é o **do período** (não acumulado). Somar meses dá o total
-do intervalo; nunca se interpola um período sem registro. A importação chega na fase 12.
+do intervalo; nunca se interpola um período sem registro.
+
+`ImportBatch` e `ImportRow` guardam cada planilha importada e o que ela mudou, para que a
+importação possa ser desfeita (D-044).
 """
+
+import uuid
+from pathlib import Path
 
 from django.conf import settings
 from django.core.validators import RegexValidator
@@ -104,6 +110,16 @@ class MetricEntry(TimeStampedModel):
     source = models.CharField(
         _("origem"), max_length=10, choices=Source.choices, default=Source.MANUAL
     )
+    # Última importação que gravou este valor; uma edição manual a limpa. É assim que o
+    # "desfazer" sabe se alguém mexeu no registro depois do lote.
+    import_batch = models.ForeignKey(
+        "ImportBatch",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="entries",
+        verbose_name=_("importação"),
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -160,3 +176,107 @@ class MetricEntry(TimeStampedModel):
     @property
     def target(self):
         return self.composition or self.artist_profile
+
+
+def upload_import(instance, filename):
+    """`imports/<lote>/<uuid>.<ext>`: o nome original nunca vira caminho."""
+    return f"imports/{instance.pk}/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
+
+
+class ImportBatch(TimeStampedModel):
+    """Uma planilha enviada. Só quem enviou a vê (12.9)."""
+
+    class Status(models.TextChoices):
+        UPLOADED = "uploaded", _("Aguardando colunas")
+        PREVIEWED = "previewed", _("Aguardando confirmação")
+        CONFIRMED = "confirmed", _("Importada")
+        UNDONE = "undone", _("Desfeita")
+        FAILED = "failed", _("Falhou")
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="metric_imports",
+        verbose_name=_("importado por"),
+    )
+    file = models.FileField(_("arquivo"), upload_to=upload_import, max_length=200)
+    # Só para exibir e baixar; nunca usado como caminho.
+    original_name = models.CharField(_("nome original"), max_length=255)
+    status = models.CharField(
+        _("situação"), max_length=10, choices=Status.choices, default=Status.UPLOADED
+    )
+    rows_total = models.PositiveIntegerField(_("linhas"), default=0)
+    rows_ok = models.PositiveIntegerField(_("novas"), default=0)
+    rows_error = models.PositiveIntegerField(_("com erro"), default=0)
+    rows_replaced = models.PositiveIntegerField(_("substituídas"), default=0)
+    confirmed_at = models.DateTimeField(_("confirmada em"), null=True, blank=True)
+    undone_at = models.DateTimeField(_("desfeita em"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("importação de métricas")
+        verbose_name_plural = _("importações de métricas")
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return self.original_name
+
+    @property
+    def rows_valid(self) -> int:
+        return self.rows_ok + self.rows_replaced
+
+    @property
+    def is_pending(self) -> bool:
+        """Ainda não gravou nada: pode ser remapeada ou cancelada."""
+        return self.status in (self.Status.UPLOADED, self.Status.PREVIEWED)
+
+
+class ImportRow(models.Model):
+    """Uma linha da planilha, com o resultado da validação e o necessário para desfazê-la."""
+
+    class Status(models.TextChoices):
+        OK = "ok", _("Nova")
+        REPLACED = "replaced", _("Substitui")
+        ERROR = "error", _("Erro")
+
+    batch = models.ForeignKey(
+        ImportBatch, on_delete=models.CASCADE, related_name="rows", verbose_name=_("importação")
+    )
+    line_number = models.PositiveIntegerField(_("linha"))
+    status = models.CharField(_("situação"), max_length=10, choices=Status.choices)
+    error_message = models.TextField(_("erro"), blank=True)
+    # Campo do sistema → texto lido do arquivo, já com o mapeamento de colunas aplicado.
+    raw = models.JSONField(_("dados da linha"), default=dict)
+    entry = models.ForeignKey(
+        MetricEntry,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("métrica"),
+    )
+    # Estado do registro substituído. Valor nulo = a linha criou o registro.
+    previous_value = models.PositiveBigIntegerField(_("valor anterior"), null=True, blank=True)
+    previous_source = models.CharField(
+        _("origem anterior"), max_length=10, choices=MetricEntry.Source.choices, blank=True
+    )
+    previous_batch = models.ForeignKey(
+        ImportBatch,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("importação anterior"),
+    )
+
+    class Meta:
+        verbose_name = _("linha importada")
+        verbose_name_plural = _("linhas importadas")
+        ordering = ["line_number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["batch", "line_number"], name="streaming_import_row_unique_line"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.batch_id}:{self.line_number}"

@@ -12,7 +12,7 @@ class StreamingConfig(AppConfig):
     def ready(self):
         from apps.compositions.tabs import CompositionTab, register_tab
 
-        from . import views
+        from . import signals, views  # noqa: F401  (signals: só conecta os receptores)
 
         register_tab(
             CompositionTab(

@@ -21,6 +21,13 @@ def htmx_redirect(request, to, *args, **kwargs):
     return redirect(to, *args, **kwargs)
 
 
+def clean_file_name(name: str) -> str:
+    """Só o nome, sem pastas nem caracteres de controle, preservando a extensão."""
+    name = "".join(char for char in name.replace("\\", "/").split("/")[-1] if char.isprintable())
+    path = Path(name)
+    return f"{path.stem[: 255 - len(path.suffix)]}{path.suffix}"
+
+
 # --- Arquivos com suporte a Range ------------------------------------------------------
 
 BLOCK_SIZE = 64 * 1024

@@ -23,6 +23,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
+from apps.core.http import clean_file_name
 from apps.profiles.models import ArtistProfile, Genre, Participant
 from apps.projects.models import ActivityLog, Membership
 from apps.projects.permissions import Action, Role, require
@@ -351,13 +352,6 @@ def _log_file(by, verb, template: str, attachment: Attachment, **values) -> None
     )
 
 
-def _clean_original_name(name: str) -> str:
-    """Só o nome, sem pastas nem caracteres de controle, preservando a extensão."""
-    name = "".join(char for char in name.replace("\\", "/").split("/")[-1] if char.isprintable())
-    path = Path(name)
-    return f"{path.stem[: 255 - len(path.suffix)]}{path.suffix}"
-
-
 def _create_version(attachment: Attachment, *, by, file, note: str) -> AttachmentVersion:
     # O tipo vem do conteúdo; o `Content-Type` informado pelo navegador é ignorado.
     info = validate_upload(file, attachment.category)
@@ -366,7 +360,7 @@ def _create_version(attachment: Attachment, *, by, file, note: str) -> Attachmen
         by=by,
         file=file,
         extension=info.extension,
-        original_name=_clean_original_name(file.name),
+        original_name=clean_file_name(file.name),
         mime=info.mime,
         note=note,
     )

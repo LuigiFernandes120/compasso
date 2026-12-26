@@ -95,3 +95,12 @@ def artists_with_metrics_for(user):
     return ArtistProfile.objects.filter(
         Q(memberships__user=user) | Q(pk__in=metric_links(user).values("artist_profile"))
     ).distinct()
+
+
+def artists_with_editable_metrics_for(user):
+    """Perfis (fora da lixeira) em que `user` pode editar métricas: a forma em consulta de
+    `ArtistAction.EDIT_METRICS`. As duas precisam mudar juntas."""
+    if not user.is_authenticated:
+        return ArtistProfile.objects.none()
+    owned = ArtistMember.objects.filter(user=user, role=ArtistMember.Role.OWNER)
+    return ArtistProfile.objects.filter(pk__in=owned.values("artist_profile"))
