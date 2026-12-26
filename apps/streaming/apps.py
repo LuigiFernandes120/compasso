@@ -13,6 +13,7 @@ class StreamingConfig(AppConfig):
         from apps.compositions.tabs import CompositionTab, register_tab
 
         from . import signals, views  # noqa: F401  (signals: só conecta os receptores)
+        from .providers.stub import register_stubs
 
         register_tab(
             CompositionTab(
@@ -24,3 +25,4 @@ class StreamingConfig(AppConfig):
                 order=65,
             )
         )
+        register_stubs()
