@@ -1,0 +1,55 @@
+{% extends "public_base.html" %}
+{% load i18n %}
+{% comment %}
+  Só usa `page` (selectors.public_page) e os endereços das imagens. O perfil não chega aqui:
+  o que não estiver em `page` não pode vazar.
+{% endcomment %}
+{% block title %}{{ page.name }}{% endblock %}
+{% block extra_head %}
+  {% if not preview %}
+    {% firstof page.bio|truncatechars:160 page.genres|join:", " _("Página do artista no Compasso.") as description %}
+    <meta name="description" content="{{ description }}">
+    <link rel="canonical" href="{{ page_url }}">
+    <meta property="og:type" content="profile">
+    <meta property="og:site_name" content="Compasso">
+    <meta property="og:title" content="{{ page.name }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ page_url }}">
+    {% if image_url %}<meta property="og:image" content="{{ image_url }}">{% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if preview %}
+    <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4" role="status">
+      {% translate "Prévia: só você vê esta página." %}
+      <a href="{% url 'profiles:artist_public' artist_pk %}" class="btn btn-sm btn-outline-primary">{% translate "Voltar à configuração" %}</a>
+    </div>
+  {% endif %}
+  <div class="cp-public py-4 py-md-5">
+    <div class="d-flex flex-column flex-sm-row align-items-center align-items-sm-start gap-4 mb-4 text-center text-sm-start">
+      {% if page.has_photo %}<img src="{{ photo_url }}" alt="{% blocktranslate with name=page.name %}Foto de {{ name }}{% endblocktranslate %}" class="cp-public-photo">{% endif %}
+      <div>
+        <h1 class="display-6 fw-bold mb-2 text-break">{{ page.name }}</h1>
+        {% if page.genres %}<p class="text-body-secondary mb-3">{{ page.genres|join:" · " }}</p>{% endif %}
+        {% if page.links %}<div class="d-flex flex-wrap justify-content-center justify-content-sm-start gap-2">{% include "profiles/partials/public_links.html" with links=page.links %}</div>{% endif %}
+      </div>
+    </div>
+    {% if page.bio %}<section class="mb-5 text-break" aria-label="{% translate 'Biografia' %}">{{ page.bio|linebreaks }}</section>{% endif %}
+    {% if page.releases %}
+      <section>
+        <h2 class="h4 mb-3">{% translate "Discografia" %}</h2>
+        <ul class="list-unstyled cp-public-releases">
+          {% for release in page.releases %}
+            <li class="cp-public-release">
+              {% if release.has_cover %}<img src="{{ release.cover_url }}" alt="" loading="lazy" class="cp-public-cover">
+              {% else %}<span class="cp-public-cover" aria-hidden="true"><i class="bi bi-vinyl"></i></span>{% endif %}
+              <h3 class="h6 mt-2 mb-0 text-break">{{ release.title }}</h3>
+              <p class="small text-body-secondary mb-2">{{ release.kind }}{% if release.year %} · {{ release.year }}{% endif %}</p>
+              {% if release.links %}<div class="d-flex flex-wrap gap-1">{% include "profiles/partials/public_links.html" with links=release.links %}</div>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

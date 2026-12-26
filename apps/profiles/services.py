@@ -6,6 +6,8 @@ conta, transição de estado inválida...) são lançados como `ProfileError`, c
 mensagem pronta para a interface.
 """
 
+import re
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
@@ -15,7 +17,14 @@ from django.utils.translation import gettext as _
 
 from apps.notifications import events
 
-from .models import ArtistMember, ArtistProfile, ManagerLink, Participant, Profile
+from .models import (
+    ArtistMember,
+    ArtistProfile,
+    ManagerLink,
+    Participant,
+    PlatformLink,
+    Profile,
+)
 
 User = get_user_model()
 
@@ -28,6 +37,7 @@ RESERVED_SLUGS = frozenset(
         "admin",
         "api",
         "artistas",
+        "artistas-publicos",
         "bem-vindo",
         "busca",
         "compasso",
@@ -118,6 +128,93 @@ def create_artist_profile(*, owner, stage_name, bio="", genres=(), photo=None) -
         artist.genres.set(genres)
     ArtistMember.objects.create(artist_profile=artist, user=owner, role=ArtistMember.Role.OWNER)
     return artist
+
+
+# O que o responsável liga e desliga na página pública, na ordem em que aparece.
+PUBLIC_BLOCKS = ("show_photo", "show_bio", "show_genres", "show_discography", "show_links")
+_SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+
+
+def clean_artist_slug(slug: str, artist: ArtistProfile) -> str:
+    """Endereço escolhido à mão, com as mesmas garantias do gerado (`unique_artist_slug`)."""
+    slug = slug.strip().lower()
+    if slug == artist.slug:
+        return slug
+    if not _SLUG.fullmatch(slug) or len(slug) > SLUG_MAX_LENGTH:
+        raise ProfileError(
+            _("Use só letras minúsculas sem acento, números e hífens entre eles (ex.: banda-azul).")
+        )
+    if slug in RESERVED_SLUGS:
+        raise ProfileError(_("Este endereço é reservado. Escolha outro."))
+    if ArtistProfile.all_objects.filter(slug=slug).exclude(pk=artist.pk).exists():
+        raise ProfileError(_("Este endereço já está em uso."))
+    return slug
+
+
+def update_public_page(artist: ArtistProfile, *, by, is_public, slug, **blocks) -> ArtistProfile:
+    """Publica ou despublica, escolhe os blocos (`PUBLIC_BLOCKS`) e troca o endereço."""
+    _require_owner(artist, by)
+    try:
+        with transaction.atomic():
+            # Relido com trava: a moderação pode ter acabado de ocultar o perfil.
+            artist = ArtistProfile.objects.select_for_update().get(pk=artist.pk)
+            if is_public and artist.moderated_hidden:
+                raise ProfileError(
+                    _("Este perfil foi ocultado pela moderação e não pode ser publicado.")
+                )
+            artist.slug = clean_artist_slug(slug, artist)
+            artist.is_public = is_public
+            for name in PUBLIC_BLOCKS:
+                setattr(artist, name, blocks[name])
+            artist.save(update_fields=["slug", "is_public", *PUBLIC_BLOCKS, "updated_at"])
+    except IntegrityError as exc:
+        # Outro perfil levou o mesmo endereço entre a conferência e a gravação.
+        raise ProfileError(_("Este endereço já está em uso.")) from exc
+    return artist
+
+
+@transaction.atomic
+def hide_artist(artist: ArtistProfile, *, note: str, by) -> None:
+    """Moderação: tira do ar e impede publicar. O responsável lê o motivo."""
+    note = note.strip()
+    if not note:
+        raise ProfileError(_("Informe o motivo."))
+    artist.moderated_hidden, artist.is_public, artist.moderation_note = True, False, note
+    artist.save(update_fields=["moderated_hidden", "is_public", "moderation_note", "updated_at"])
+    events.artist_hidden(artist, by=by)
+
+
+@transaction.atomic
+def unhide_artist(artist: ArtistProfile, *, by) -> None:
+    """Devolve a escolha ao responsável; o perfil não volta ao ar sozinho."""
+    artist.moderated_hidden, artist.moderation_note = False, ""
+    artist.save(update_fields=["moderated_hidden", "moderation_note", "updated_at"])
+    events.artist_unhidden(artist, by=by)
+
+
+def save_platform_links(target, links: dict) -> None:
+    """
+    Grava os links de um artista ou lançamento (plataforma → endereço). Vazio remove;
+    plataforma ausente não muda. Quem chama confere a permissão.
+    """
+    field = "artist_profile" if isinstance(target, ArtistProfile) else "release"
+    for platform, url in links.items():
+        current = target.platform_links.filter(platform=platform).first()
+        if not url:
+            if current:
+                current.delete()
+            continue
+        link = current or PlatformLink(platform=platform, **{field: target})
+        link.url = url
+        # O formulário já validou, mas um esquema perigoso não pode entrar por outro caminho.
+        link.full_clean()
+        link.save()
+
+
+@transaction.atomic
+def set_artist_links(artist: ArtistProfile, links: dict, *, by) -> None:
+    _require_owner(artist, by)
+    save_platform_links(artist, links)
 
 
 def owner_membership(artist: ArtistProfile) -> ArtistMember:

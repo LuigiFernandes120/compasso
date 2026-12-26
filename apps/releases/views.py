@@ -14,14 +14,16 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.forms import post_data
 from apps.core.pagination import paginate
+from apps.profiles.forms import LinksForm
 from apps.profiles.permissions import artist_profiles_for, get_membership_or_404
+from apps.profiles.selectors import platform_urls
 from apps.projects.permissions import allowed_actions, require
 
 from . import services
-from .forms import LinksForm, ReleaseFilterForm, ReleaseForm
+from .forms import ReleaseFilterForm, ReleaseForm
 from .models import Release
 from .permissions import ReleaseAction
-from .selectors import addable_tracks, platform_urls, release_list, tracklist
+from .selectors import addable_tracks, release_list, tracklist
 
 
 def _release(request, pk, action=ReleaseAction.VIEW) -> Release:
@@ -169,7 +171,7 @@ def status_change(request, pk):
 @login_required
 def links(request, pk):
     release = _release(request, pk, ReleaseAction.EDIT)
-    form = LinksForm(**post_data(request), release=release)
+    form = LinksForm(**post_data(request), target=release)
     if request.method == "POST" and form.is_valid():
         services.set_links(release, form.links(), by=request.user)
         messages.success(request, _("Links atualizados."))

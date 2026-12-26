@@ -15,8 +15,8 @@ from django.utils.translation import gettext as _
 
 from apps.compositions.models import Composition
 from apps.core.images import delete_replaced_file
-from apps.profiles.models import PlatformLink
 from apps.profiles.permissions import get_membership_or_404
+from apps.profiles.services import save_platform_links
 from apps.projects.permissions import Action, can, require
 from apps.workflow.services import change_stage
 from apps.workflow.stages import Stage
@@ -209,17 +209,7 @@ def reorder_tracks(release: Release, composition_ids: list[int], *, by) -> None:
 def set_links(release: Release, links: dict, *, by) -> None:
     """`links`: plataforma → endereço. Vazio remove o link; plataforma ausente não muda."""
     release = _lock(release, ReleaseAction.EDIT, by)
-    for platform, url in links.items():
-        current = release.platform_links.filter(platform=platform).first()
-        if not url:
-            if current:
-                current.delete()
-            continue
-        link = current or PlatformLink(release=release, platform=platform)
-        link.url = url
-        # O formulário já validou, mas um esquema perigoso não pode entrar por outro caminho.
-        link.full_clean()
-        link.save()
+    save_platform_links(release, links)
 
 
 # --- Status ----------------------------------------------------------------------------

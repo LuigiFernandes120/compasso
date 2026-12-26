@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate "Início" %}</a> &rsaquo;
+    <a href="{% url 'admin:profiles_artistprofile_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a> &rsaquo; {{ title }}
+  </div>
+{% endblock %}
+{% block content %}
+  <p>{% translate "Estas páginas saem do ar e não podem ser publicadas até serem liberadas:" %}</p>
+  <ul>{% for artist in artists %}<li>{{ artist.stage_name }} ({{ artist.slug }})</li>{% endfor %}</ul>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="hide_artists">
+    {% for artist in artists %}<input type="hidden" name="{{ checkbox_name }}" value="{{ artist.pk }}">{% endfor %}
+    {% if missing_note %}<p class="errornote">{% translate "Informe o motivo." %}</p>{% endif %}
+    <p>
+      <label for="note"><strong>{% translate "Motivo" %}</strong></label><br>
+      <textarea id="note" name="note" rows="4" cols="70" required></textarea><br>
+      <span class="help">{% translate "A pessoa responsável pelo perfil recebe este texto." %}</span>
+    </p>
+    <div class="submit-row">
+      <input type="submit" value="{% translate 'Ocultar' %}">
+      <a href="{% url 'admin:profiles_artistprofile_changelist' %}" class="closelink">{% translate "Cancelar" %}</a>
+    </div>
+  </form>
+{% endblock %}

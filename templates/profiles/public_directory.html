@@ -1,0 +1,33 @@
+{% extends "public_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Artistas" %}{% endblock %}
+{% block content %}
+  <div class="py-4 py-md-5">
+    <h1 class="h3 mb-3">{% translate "Artistas" %}</h1>
+    <form method="get" role="search" class="input-group mb-4 cp-public-search">
+      <input type="search" name="q" value="{{ q }}" maxlength="100" class="form-control" placeholder="{% translate 'Buscar pelo nome' %}" aria-label="{% translate 'Buscar pelo nome' %}">
+      <button type="submit" class="btn btn-primary">{% translate "Buscar" %}</button>
+    </form>
+    {% if page_obj.object_list %}
+      <ul class="list-unstyled row g-3">
+        {% for artist in page_obj.object_list %}
+          <li class="col-12 col-sm-6 col-lg-4">
+            <a href="{{ artist.url }}" class="card h-100 text-decoration-none"><span class="card-body d-flex align-items-center gap-3">
+              {% if artist.photo_url %}<img src="{{ artist.photo_url }}" alt="" loading="lazy" class="cp-avatar-img cp-avatar-md">
+              {% else %}<span class="cp-avatar cp-avatar-md" aria-hidden="true">{{ artist.name|slice:":1"|upper }}</span>{% endif %}
+              <span class="text-break">
+                <span class="d-block fw-semibold text-body">{{ artist.name }}</span>
+                {% if artist.genres %}<span class="d-block small text-body-secondary">{{ artist.genres|join:", " }}</span>{% endif %}
+              </span>
+            </span></a>
+          </li>
+        {% endfor %}
+      </ul>
+      {% include "components/pagination.html" %}
+    {% elif q %}
+      {% translate "Nenhum artista encontrado" as empty_title %}{% include "components/empty_state.html" with icon="search" title=empty_title %}
+    {% else %}
+      {% translate "Nenhum artista publicou o perfil ainda" as empty_title %}{% include "components/empty_state.html" with icon="people" title=empty_title %}
+    {% endif %}
+  </div>
+{% endblock %}

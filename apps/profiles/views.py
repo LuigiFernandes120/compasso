@@ -11,7 +11,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Count, ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET, require_POST
@@ -26,11 +26,13 @@ from apps.core.search import icontains_unaccent
 from . import services
 from .forms import (
     ArtistProfileForm,
+    LinksForm,
     ManagerFlagsForm,
     ManagerInviteForm,
     MemberEmailForm,
     ParticipantForm,
     ProfileForm,
+    PublicPageForm,
     TransferOwnershipForm,
 )
 from .models import ArtistMember, ManagerLink
@@ -40,6 +42,7 @@ from .permissions import (
     participants_for,
     require_artist_owner,
 )
+from .selectors import public_page, public_releases
 
 # --- Perfil do usuário -----------------------------------------------------------------
 
@@ -134,6 +137,61 @@ def artist_edit(request, pk):
     return render(
         request, "profiles/artist_form.html", {"form": form, "artist": artist, "is_new": False}
     )
+
+
+@login_required
+def artist_platform_links(request, pk):
+    artist = require_artist_owner(request.user, pk)
+    form = LinksForm(**post_data(request), target=artist)
+    if request.method == "POST" and form.is_valid():
+        services.set_artist_links(artist, form.links(), by=request.user)
+        messages.success(request, _("Links atualizados."))
+        return redirect("profiles:artist_public", pk=artist.pk)
+    return render(request, "profiles/platform_links.html", {"form": form, "artist": artist})
+
+
+@login_required
+def artist_public(request, pk):
+    """Configuração da página pública."""
+    artist = require_artist_owner(request.user, pk)
+    form = PublicPageForm(**post_data(request), instance=artist)
+    if request.method == "POST" and form.is_valid():
+        try:
+            artist = services.update_public_page(artist, by=request.user, **form.cleaned_data)
+        except services.ProfileError as exc:
+            form.add_error(None, str(exc))
+        else:
+            messages.success(
+                request,
+                _("Página pública no ar.") if artist.is_public else _("Configuração salva."),
+            )
+            return redirect("profiles:artist_public", pk=artist.pk)
+    # Relido: a validação já pôs na instância o que foi digitado, mesmo recusado.
+    saved = require_artist_owner(request.user, pk)
+    context = {
+        "artist": saved,
+        "is_owner": True,
+        "form": form,
+        "blocks": [form[name] for name in services.PUBLIC_BLOCKS],
+        "public_url": request.build_absolute_uri(
+            reverse("profiles:public_page", args=[saved.slug])
+        ),
+    }
+    return render(request, "profiles/artist_public.html", context)
+
+
+@require_GET
+@login_required
+def artist_preview(request, pk):
+    """A página como o visitante a veria com a configuração salva, publicada ou não."""
+    artist = require_artist_owner(request.user, pk)
+    page = public_page(artist)
+    # As rotas públicas das imagens dariam 404 num perfil privado: aqui valem as internas.
+    covers = {release.pk: release.cover_url for release in public_releases(artist)}
+    for release in page["releases"]:
+        release["cover_url"] = covers[release["pk"]]
+    context = {"page": page, "photo_url": artist.photo_url, "preview": True, "artist_pk": pk}
+    return render(request, "profiles/public_page.html", context)
 
 
 @require_POST

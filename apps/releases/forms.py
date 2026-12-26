@@ -1,7 +1,6 @@
 """Formulários de lançamentos."""
 
 from django import forms
-from django.core.validators import URLValidator
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms import BootstrapFormMixin
@@ -10,7 +9,6 @@ from apps.profiles.models import ArtistProfile
 from apps.profiles.permissions import artist_profiles_for
 
 from .models import Release
-from .selectors import platform_urls
 from .validators import normalize_upc, validate_upc
 
 
@@ -115,31 +113,3 @@ class ReleaseFilterForm(BootstrapFormMixin, forms.Form):
     @property
     def has_filters(self) -> bool:
         return any(self.filters().values())
-
-
-class LinkField(forms.URLField):
-    default_validators = [
-        URLValidator(schemes=["http", "https"], message=_("Informe um endereço http ou https."))
-    ]
-
-
-class LinksForm(forms.Form):
-    """Um campo por plataforma; em branco, o link é removido."""
-
-    def __init__(self, *args, release, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.platforms = {}
-        for platform, url in platform_urls(release):
-            name = f"platform_{platform.pk}"
-            self.platforms[name] = platform
-            self.fields[name] = LinkField(
-                label=platform.name,
-                required=False,
-                max_length=500,
-                initial=url,
-                assume_scheme="https",
-                widget=forms.URLInput(attrs={"placeholder": "https://"}),
-            )
-
-    def links(self) -> dict:
-        return {platform: self.cleaned_data[name] for name, platform in self.platforms.items()}

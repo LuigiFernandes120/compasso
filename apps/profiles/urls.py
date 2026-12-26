@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from . import views
+from . import public_views, views
 
 app_name = "profiles"
 
@@ -22,6 +22,16 @@ urlpatterns = [
     ),
     path("artistas/<int:pk>/sair/", views.artist_leave, name="artist_leave"),
     path("artistas/<int:pk>/transferir/", views.artist_transfer, name="artist_transfer"),
+    path("artistas/<int:pk>/links/", views.artist_platform_links, name="artist_platform_links"),
+    # Página pública: configuração (responsável) e o que o visitante vê
+    path("artistas/<int:pk>/publico/", views.artist_public, name="artist_public"),
+    path("artistas/<int:pk>/publico/previa/", views.artist_preview, name="artist_preview"),
+    path("artistas-publicos/", public_views.directory, name="public_directory"),
+    path("a/<slug:slug>/", public_views.page, name="public_page"),
+    path("midia/publico/<slug:slug>/foto/", public_views.photo, name="public_photo"),
+    path(
+        "midia/publico/<slug:slug>/capa/<int:release_pk>/", public_views.cover, name="public_cover"
+    ),
     # Vínculos com empresários (lado do artista)
     path("artistas/<int:pk>/vinculos/", views.artist_links, name="artist_links"),
     path(

@@ -5,7 +5,6 @@ from django.db.models import Count, F, QuerySet
 from apps.compositions.models import Composition
 from apps.compositions.selectors import matching
 from apps.core.search import icontains_unaccent
-from apps.streaming.models import Platform
 
 from .models import Release, ReleaseTrack
 
@@ -62,9 +61,3 @@ def addable_tracks(user, release, term: str) -> QuerySet:
     """Composições visíveis que ainda não estão no disco (as mais recentes, sem termo)."""
     qs = matching(Composition.objects.visible_to(user), term)
     return qs.exclude(release_tracks__release=release).order_by("-updated_at")[:TRACK_RESULTS]
-
-
-def platform_urls(release) -> list[tuple[Platform, str]]:
-    """Todas as plataformas com o link do lançamento, ou vazio."""
-    urls = dict(release.platform_links.values_list("platform_id", "url"))
-    return [(platform, urls.get(platform.pk, "")) for platform in Platform.objects.all()]

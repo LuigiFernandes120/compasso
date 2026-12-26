@@ -1100,3 +1100,47 @@ html:not([data-tasks="kanban"]) .cp-task-kanban {
   background-color: var(--bs-success-bg-subtle);
   color: var(--bs-success-text-emphasis);
 }
+
+/* ---------------------------------------------------------------------------
+ * Fase 18: páginas públicas
+ * ------------------------------------------------------------------------- */
+/* O Bootstrap compilado traz o azul dele fixo nas caixas e interruptores marcados. */
+.form-check-input:checked {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+}
+
+.cp-public {
+  max-width: 60rem;
+  margin-inline: auto;
+}
+
+.cp-public-photo {
+  width: 10rem;
+  height: 10rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.cp-public-releases {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 1.5rem;
+}
+
+.cp-public-cover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 0.75rem;
+  object-fit: cover;
+  background: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+  font-size: 3rem;
+}
+
+.cp-public-search {
+  max-width: 28rem;
+}

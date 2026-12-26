@@ -98,7 +98,7 @@ class Genre(TimeStampedModel):
 class ArtistProfile(TimeStampedModel, SoftDeleteModel):
     stage_name = models.CharField(_("nome artístico"), max_length=120)
     # Gerado a partir do nome artístico (services.unique_artist_slug); não muda quando o
-    # nome muda, para não quebrar o endereço público da fase 18 (DA-024).
+    # nome muda (DA-024), só quando o responsável pede (services.update_public_page).
     slug = models.SlugField(_("endereço"), max_length=140, unique=True)
     bio = models.TextField(_("biografia"), blank=True)
     photo = models.ImageField(_("foto"), upload_to=upload_artist_photo, blank=True)
@@ -109,18 +109,27 @@ class ArtistProfile(TimeStampedModel, SoftDeleteModel):
         related_name="artist_profiles",
         verbose_name=_("membros"),
     )
-    # Perfil público e o que ele mostra (usados na fase 18).
+    # Página pública (/a/<slug>/) e o que ela mostra: nada, até o responsável escolher.
     is_public = models.BooleanField(_("perfil público"), default=False)
-    show_bio = models.BooleanField(_("mostrar biografia"), default=True)
-    show_photo = models.BooleanField(_("mostrar foto"), default=True)
-    show_genres = models.BooleanField(_("mostrar gêneros"), default=True)
-    show_discography = models.BooleanField(_("mostrar discografia"), default=True)
-    show_links = models.BooleanField(_("mostrar links"), default=True)
+    show_photo = models.BooleanField(_("mostrar foto"), default=False)
+    show_bio = models.BooleanField(_("mostrar biografia"), default=False)
+    show_genres = models.BooleanField(_("mostrar gêneros"), default=False)
+    show_discography = models.BooleanField(_("mostrar discografia"), default=False)
+    show_links = models.BooleanField(_("mostrar links"), default=False)
+    # Só a moderação (Django Admin) muda estes dois.
+    moderated_hidden = models.BooleanField(_("ocultado pela moderação"), default=False)
+    moderation_note = models.TextField(_("motivo da moderação"), blank=True)
 
     class Meta:
         verbose_name = _("perfil artístico")
         verbose_name_plural = _("perfis artísticos")
         ordering = ["stage_name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(moderated_hidden=True, is_public=True),
+                name="profiles_artist_hidden_is_not_public",
+            )
+        ]
 
     def __str__(self):
         return self.stage_name

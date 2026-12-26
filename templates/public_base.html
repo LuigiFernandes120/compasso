@@ -5,7 +5,10 @@
   <title>{% block title %}Compasso{% endblock %} · Compasso</title>
   {% block extra_head %}{% endblock %}
 </head>
-{# Páginas abertas a visitantes (apresentação; perfis públicos completam na fase 18). #}
+{% comment %}
+  Páginas abertas a visitantes. As de perfis públicos são renderizadas sem requisição
+  (apps/profiles/public_views.py): nada aqui pode exigir usuário ou sessão.
+{% endcomment %}
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <header class="border-bottom">
     <div class="container d-flex align-items-center py-3 gap-2">
@@ -23,6 +26,6 @@
     {% include "partials/messages.html" %}
     {% block content %}{% endblock %}
   </main>
-  <div class="container">{% include "partials/footer.html" %}</div>
+  <div class="container">{% include "partials/footer.html" with visitor=True %}</div>
 </body>
 </html>

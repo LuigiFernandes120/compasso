@@ -1,0 +1,3 @@
+{% load i18n %}
+{# `nofollow`: o endereço vem de uma pessoa usuária e não recebe o aval do Compasso. #}
+{% for link in links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer nofollow" class="btn btn-sm btn-outline-secondary text-body"><i class="bi bi-{{ link.platform.icon }} me-1" aria-hidden="true"></i>{{ link.platform.name }}<span class="visually-hidden"> ({% translate "abre em nova aba" %})</span></a>{% endfor %}

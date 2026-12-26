@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load i18n static crispy_forms_tags %}
+{% block title %}{% translate "Página pública" %} · {{ artist.stage_name }}{% endblock %}
+{% block extra_head %}<script src="{% static 'js/copy.js' %}" defer></script>{% endblock %}
+{% block content %}
+  {% include "profiles/partials/artist_header.html" with active="public" %}
+  {% if artist.moderated_hidden %}
+    <div class="alert alert-warning" role="alert">
+      <strong>{% translate "Este perfil foi ocultado pela moderação e não pode ser publicado." %}</strong>
+      <div class="mt-1">{{ artist.moderation_note|linebreaksbr }}</div>
+    </div>
+  {% endif %}
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <form method="post" class="card" novalidate>
+        <div class="card-body p-4">
+          {% csrf_token %}
+          <h2 class="h5 mb-3">{% translate "Página pública" %}</h2>
+          {{ form.non_field_errors }}
+          <div class="form-check form-switch mb-1">
+            {{ form.is_public }}
+            <label class="form-check-label fw-semibold" for="{{ form.is_public.id_for_label }}">{{ form.is_public.label }}</label>
+          </div>
+          <p class="form-text mb-4">{% translate "Qualquer pessoa com o endereço abre a página, sem conta. Ela também aparece na lista de artistas e nos buscadores." %}</p>
+          <fieldset class="mb-4">
+            <legend class="h6">{% translate "O que mostrar" %}</legend>
+            <p class="form-text mt-0">{% translate "O nome artístico aparece sempre. A discografia lista só o que já foi lançado." %}</p>
+            {% for field in blocks %}
+              <div class="form-check form-switch">
+                {{ field }}
+                <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              </div>
+            {% endfor %}
+          </fieldset>
+          {{ form.slug|as_crispy_field }}
+          <button type="submit" class="btn btn-primary">{% translate "Salvar" %}</button>
+        </div>
+      </form>
+    </div>
+    <div class="col-lg-5">
+      <div class="card mb-4"><div class="card-body p-4">
+        <h2 class="h5 d-flex align-items-center gap-2 mb-3">
+          {% translate "Endereço" %}
+          {% if artist.is_public %}<span class="badge text-bg-success">{% translate "No ar" %}</span>{% else %}<span class="badge text-bg-secondary">{% translate "Privada" %}</span>{% endif %}
+        </h2>
+        <div class="input-group mb-3">
+          <input type="text" class="form-control" id="public-url" value="{{ public_url }}" readonly aria-label="{% translate 'Endereço da página pública' %}">
+          <button type="button" class="btn btn-outline-secondary" data-copy="#public-url" data-copied="{% translate 'Copiado' %}">{% translate "Copiar" %}</button>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'profiles:artist_preview' artist.pk %}" target="_blank" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye me-1" aria-hidden="true"></i>{% translate "Ver prévia" %}</a>
+          {% if artist.is_public %}<a href="{{ public_url }}" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{% translate "Abrir página" %}</a>{% endif %}
+        </div>
+        <p class="form-text mb-0 mt-2">{% translate "A prévia usa a última configuração salva. Mudanças podem levar até 5 minutos para quem já visitou a página." %}</p>
+      </div></div>
+      <div class="card"><div class="card-body p-4">
+        <h2 class="h5">{% translate "Links das plataformas" %}</h2>
+        <p class="text-body-secondary small">{% translate "Endereços do artista no Spotify, no YouTube e em outras plataformas." %}</p>
+        <a href="{% url 'profiles:artist_platform_links' artist.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{% translate "Editar links" %}</a>
+      </div></div>
+    </div>
+  </div>
+{% endblock %}

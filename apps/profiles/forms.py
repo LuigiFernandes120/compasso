@@ -1,11 +1,14 @@
 """Formulários de perfil, perfil artístico, vínculos e participantes."""
 
 from django import forms
+from django.core.validators import URLValidator
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.images import ProcessedImageField
 
+from . import services
 from .models import ArtistProfile, Function, Genre, Participant, Profile
+from .selectors import platform_urls
 
 
 class FunctionsForm(forms.Form):
@@ -106,3 +109,71 @@ class ParticipantForm(forms.ModelForm):
                 "pessoa quando ela se cadastrar."
             )
         }
+
+
+class LinkField(forms.URLField):
+    default_validators = [
+        URLValidator(schemes=["http", "https"], message=_("Informe um endereço http ou https."))
+    ]
+
+
+class LinksForm(forms.Form):
+    """Links de um artista ou lançamento: um campo por plataforma; em branco, o link sai."""
+
+    def __init__(self, *args, target, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.platforms = {}
+        for platform, url in platform_urls(target):
+            name = f"platform_{platform.pk}"
+            self.platforms[name] = platform
+            self.fields[name] = LinkField(
+                label=platform.name,
+                required=False,
+                max_length=500,
+                initial=url,
+                assume_scheme="https",
+                widget=forms.URLInput(attrs={"placeholder": "https://"}),
+            )
+
+    def links(self) -> dict:
+        return {platform: self.cleaned_data[name] for name, platform in self.platforms.items()}
+
+
+class PublicPageForm(forms.ModelForm):
+    """Página pública do artista. Publicar um perfil ocultado pela moderação não é possível."""
+
+    # Sem `max_length` curto nem SlugField: as mensagens do serviço explicam melhor a regra.
+    slug = forms.CharField(
+        label=_("Endereço"),
+        max_length=services.SLUG_MAX_LENGTH,
+        help_text=_(
+            "Letras minúsculas sem acento, números e hífens. Ao mudar, o endereço antigo "
+            "deixa de funcionar e pode ser usado por outro perfil."
+        ),
+    )
+
+    class Meta:
+        model = ArtistProfile
+        fields = ("is_public", "slug", *services.PUBLIC_BLOCKS)
+        labels = {
+            "is_public": _("Tornar perfil público"),
+            "show_photo": _("Foto"),
+            "show_bio": _("Biografia"),
+            "show_genres": _("Gêneros"),
+            "show_discography": _("Discografia"),
+            "show_links": _("Links das plataformas"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.moderated_hidden:
+            self.fields["is_public"].disabled = True
+        for name in ("is_public", *services.PUBLIC_BLOCKS):
+            self.fields[name].widget.attrs |= {"class": "form-check-input", "role": "switch"}
+        self.fields["slug"].widget.attrs |= {"class": "form-control", "spellcheck": "false"}
+
+    def clean_slug(self):
+        try:
+            return services.clean_artist_slug(self.cleaned_data["slug"], self.instance)
+        except services.ProfileError as exc:
+            raise forms.ValidationError(str(exc)) from exc
