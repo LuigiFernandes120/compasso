@@ -2,6 +2,7 @@
 {% load i18n core_tags %}
 {% block title %}{% translate "Meus direitos" %}{% endblock %}
 {% block content %}
+  {% include "rights/partials/nav.html" with active="overview" %}
   <h1 class="h3 mb-1">{% translate "Meus direitos" %}</h1>
   <p class="text-body-secondary">{% translate "Suas participações nas divisões de direitos. Você só vê a sua parte." %}</p>
   <div class="card"><div class="card-body">

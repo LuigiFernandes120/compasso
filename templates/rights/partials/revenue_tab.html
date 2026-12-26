@@ -1,0 +1,77 @@
+{% load i18n l10n core_tags %}
+{# Aba "Receitas": lançamentos, a parte de cada titular e os pagamentos. #}
+<div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+  <p class="text-body-secondary mb-0">{% translate "O líquido é dividido pela divisão de direitos que vale no início do período." %}</p>
+  {% if can_edit %}<a class="btn btn-primary flex-shrink-0" href="{% url 'rights:revenue_create' composition.pk %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Lançar receita" %}</a>{% endif %}
+</div>
+{% for entry in page_obj.object_list %}
+  {% with currency=entry.currency key=entry.pk|unlocalize %}
+  <article class="card mb-3"><div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h2 class="h6 mb-0">{{ entry.period_start|date_br }} {% translate "a" %} {{ entry.period_end|date_br }}</h2>
+      <span class="cp-badge">{{ entry.get_revenue_type_display }}</span>
+      <span class="cp-badge">{{ entry.platform.name|default:_("Sem plataforma") }}</span>
+      <span class="small text-body-secondary">{% blocktranslate with paid=entry.paid_count total=entry.parts|length %}{{ paid }} de {{ total }} pagos{% endblocktranslate %}</span>
+      {% if can_edit %}
+        <div class="d-flex gap-2 ms-auto">
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'rights:revenue_edit' composition.pk entry.pk %}">{% if entry.paid_count %}{% translate "Editar notas" %}{% else %}{% translate "Editar" %}{% endif %}</a>
+          {% if not entry.paid_count %}<button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-revenue-{{ key }}">{% translate "Excluir" %}</button>{% endif %}
+        </div>
+      {% endif %}
+    </div>
+    <dl class="row row-cols-2 row-cols-md-5 g-2 mb-3 small">
+      <div class="col"><dt class="fw-normal text-body-secondary">{% translate "Bruto" %}</dt><dd class="mb-0 font-monospace">{{ entry.gross|money:currency }}</dd></div>
+      <div class="col"><dt class="fw-normal text-body-secondary">{% translate "Taxa da distribuidora" %}</dt><dd class="mb-0 font-monospace">{{ entry.distributor_fee|money:currency }}</dd></div>
+      <div class="col"><dt class="fw-normal text-body-secondary">{% translate "Impostos" %}</dt><dd class="mb-0 font-monospace">{{ entry.taxes|money:currency }}</dd></div>
+      <div class="col"><dt class="fw-normal text-body-secondary">{% translate "Líquido" %}</dt><dd class="mb-0 font-monospace fw-bold">{{ entry.net|money:currency }}</dd></div>
+      {% if entry.exchange_rate %}<div class="col"><dt class="fw-normal text-body-secondary">{% translate "Cotação" %}</dt><dd class="mb-0 font-monospace">R$ {{ entry.exchange_rate|floatformat:4 }}</dd></div>{% endif %}
+    </dl>
+    {% if entry.notes %}<p class="small mb-3">{{ entry.notes|linebreaksbr }}</p>{% endif %}
+    <details{% if entry.is_open %} open{% endif %}>
+      <summary class="small mb-2">{% translate "Divisão e pagamentos" %}</summary>
+      <div class="table-responsive"><table class="table table-compact align-middle mb-0">
+        <thead><tr><th>{% translate "Participante" %}</th><th class="text-end">%</th><th class="text-end">{% translate "Valor" %}</th>{% if currency != "BRL" %}<th class="text-end">{% translate "Em reais" %}</th>{% endif %}<th>{% translate "Situação" %}</th>{% if can_edit %}<th>{% translate "Pagamento" %}</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for part in entry.parts %}
+            <tr>
+              <td>{{ part.participant.name }}</td>
+              <td class="text-end text-nowrap font-monospace">{{ part.percentage|percent }}</td>
+              <td class="text-end text-nowrap font-monospace">{{ part.amount|money:currency }}</td>
+              {% if currency != "BRL" %}<td class="text-end text-nowrap font-monospace">{{ part.amount_brl|money }}</td>{% endif %}
+              <td>{% include "components/badge_status.html" with value=part.status label=part.get_status_display %}{% if part.is_paid %} <span class="small text-body-secondary">{{ part.paid_at|date_br }}</span>{% endif %}</td>
+              {% if can_edit %}<td>
+                {% if part.is_paid %}
+                  <form method="post" action="{% url 'rights:part_unpay' composition.pk part.pk %}" class="d-flex align-items-center gap-2">{% csrf_token %}
+                    <input type="hidden" name="page" value="{{ page_obj.number|unlocalize }}">
+                    {% if part.receipt %}<a href="{% url 'rights:receipt' part.pk %}" target="_blank" rel="noopener"><i class="bi bi-paperclip" aria-hidden="true"></i>{% translate "Comprovante" %}</a>{% endif %}
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Desfazer pagamento" %}</button>
+                  </form>
+                {% else %}
+                  <form method="post" enctype="multipart/form-data" action="{% url 'rights:part_pay' composition.pk part.pk %}" class="d-flex align-items-center gap-2">{% csrf_token %}
+                    <input type="hidden" name="page" value="{{ page_obj.number|unlocalize }}">
+                    <input type="date" name="paid_at" value="{{ payment_form.paid_at.value|date:'Y-m-d' }}" required class="form-control form-control-sm w-auto" aria-label="{% translate 'Data do pagamento' %}">
+                    <input type="file" name="receipt" accept="{{ payment_form.receipt.field.widget.attrs.accept }}" class="form-control form-control-sm" aria-label="{% translate 'Comprovante, opcional: PDF, PNG ou JPG' %}" title="{% translate 'Comprovante, opcional: PDF, PNG ou JPG' %}">
+                    <button type="submit" class="btn btn-sm btn-primary text-nowrap">{% translate "Marcar como pago" %}</button>
+                  </form>
+                {% endif %}
+              </td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </details>
+    {% if can_edit and not entry.paid_count %}
+      {% url "rights:revenue_delete" composition.pk entry.pk as delete_url %}
+      {% translate "Excluir esta receita?" as delete_title %}
+      {% translate "A divisão dela entre os participantes também sai." as delete_message %}
+      {% translate "Excluir receita" as delete_label %}
+      {% with modal_id="delete-revenue-"|add:key %}{% include "components/confirm_modal.html" with title=delete_title message=delete_message action_url=delete_url confirm_label=delete_label %}{% endwith %}
+    {% endif %}
+  </div></article>
+  {% endwith %}
+{% empty %}
+  {% translate "Nenhuma receita lançada ainda." as t %}
+  {% translate "Antes da primeira, defina a divisão na aba Direitos." as text %}
+  {% include "components/empty_state.html" with icon="cash-coin" title=t text=text %}
+{% endfor %}
+{% include "components/pagination.html" %}

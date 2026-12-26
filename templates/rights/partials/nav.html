@@ -1,0 +1,7 @@
+{% load i18n %}
+{# Navegação das telas de direitos. Espera `active`. #}
+<ul class="nav nav-pills mb-4">
+  <li class="nav-item"><a class="nav-link{% if active == 'overview' %} active{% endif %}"{% if active == 'overview' %} aria-current="page"{% endif %} href="{% url 'rights:overview' %}">{% translate "Meus direitos" %}</a></li>
+  <li class="nav-item"><a class="nav-link{% if active == 'earnings' %} active{% endif %}"{% if active == 'earnings' %} aria-current="page"{% endif %} href="{% url 'rights:earnings' %}">{% translate "Meus recebimentos" %}</a></li>
+  <li class="nav-item"><a class="nav-link{% if active == 'report' %} active{% endif %}"{% if active == 'report' %} aria-current="page"{% endif %} href="{% url 'rights:report' %}">{% translate "Relatório de receitas" %}</a></li>
+</ul>

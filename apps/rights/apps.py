@@ -13,7 +13,7 @@ class RightsConfig(AppConfig):
         from apps.compositions.tabs import CompositionTab, register_tab
         from apps.projects.permissions import Action
 
-        from . import views
+        from . import revenue_views, signals, views  # noqa: F401
 
         register_tab(
             CompositionTab(
@@ -24,5 +24,16 @@ class RightsConfig(AppConfig):
                 context=views.tab_context,
                 order=67,
                 action=Action.VIEW_RIGHTS,
+            )
+        )
+        register_tab(
+            CompositionTab(
+                slug="receitas",
+                label=_("Receitas"),
+                icon="cash-coin",
+                template="rights/partials/revenue_tab.html",
+                context=revenue_views.tab_context,
+                order=68,
+                action=Action.VIEW_FINANCE,
             )
         )

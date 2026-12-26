@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load i18n static core_tags %}
+{% block title %}{% translate "Relatório de receitas" %}{% endblock %}
+{% block content %}
+  {% include "rights/partials/nav.html" with active="report" %}
+  <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+    <div>
+      <h1 class="h3 mb-1">{% translate "Relatório de receitas" %}</h1>
+      <p class="text-body-secondary mb-0">{% translate "Valores líquidos das músicas em que você vê o financeiro. Cada receita conta no mês em que o período dela começa." %}</p>
+    </div>
+    <a class="btn btn-outline-secondary flex-shrink-0" href="{% url 'rights:report_export' %}{% if query %}?{{ query }}{% endif %}"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Exportar CSV" %}</a>
+  </div>
+  <form method="get" class="card mb-4" novalidate><div class="card-body pb-0"><div class="row g-3 align-items-end">
+    <div class="col-md">{% include "components/form_field.html" with field=form.de %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.ate %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.moeda %}</div>
+    <div class="col-md-auto mb-3"><button type="submit" class="btn btn-primary">{% translate "Filtrar" %}</button> <a class="btn btn-link" href="{% url 'rights:report' %}">{% translate "Limpar" %}</a></div>
+  </div></div></form>
+  {% if summary %}
+    <div class="row g-4 mb-4">
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><h2 class="small text-body-secondary fw-normal mb-1">{% translate "Total em reais" %}</h2><div class="cp-stat">{{ summary.total|money }}</div><div class="small text-body-secondary">{% translate "Dólar convertido pela cotação de cada receita." %}</div></div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><h2 class="small text-body-secondary fw-normal mb-1">{% translate "Lançado em reais" %}</h2><div class="cp-stat">{{ summary.brl|money }}</div></div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><h2 class="small text-body-secondary fw-normal mb-1">{% translate "Lançado em dólar" %}</h2><div class="cp-stat">{{ summary.usd|money:"USD" }}</div></div></div></div>
+    </div>
+    {% translate "Lance receitas na aba Receitas de uma música." as text %}
+    {% for name, title, heading, rows in sections %}
+      <div class="row g-4 mb-4">
+        <div class="col-xl-6">{% url "rights:report_chart" name as chart_url %}{% include "components/chart_card.html" %}</div>
+        <div class="col-xl-6"><section class="card h-100"><div class="card-body">
+          <h2 class="h6">{{ title }}</h2>
+          <div class="table-responsive"><table class="table table-compact mb-0">
+            <thead><tr><th>{{ heading }}</th><th class="text-end">{% translate "Receitas" %}</th><th class="text-end">{% translate "Em R$" %}</th><th class="text-end">{% translate "Em US$" %}</th><th class="text-end">{% translate "Total em R$" %}</th></tr></thead>
+            <tbody>{% for row in rows %}<tr><td>{{ row.label }}</td><td class="text-end">{{ row.entries }}</td><td class="text-end text-nowrap font-monospace">{{ row.brl|money }}</td><td class="text-end text-nowrap font-monospace">{{ row.usd|money:"USD" }}</td><td class="text-end text-nowrap font-monospace">{{ row.total|money }}</td></tr>{% empty %}<tr><td colspan="5" class="text-body-secondary">{% translate "Nenhuma receita com estes filtros." %}</td></tr>{% endfor %}</tbody>
+          </table></div>
+          {% if name == "musicas" and hidden_tracks %}<p class="small text-body-secondary mt-2 mb-0">{% blocktranslate count total=hidden_tracks %}Mais {{ total }} música no CSV.{% plural %}Mais {{ total }} músicas no CSV.{% endblocktranslate %}</p>{% endif %}
+        </div></section></div>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endblock %}
+{% block extra_js %}
+  <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+  <script src="{% static 'js/charts.js' %}" defer></script>
+{% endblock %}

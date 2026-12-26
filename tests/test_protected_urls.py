@@ -40,6 +40,10 @@ PROTECTED_URLS = [
     ("streaming:import_list", {}),
     ("streaming:import_new", {}),
     ("rights:overview", {}),
+    ("rights:earnings", {}),
+    ("rights:report", {}),
+    ("rights:report_chart", {"name": "periodo"}),
+    ("rights:report_export", {}),
     ("core:search", {}),
     ("core:trash", {}),
 ]

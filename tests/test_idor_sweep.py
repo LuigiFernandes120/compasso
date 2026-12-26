@@ -30,7 +30,7 @@ from apps.projects import services as projects
 from apps.projects.permissions import Role
 from apps.projects.tests.factories import ProjectFactory, join
 from apps.releases.tests.factories import ReleaseFactory, join_artist, manage
-from apps.rights.tests.factories import draft, person
+from apps.rights.tests.factories import active, draft, person, revenue
 from apps.streaming import services as streaming
 from apps.streaming.models import ImportBatch, Platform
 from apps.workflow import services as workflow
@@ -396,6 +396,55 @@ def test_rights_routes(client, user, other_user, route):
         assert request(client, route, world).status_code in (200, 302)
 
 
+# --- Receitas: só quem administra; o empresário só lê ----------------------------------
+
+ENTRY, PART = ("song", "entry"), ("song", "part")
+REVENUE_DATA = {
+    "revenue_type": "publishing",
+    "period_start": "2026-03-01",
+    "period_end": "2026-03-31",
+    "gross": "10",
+    "currency": "BRL",
+}
+REVENUE_ROUTES = [
+    Route("compositions:tab", READ, ("song", "=receitas")),
+    Route("rights:revenue_create", "GET-EDIT"),
+    Route("rights:revenue_create", WRITE, data=REVENUE_DATA),
+    Route("rights:revenue_preview", "GET-EDIT"),
+    Route("rights:revenue_edit", "GET-EDIT", ENTRY),
+    Route("rights:revenue_edit", WRITE, ENTRY, REVENUE_DATA),
+    Route("rights:revenue_delete", WRITE, ENTRY),
+    Route("rights:part_pay", WRITE, PART, {"paid_at": "2026-03-01"}),
+    Route("rights:part_unpay", WRITE, PART),
+]
+# Aberto também por quem recebeu, sem papel na composição (rights/tests/test_revenue_views.py).
+EXEMPT.add("rights:receipt")
+# O argumento é o nome do gráfico, e não um id.
+EXEMPT.add("rights:report_chart")
+
+
+@pytest.mark.parametrize("route", REVENUE_ROUTES, ids=str)
+def test_revenue_routes(client, user, other_user, route):
+    song = CompositionFactory(by=user)
+    active(song, user)
+    entry = revenue(song, user)
+    world = {"song": song.pk, "entry": entry.pk, "part": entry.distributions.get().pk}
+
+    assert request(client, route, world).url.startswith(reverse("accounts:login"))
+    client.force_login(other_user)
+    assert request(client, route, world).status_code == 404
+    member = join(song, other_user, Role.VIEWER)
+    for role in (Role.VIEWER, Role.EDITOR):
+        member.role = role
+        member.save()
+        assert request(client, route, world).status_code == (404 if route.method == READ else 403)
+    client.force_login(user)
+    if len(route.args) == 2 and route.args[1] in world:
+        mixed = {**world, "song": CompositionFactory(by=user).pk}
+        assert request(client, route, mixed).status_code == 404
+    assert request(client, route, world).status_code in (200, 302)
+
+
 def test_table_is_complete():
     names = set()
     for namespace in (
@@ -414,6 +463,9 @@ def test_table_is_complete():
 
     assert (
         names
-        == {route.name for route in ROUTES + RELEASE_ROUTES + IMPORT_ROUTES + RIGHTS_ROUTES}
+        == {
+            route.name
+            for route in ROUTES + RELEASE_ROUTES + IMPORT_ROUTES + RIGHTS_ROUTES + REVENUE_ROUTES
+        }
         | EXEMPT
     )

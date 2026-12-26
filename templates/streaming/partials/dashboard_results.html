@@ -35,21 +35,12 @@
     <div class="row g-4">
       {% for name, title in charts %}
         <div class="{% if name == 'evolucao' %}col-12{% else %}col-xl-6{% endif %}">
-          <section class="card h-100" data-chart="{% url 'streaming:chart_data' name %}{% if query %}?{{ query }}{% endif %}"><div class="card-body">
-            <h2 class="h6" data-chart-title>{{ title }}</h2>
-            <div class="cp-chart" data-chart-area><canvas role="img" aria-label="{{ title }}"></canvas></div>
-            <div data-chart-empty hidden>
-              {% translate "Sem dados com estes filtros." as t %}
-              {% translate "Registre os números na aba Métricas da música ou do artista, ou importe uma planilha." as text %}
-              {% url "streaming:import_new" as import_url %}{% translate "Importar planilha" as action %}
-              {% include "components/empty_state.html" with icon="bar-chart" title=t text=text action_url=import_url action_label=action %}
-            </div>
-            <p class="text-danger-emphasis" data-chart-error hidden>{% translate "Não foi possível carregar este gráfico. Recarregue a página." %}</p>
-            <details class="mt-2 small" data-chart-details hidden>
-              <summary>{% translate "Ver em tabela" %}</summary>
-              <div class="cp-chart-data" tabindex="0"><table class="table table-compact mb-0" data-heading="{% if name == 'plataformas' %}{% translate 'Plataforma' %}{% elif name == 'lancamentos' %}{% translate 'Lançamento' %}{% else %}{% translate 'Período' %}{% endif %}"></table></div>
-            </details>
-          </div></section>
+          {% url "streaming:chart_data" name as chart_url %}
+          {% translate "Período" as heading %}
+          {% if name == "plataformas" %}{% translate "Plataforma" as heading %}{% elif name == "lancamentos" %}{% translate "Lançamento" as heading %}{% endif %}
+          {% translate "Registre os números na aba Métricas da música ou do artista, ou importe uma planilha." as text %}
+          {% url "streaming:import_new" as import_url %}{% translate "Importar planilha" as action %}
+          {% include "components/chart_card.html" with action_url=import_url action_label=action %}
         </div>
       {% endfor %}
     </div>

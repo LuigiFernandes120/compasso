@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load i18n core_tags %}
+{% block title %}{% translate "Meus recebimentos" %}{% endblock %}
+{% block content %}
+  {% include "rights/partials/nav.html" with active="earnings" %}
+  <h1 class="h3 mb-1">{% translate "Meus recebimentos" %}</h1>
+  <p class="text-body-secondary">{% translate "A sua parte nas receitas lançadas por quem administra cada música." %}</p>
+  <form method="get" class="card mb-4" novalidate><div class="card-body pb-0"><div class="row g-3 align-items-end">
+    <div class="col-md">{% include "components/form_field.html" with field=form.de %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.ate %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.musica %}</div>
+    <div class="col-md">{% include "components/form_field.html" with field=form.situacao %}</div>
+    <div class="col-md-auto mb-3"><button type="submit" class="btn btn-primary">{% translate "Filtrar" %}</button> <a class="btn btn-link" href="{% url 'rights:earnings' %}">{% translate "Limpar" %}</a></div>
+  </div></div></form>
+  {% if totals %}
+    <div class="row g-4 mb-4">
+      {% for total in totals %}
+        <div class="col-md-3"><div class="card h-100"><div class="card-body"><h2 class="small text-body-secondary fw-normal mb-1">{% translate "A receber" %} ({{ total.currency }})</h2><div class="cp-stat">{{ total.pending|money:total.currency }}</div></div></div></div>
+        <div class="col-md-3"><div class="card h-100"><div class="card-body"><h2 class="small text-body-secondary fw-normal mb-1">{% translate "Recebido" %} ({{ total.currency }})</h2><div class="cp-stat">{{ total.paid|money:total.currency }}</div></div></div></div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <div class="card"><div class="card-body">
+    {% if page_obj.object_list %}
+      <div class="table-responsive"><table class="table table-compact align-middle mb-0">
+        <thead><tr><th>{% translate "Composição" %}</th><th>{% translate "Período" %}</th><th>{% translate "Plataforma" %}</th><th>{% translate "Tipo" %}</th><th class="text-end">%</th><th class="text-end">{% translate "Valor" %}</th><th>{% translate "Situação" %}</th><th>{% translate "Comprovante" %}</th></tr></thead>
+        <tbody>
+          {% for part in page_obj.object_list %}{% with entry=part.entry %}
+            <tr>
+              <td>{{ entry.composition.title }}</td>
+              <td>{{ entry.period_start|date_br }} {% translate "a" %} {{ entry.period_end|date_br }}</td>
+              <td>{{ entry.platform.name|default:"—" }}</td><td>{{ entry.get_revenue_type_display }}</td>
+              <td class="text-end text-nowrap font-monospace">{{ part.percentage|percent }}</td>
+              <td class="text-end text-nowrap font-monospace">{{ part.amount|money:entry.currency }}{% if entry.currency != "BRL" %}<div class="small text-body-secondary">{{ part.amount_brl|money }}</div>{% endif %}</td>
+              <td>{% if part.is_paid %}{% include "components/badge_status.html" with value="paid" label=_("Recebido") %} <span class="small text-body-secondary">{{ part.paid_at|date_br }}</span>{% else %}{% include "components/badge_status.html" with value="pending" label=_("A receber") %}{% endif %}</td>
+              <td>{% if part.receipt %}<a href="{% url 'rights:receipt' part.pk %}" target="_blank" rel="noopener">{% translate "Abrir" %}</a>{% else %}—{% endif %}</td>
+            </tr>
+          {% endwith %}{% endfor %}
+        </tbody>
+      </table></div>
+      {% include "components/pagination.html" %}
+    {% else %}
+      {% translate "Nenhum recebimento encontrado." as t %}
+      {% translate "Eles aparecem quando uma receita é lançada numa música em que você tem parte." as text %}
+      {% include "components/empty_state.html" with icon="cash-coin" title=t text=text %}
+    {% endif %}
+  </div></div>
+{% endblock %}

@@ -10,6 +10,17 @@
 
   var number = new Intl.NumberFormat("pt-BR");
   var compact = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+  // Valores em dinheiro chegam com `currency` e como texto ("850.00").
+  var money = {};
+  function formatter(currency) {
+    if (!currency) {
+      return number;
+    }
+    money[currency] =
+      money[currency] ||
+      new Intl.NumberFormat("pt-BR", { style: "currency", currency: currency });
+    return money[currency];
+  }
   var SERIES = 5;
   // Além da cor, cada série tem um marcador próprio.
   var POINTS = ["circle", "rect", "triangle", "rectRot", "star"];
@@ -102,7 +113,7 @@
             usePointStyle: true,
             callbacks: {
               label: function (item) {
-                return item.dataset.label + ": " + number.format(item.raw);
+                return item.dataset.label + ": " + formatter(data.currency).format(item.raw);
               },
             },
           },
@@ -134,7 +145,7 @@
       cell(row, "th", label).scope = "row";
       data.datasets.forEach(function (dataset) {
         var value = dataset.data[index];
-        cell(row, "td", value === null ? "—" : number.format(value), true);
+        cell(row, "td", value === null ? "—" : formatter(data.currency).format(value), true);
       });
     });
   }

@@ -291,6 +291,7 @@ class TestDetail:
             "tarefas",
             "metricas",
             "direitos",
+            "receitas",
             "comentarios",
             "atividade",
             "compartilhamento",

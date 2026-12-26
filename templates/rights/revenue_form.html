@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Receita" %}{% endblock %}
+{% block content %}
+  <nav class="small mb-2"><a href="{% url 'compositions:tab' composition.pk 'receitas' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ composition.title }}</a></nav>
+  <h1 class="h3 mb-3">{% if entry %}{% translate "Editar receita" %}{% else %}{% translate "Lançar receita" %}{% endif %}</h1>
+  {% if only_notes %}<div class="alert alert-info">{% translate "Esta receita já tem pagamento: só as notas podem mudar. Para corrigir valores, desfaça o pagamento." %}</div>{% endif %}
+  <div class="row g-4">
+    <div class="{% if only_notes %}col-12{% else %}col-lg-7{% endif %}">
+      <form method="post" class="card" novalidate {% if not only_notes %}hx-get="{% url 'rights:revenue_preview' composition.pk %}" hx-trigger="load, change, input delay:400ms" hx-target="#revenue-preview" hx-sync="this:replace" hx-params="not csrfmiddlewaretoken,notes"{% endif %}><div class="card-body">
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<div class="alert alert-danger py-2" role="alert">{{ error }}</div>{% endfor %}
+        <div class="row">
+          <div class="col-md-6">{% include "components/form_field.html" with field=form.revenue_type %}</div>
+          <div class="col-md-6">{% include "components/form_field.html" with field=form.platform %}</div>
+          <div class="col-md-6">{% include "components/form_field.html" with field=form.period_start %}</div>
+          <div class="col-md-6">{% include "components/form_field.html" with field=form.period_end %}</div>
+          <div class="col-md-4">{% include "components/form_field.html" with field=form.gross %}</div>
+          <div class="col-md-4">{% include "components/form_field.html" with field=form.distributor_fee %}</div>
+          <div class="col-md-4">{% include "components/form_field.html" with field=form.taxes %}</div>
+          <div class="col-md-6">{% include "components/form_field.html" with field=form.currency %}</div>
+          <div class="col-md-6">{% include "components/form_field.html" with field=form.exchange_rate %}</div>
+          <div class="col-12">{% include "components/form_field.html" with field=form.notes %}</div>
+        </div>
+        <button type="submit" class="btn btn-primary">{% if entry %}{% translate "Salvar" %}{% else %}{% translate "Lançar receita" %}{% endif %}</button>
+        <a class="btn btn-link" href="{% url 'compositions:tab' composition.pk 'receitas' %}">{% translate "Cancelar" %}</a>
+      </div></form>
+    </div>
+    {% if not only_notes %}
+      <div class="col-lg-5"><section class="card"><div class="card-body">
+        <h2 class="h6">{% translate "Prévia da divisão" %}</h2>
+        <div id="revenue-preview" aria-live="polite">{% include "rights/partials/revenue_preview.html" with net=None %}</div>
+      </div></section></div>
+    {% endif %}
+  </div>
+{% endblock %}

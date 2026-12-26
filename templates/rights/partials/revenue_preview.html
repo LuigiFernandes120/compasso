@@ -1,0 +1,10 @@
+{% load i18n core_tags %}
+{# Prévia do líquido e da divisão, refeita a cada mudança no formulário. #}
+{% if net is not None %}<p class="mb-2">{% translate "Líquido:" %} <strong class="font-monospace">{{ net|money:currency }}</strong></p>{% endif %}
+{% if error %}<div class="alert alert-warning py-2 small mb-0">{{ error }}</div>
+{% elif parts %}
+  <table class="table table-compact mb-0">
+    <thead><tr><th>{% translate "Participante" %}</th><th class="text-end">%</th><th class="text-end">{% translate "Recebe" %}</th>{% if currency != "BRL" %}<th class="text-end">{% translate "Em reais" %}</th>{% endif %}</tr></thead>
+    <tbody>{% for part in parts %}<tr><td>{{ part.participant.name }}</td><td class="text-end text-nowrap font-monospace">{{ part.percentage|percent }}</td><td class="text-end text-nowrap font-monospace">{{ part.amount|money:currency }}</td>{% if currency != "BRL" %}<td class="text-end text-nowrap font-monospace">{{ part.amount_brl|money }}</td>{% endif %}</tr>{% endfor %}</tbody>
+  </table>
+{% else %}<p class="small text-body-secondary mb-0">{% translate "Preencha o período e o bruto para ver quanto cada um recebe." %}</p>{% endif %}

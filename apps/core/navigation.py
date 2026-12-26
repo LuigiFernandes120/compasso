@@ -20,6 +20,8 @@ class NavItem:
     icon: str  # nome do ícone do Bootstrap Icons, sem o prefixo "bi-"
     url_name: str
     section: str
+    # Outros caminhos que também marcam o item como ativo.
+    extra_paths: tuple[str, ...] = ()
 
 
 SECTION_MAIN = _("Produção")
@@ -35,7 +37,9 @@ NAV_ITEMS: list[NavItem] = [
     NavItem(_("Artistas"), "person-badge", "profiles:artist_list", SECTION_MAIN),
     NavItem(_("Painel"), "graph-up", "streaming:dashboard", SECTION_BUSINESS),
     NavItem(_("Importações"), "file-earmark-arrow-up", "streaming:import_list", SECTION_BUSINESS),
-    NavItem(_("Direitos"), "file-earmark-text", "rights:overview", SECTION_BUSINESS),
+    NavItem(
+        _("Direitos"), "file-earmark-text", "rights:overview", SECTION_BUSINESS, ("/recebimentos/",)
+    ),
     NavItem(_("Financeiro"), "cash-coin", "finance:overview", SECTION_BUSINESS),
     NavItem(_("Participantes"), "people", "profiles:participant_list", SECTION_TOOLS),
     NavItem(_("Vínculos"), "link-45deg", "profiles:manager_links", SECTION_TOOLS),
@@ -82,7 +86,7 @@ def build_menu(path: str, items: list[NavItem] | None = None) -> list[dict]:
                 "icon": item.icon,
                 "url": url,
                 "url_name": item.url_name,
-                "active": is_active(url, path),
+                "active": any(is_active(start, path) for start in (url, *item.extra_paths)),
             }
         )
     return [{"title": title, "items": entries} for title, entries in sections.items()]
