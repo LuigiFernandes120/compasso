@@ -973,3 +973,130 @@ html:not([data-tasks="kanban"]) .cp-task-kanban {
 .cp-dashboard-results.htmx-request {
   opacity: 0.6;
 }
+
+/* ---------------------------------------------------------------------------
+ * Notificações e calendário (fase 17)
+ * ------------------------------------------------------------------------- */
+.cp-bell-badge {
+  position: absolute;
+  top: 0.1rem;
+  left: 55%;
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: 1rem;
+  background-color: var(--bs-danger);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.1rem;
+}
+
+.cp-bell-menu {
+  width: 24rem;
+  max-width: 90vw;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.cp-unread-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: 0.45rem;
+  border-radius: 50%;
+  background-color: var(--bs-primary);
+}
+
+/* `fixed`: um título longo é cortado, em vez de alargar o dia dele. */
+.cp-calendar {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.cp-calendar th {
+  padding: 0.5rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}
+
+.cp-calendar abbr {
+  text-decoration: none;
+}
+
+.cp-calendar td {
+  position: relative;
+  height: 7.25rem;
+  padding: 0.3rem;
+  vertical-align: top;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.cp-calendar td + td {
+  border-left: 1px solid var(--bs-border-color);
+}
+
+.cp-calendar td:has(button):hover {
+  background-color: rgba(var(--bs-primary-rgb), 0.06);
+}
+
+.cp-cal-outside {
+  background-color: var(--bs-tertiary-bg);
+}
+
+.cp-cal-outside .cp-cal-day {
+  color: var(--bs-secondary-color);
+}
+
+.cp-cal-day {
+  display: inline-block;
+  min-width: 1.6rem;
+  margin-bottom: 0.2rem;
+  padding: 0 0.3rem;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: inherit;
+  font-size: 0.85rem;
+  line-height: 1.6rem;
+  text-align: center;
+}
+
+.cp-cal-today .cp-cal-day {
+  background-color: var(--cp-primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.cp-cal-item {
+  overflow: hidden;
+  margin-bottom: 0.15rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.35rem;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-cal-item .bi {
+  margin-right: 0.3rem;
+}
+
+.cp-cal-release {
+  background-color: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+}
+
+.cp-cal-open {
+  background-color: var(--bs-info-bg-subtle);
+  color: var(--bs-info-text-emphasis);
+}
+
+.cp-cal-overdue {
+  background-color: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
+
+.cp-cal-done {
+  background-color: var(--bs-success-bg-subtle);
+  color: var(--bs-success-text-emphasis);
+}

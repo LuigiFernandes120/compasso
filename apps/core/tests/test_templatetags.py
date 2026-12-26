@@ -1,12 +1,13 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import pytest
 from django.template import Context, Template
 from django.test import RequestFactory
+from django.utils import timezone
 
-from apps.core.templatetags.core_tags import date_br, money, percent
+from apps.core.templatetags.core_tags import ago, date_br, money, percent
 
 
 @pytest.mark.parametrize(
@@ -98,3 +99,9 @@ def test_query_string_without_request_or_params():
 def test_url_if_exists():
     assert _render('{% url_if_exists "core:health" %}') == "/saude/"
     assert _render('{% url_if_exists "nao:existe" %}') == ""
+
+
+def test_ago():
+    now = timezone.now()
+    assert ago(now - timedelta(seconds=59)) == "agora"
+    assert ago(now - timedelta(minutes=3)).replace("\xa0", " ") == "há 3 minutos"

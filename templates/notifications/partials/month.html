@@ -1,0 +1,33 @@
+{% load i18n %}
+<section id="calendar" aria-labelledby="calendar-title">
+  {# Os links funcionam sem HTMX; com ele, só a grade é trocada. #}
+  <div class="d-flex flex-wrap align-items-center gap-3 mb-3" hx-target="#calendar" hx-swap="outerHTML" hx-replace-url="true">
+    <h1 class="h3 mb-0 me-auto" id="calendar-title" aria-live="polite">{{ month|date:"F \d\e Y"|capfirst }}</h1>
+    <div class="btn-group" role="group" aria-label="{% translate 'Tarefas mostradas' %}">
+      <a id="cal-mine" class="btn btn-outline-primary{% if not all_tasks %} active{% endif %}"{% if not all_tasks %} aria-current="true"{% endif %} href="{{ only_mine }}" hx-get="{{ only_mine }}">{% translate "Minhas tarefas" %}</a>
+      <a id="cal-all" class="btn btn-outline-primary{% if all_tasks %} active{% endif %}"{% if all_tasks %} aria-current="true"{% endif %} href="{{ everyone }}" hx-get="{{ everyone }}">{% translate "Todas as visíveis" %}</a>
+    </div>
+    <div class="btn-group" role="group" aria-label="{% translate 'Mês' %}">
+      {% if previous %}<a id="cal-prev" class="btn btn-outline-secondary" href="{{ previous }}" hx-get="{{ previous }}" aria-label="{% translate 'Mês anterior' %}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>{% endif %}
+      <a id="cal-today" class="btn btn-outline-secondary" href="{{ today }}" hx-get="{{ today }}">{% translate "Hoje" %}</a>
+      {% if following %}<a id="cal-next" class="btn btn-outline-secondary" href="{{ following }}" hx-get="{{ following }}" aria-label="{% translate 'Mês seguinte' %}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% endif %}
+    </div>
+  </div>
+  <div class="card"><table class="cp-calendar mb-0">
+    <thead><tr>{% for day in weeks.0 %}<th scope="col"><abbr title="{{ day.date|date:'l' }}">{{ day.date|date:"l"|slice:":3" }}</abbr></th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for week in weeks %}<tr>{% for day in week %}
+        <td class="{% if not day.in_month %}cp-cal-outside{% endif %}{% if day.is_today %} cp-cal-today{% endif %}"{% if day.is_today %} aria-current="date"{% endif %}>
+          {% if day.total %}<button type="button" class="cp-cal-day stretched-link" data-bs-toggle="modal" data-bs-target="#day-modal" hx-get="{% url 'notifications:calendar_day' %}?dia={{ day.date|date:'Y-m-d' }}{% if all_tasks %}&amp;tarefas=todas{% endif %}" hx-target="#day-modal-content" aria-label="{% blocktranslate count total=day.total with date=day.date|date:'j \d\e F'|lower %}{{ date }}: ver {{ total }} item{% plural %}{{ date }}: ver {{ total }} itens{% endblocktranslate %}">{{ day.date.day }}</button>{% else %}<span class="cp-cal-day">{{ day.date.day }}</span>{% endif %}
+          {% if day.total %}<ul class="list-unstyled mb-0">
+            {% for item in day.items %}<li class="cp-cal-item cp-cal-{{ item.state.key }}" title="{{ item.title }}"><i class="bi bi-{{ item.state.icon }}" aria-hidden="true"></i><span class="visually-hidden">{{ item.state.label }}: </span>{{ item.title }}</li>{% endfor %}
+            {% if day.hidden %}<li class="small text-body-secondary px-1">+{{ day.hidden }}</li>{% endif %}
+          </ul>{% endif %}
+        </td>
+      {% endfor %}</tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <div class="d-flex flex-wrap gap-2 mt-3" role="group" aria-label="{% translate 'Legenda' %}">
+    {% for state in states %}<span class="cp-cal-item cp-cal-{{ state.key }}"><i class="bi bi-{{ state.icon }}" aria-hidden="true"></i>{{ state.label }}</span>{% endfor %}
+  </div>
+</section>

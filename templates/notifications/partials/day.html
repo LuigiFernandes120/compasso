@@ -1,0 +1,15 @@
+{% load i18n %}
+<div class="modal-header">
+  <h2 class="modal-title fs-5">{{ day|date:"l, j \d\e F \d\e Y"|lower|capfirst }}</h2>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Fechar' %}"></button>
+</div>
+{% if items %}
+  <div class="list-group list-group-flush">
+    {% for item in items %}
+      <a class="list-group-item list-group-item-action bg-transparent d-flex align-items-center gap-3" href="{{ item.url }}">
+        <span class="flex-grow-1 min-w-0"><span class="d-block text-break">{{ item.title }}</span><span class="d-block small text-body-secondary">{{ item.context }}</span></span>
+        <span class="cp-cal-item cp-cal-{{ item.state.key }} flex-shrink-0"><i class="bi bi-{{ item.state.icon }}" aria-hidden="true"></i>{{ item.state.label }}</span>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}<div class="modal-body text-body-secondary">{% translate "Nada neste dia." %}</div>{% endif %}

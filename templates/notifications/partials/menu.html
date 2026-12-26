@@ -1,0 +1,8 @@
+{% load i18n %}
+{% for notification in notifications %}
+  <a class="dropdown-item d-flex gap-2 py-2" href="{% url 'notifications:open' notification.pk %}">{% include "notifications/partials/item.html" %}</a>
+{% empty %}
+  <p class="px-3 py-2 mb-0 text-body-secondary">{% translate "Nenhuma notificação." %}</p>
+{% endfor %}
+<hr class="dropdown-divider">
+<a class="dropdown-item text-center" href="{% url 'notifications:list' %}">{% translate "Ver todas" %}</a>

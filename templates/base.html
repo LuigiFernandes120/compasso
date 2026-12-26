@@ -66,12 +66,7 @@
 
       <div class="d-flex align-items-center gap-1 ms-auto">
         {% if user.is_authenticated %}
-          {# Sino de notificações: placeholder até a fase 17. #}
-          <button type="button" class="btn btn-link nav-link px-2" disabled
-                  title="{% translate 'Notificações (em breve)' %}">
-            <i class="bi bi-bell" aria-hidden="true"></i>
-            <span class="visually-hidden">{% translate "Notificações" %}</span>
-          </button>
+          {% include "notifications/partials/bell.html" %}
         {% endif %}
 
         {% include "partials/theme_toggle.html" %}

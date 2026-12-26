@@ -1,2 +1,4 @@
 {% include "workflow/partials/panel.html" %}
 {% include "workflow/partials/modal_shell.html" %}
+{# Ao carregar, abre a tarefa pedida no endereço (workflow.js mostra o modal). #}
+{% if open_task %}<div hidden hx-get="{% url 'workflow:task' open_task %}" hx-trigger="load" hx-target="#task-modal-content"></div>{% endif %}

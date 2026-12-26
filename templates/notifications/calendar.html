@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Calendário" %}{% endblock %}
+{% block content %}
+  {% include "notifications/partials/month.html" %}
+  <div class="modal fade" id="day-modal" tabindex="-1" aria-label="{% translate 'Itens do dia' %}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content" id="day-modal-content"></div></div>
+  </div>
+{% endblock %}

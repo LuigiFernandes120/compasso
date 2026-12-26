@@ -109,6 +109,14 @@ def _panel(request, tasks, *, panel_url, by_person) -> dict:
     }
 
 
+def _task_to_open(request, tasks) -> int | None:
+    """`?tarefa=` das notificações e do calendário: a tarefa que já chega aberta."""
+    pk = request.GET.get("tarefa", "")
+    if not (pk.isascii() and pk.isdigit() and len(pk) < 19):
+        return None
+    return tasks.filter(pk=pk).values_list("pk", flat=True).first()
+
+
 def tasks_context(request, composition) -> dict:
     """Aba "Tarefas" da composição."""
     tasks = composition_tasks(composition)
@@ -131,6 +139,7 @@ def tasks_context(request, composition) -> dict:
         "composition": composition,
         "can_manage_tasks": can_manage,
         "page_obj": paginate(request, found),
+        "open_task": _task_to_open(request, tasks),
     }
 
 

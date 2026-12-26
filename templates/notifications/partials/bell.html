@@ -1,0 +1,12 @@
+{% load i18n %}
+{# Sino do topo. O contador se atualiza sozinho; a lista só é buscada ao abrir. #}
+<div class="dropdown">
+  <button type="button" class="btn btn-link nav-link px-2 position-relative" id="cp-bell" data-bs-toggle="dropdown" aria-expanded="false" title="{% translate 'Notificações' %}"
+          hx-get="{% url 'notifications:menu' %}" hx-trigger="show.bs.dropdown" hx-target="#cp-bell-menu">
+    <i class="bi bi-bell" aria-hidden="true"></i>
+    <span class="visually-hidden">{% translate "Notificações" %}</span>
+    {# `hx-indicator` próprio: senão a barra de carregamento do topo piscaria a cada minuto. #}
+    <span id="cp-bell-count" hx-get="{% url 'notifications:badge' %}" hx-trigger="load, every 60s" hx-target="this" hx-indicator="this"></span>
+  </button>
+  <div class="dropdown-menu dropdown-menu-end shadow-sm cp-bell-menu" id="cp-bell-menu" aria-labelledby="cp-bell"><p class="px-3 py-2 mb-0 text-body-secondary">{% translate "Carregando…" %}</p></div>
+</div>

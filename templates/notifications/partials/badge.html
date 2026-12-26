@@ -1,0 +1,1 @@
+{% load i18n %}{% if count %}<span class="cp-bell-badge" aria-hidden="true">{% if count > 99 %}99+{% else %}{{ count }}{% endif %}</span><span class="visually-hidden">{% blocktranslate count total=count %}({{ total }} não lida){% plural %}({{ total }} não lidas){% endblocktranslate %}</span>{% endif %}

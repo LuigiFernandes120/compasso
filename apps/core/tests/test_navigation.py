@@ -49,7 +49,7 @@ def test_is_active(url, path, expected):
 
 
 def test_default_menu_shows_only_existing_routes():
-    # Só aparecem as telas que já existem (até a fase 16: financeiro);
+    # Só aparecem as telas que já existem (até a fase 17: calendário);
     # as demais chegam nas próximas fases.
     menu = build_menu("/")
 
@@ -66,6 +66,7 @@ def test_default_menu_shows_only_existing_routes():
         "finance:overview",
         "profiles:participant_list",
         "profiles:manager_links",
+        "notifications:calendar",
         "core:trash",
     ]
     assert len(NAV_ITEMS) == 14

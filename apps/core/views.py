@@ -36,6 +36,7 @@ class HomeView(TemplateView):
             # Import local: o painel reúne dados dos outros apps, mas o módulo do core
             # não deve depender deles para ser carregado.
             from apps.compositions.selectors import in_progress
+            from apps.notifications.selectors import recent_notifications
             from apps.projects.selectors import recent_activity
             from apps.releases.selectors import upcoming_releases
             from apps.streaming.dashboard import home_summary
@@ -44,6 +45,7 @@ class HomeView(TemplateView):
             context["in_progress"] = in_progress(self.request.user)
             context["my_tasks"] = my_pending_tasks(self.request.user)
             context["deadlines"] = upcoming_deadlines(self.request.user)
+            context["notifications"] = recent_notifications(self.request.user, limit=5)
             context["releases"] = upcoming_releases(self.request.user)
             context["metrics"] = home_summary(self.request.user)
             context["recent_activity"] = recent_activity(self.request.user)

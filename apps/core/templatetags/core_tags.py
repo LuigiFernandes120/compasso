@@ -6,7 +6,7 @@ para garantir sempre o padrão brasileiro (R$ 1.234,56), independente do idioma 
 navegador, e para nunca passar por `float` (D-062, AGENTS.md §4).
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django import template
@@ -15,6 +15,8 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.html import Urlizer, linebreaks
 from django.utils.safestring import mark_safe
+from django.utils.timesince import timesince
+from django.utils.translation import gettext as _
 
 register = template.Library()
 
@@ -42,6 +44,14 @@ def _format_br(value: Decimal, places: int) -> str:
     # Formata no padrão en-US e troca os separadores: não depende do locale do sistema.
     us = f"{rounded:,.{places}f}"
     return us.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+@register.filter
+def ago(value):
+    """`{{ quando|ago }}` → "há 3 minutos"; no primeiro minuto, "agora"."""
+    if timezone.now() - value < timedelta(minutes=1):
+        return _("agora")
+    return _("há %(time)s") % {"time": timesince(value)}
 
 
 @register.filter

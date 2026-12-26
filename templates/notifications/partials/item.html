@@ -1,0 +1,9 @@
+{% load i18n core_tags %}
+{# Miolo de uma notificação, dentro de um link. #}
+<i class="bi bi-{% include 'notifications/partials/icon.html' %} text-body-secondary" aria-hidden="true"></i>
+<span class="flex-grow-1 min-w-0 text-wrap text-break">
+  <span class="d-block{% if not notification.read_at %} fw-semibold{% endif %}">{{ notification.title }}</span>
+  {% if notification.body %}<span class="d-block small text-body-secondary">{{ notification.body }}</span>{% endif %}
+  <span class="d-block small text-body-secondary" title="{{ notification.created_at|date:'d/m/Y H:i' }}">{{ notification.created_at|ago }}</span>
+</span>
+{% if not notification.read_at %}<span class="cp-unread-dot flex-shrink-0"></span><span class="visually-hidden">{% translate "Não lida" %}</span>{% endif %}

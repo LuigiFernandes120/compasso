@@ -484,6 +484,10 @@ def test_finance_routes(client, user, other_user, media_root, route):
     assert request(client, route, world).status_code in (200, 302)
 
 
+# Cada pessoa abre só as próprias: notifications/tests/test_views.py.
+EXEMPT.add("notifications:open")
+
+
 def test_table_is_complete():
     names = set()
     for namespace in (
@@ -495,6 +499,7 @@ def test_table_is_complete():
         "streaming",
         "rights",
         "finance",
+        "notifications",
     ):
         _prefix, resolver = get_resolver().namespace_dict[namespace]
         for name, matches in resolver.reverse_dict.lists():

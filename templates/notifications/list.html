@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Notificações" %}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between gap-3 mb-4">
+    <h1 class="h3 mb-0">{% translate "Notificações" %}</h1>
+    {% if unread %}<form method="post" action="{% url 'notifications:mark_all_read' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-primary"><i class="bi bi-check2-all me-1" aria-hidden="true"></i>{% translate "Marcar todas como lidas" %}</button></form>{% endif %}
+  </div>
+  <ul class="nav nav-pills mb-3">
+    {% for value, label in filters %}<li class="nav-item"><a class="nav-link{% if value == status %} active{% endif %}"{% if value == status %} aria-current="page"{% endif %} href="{% url 'notifications:list' %}{% if value %}?situacao={{ value }}{% endif %}">{{ label }}{% if value == "nao-lidas" and unread %} ({{ unread }}){% endif %}</a></li>{% endfor %}
+  </ul>
+  <div class="card">
+    {% if page_obj.object_list %}
+      <div class="list-group list-group-flush">
+        {% for notification in page_obj.object_list %}
+          <a class="list-group-item list-group-item-action bg-transparent d-flex gap-3" href="{% url 'notifications:open' notification.pk %}">{% include "notifications/partials/item.html" %}</a>
+        {% endfor %}
+      </div>
+    {% else %}
+      {% if status %}{% translate "Nenhuma notificação com este filtro." as t %}{% else %}{% translate "Nenhuma notificação ainda." as t %}{% endif %}
+      {% translate "Avisos de tarefas, prazos, comentários e direitos aparecem aqui." as text %}
+      <div class="card-body">{% include "components/empty_state.html" with icon="bell-slash" title=t text=text %}</div>
+    {% endif %}
+  </div>
+  {% include "components/pagination.html" %}
+{% endblock %}

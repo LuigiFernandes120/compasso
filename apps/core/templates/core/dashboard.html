@@ -48,7 +48,7 @@
 
     {% translate "Próximos prazos" as t %}{% translate "Nenhum prazo próximo." as e %}
     <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
-      <div class="card-header"><i class="bi bi-alarm" aria-hidden="true"></i> {{ t }}</div>
+      <div class="card-header d-flex align-items-center gap-2"><i class="bi bi-alarm" aria-hidden="true"></i> {{ t }} <a class="small ms-auto" href="{% url 'notifications:calendar' %}">{% translate "Ver calendário" %}</a></div>
       {% if deadlines %}
         <div class="list-group list-group-flush">
           {% for task in deadlines %}
@@ -66,7 +66,16 @@
     {% translate "Notificações recentes" as t %}{% translate "Nenhuma notificação." as e %}
     <div class="col-lg-6 col-xxl-4"><div class="card cp-widget h-100">
       <div class="card-header"><i class="bi bi-bell" aria-hidden="true"></i> {{ t }}</div>
-      <div class="card-body">{% include "components/empty_state.html" with icon="bell-slash" title=e %}</div>
+      {% if notifications %}
+        <div class="list-group list-group-flush">
+          {% for notification in notifications %}
+            <a class="list-group-item list-group-item-action bg-transparent d-flex gap-2" href="{% url 'notifications:open' notification.pk %}">{% include "notifications/partials/item.html" %}</a>
+          {% endfor %}
+        </div>
+        <div class="card-footer bg-transparent small"><a href="{% url 'notifications:list' %}">{% translate "Ver todas" %}</a></div>
+      {% else %}
+        <div class="card-body">{% include "components/empty_state.html" with icon="bell-slash" title=e %}</div>
+      {% endif %}
     </div></div>
 
     {% translate "Resumo de métricas" as t %}{% translate "Sem métricas registradas." as e %}
