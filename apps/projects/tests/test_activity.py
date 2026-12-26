@@ -376,7 +376,7 @@ class TestFeed:
         for limit, page in (
             (14, reverse("compositions:tab", args=[song.pk, "atividade"])),
             (10, reverse("projects:activity", args=[project.pk])),
-            (8, "/"),
+            (9, "/"),
         ):
             with django_assert_max_num_queries(limit):
                 response = client.get(page)

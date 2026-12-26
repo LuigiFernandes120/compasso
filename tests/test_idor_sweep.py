@@ -319,6 +319,8 @@ IMPORT_ROUTES = [
 ]
 # O argumento é o formato do modelo (csv ou xlsx), e não um id.
 EXEMPT.add("streaming:import_template")
+# O argumento é o nome do gráfico; quem vê o quê está em streaming/tests/test_dashboard.py.
+EXEMPT.add("streaming:chart_data")
 
 
 @pytest.mark.parametrize("route", IMPORT_ROUTES, ids=str)

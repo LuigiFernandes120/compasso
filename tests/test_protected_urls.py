@@ -34,6 +34,11 @@ PROTECTED_URLS = [
     ("workflow:task_list", {}),
     ("releases:list", {}),
     ("releases:create", {}),
+    ("streaming:dashboard", {}),
+    ("streaming:chart_data", {"name": "evolucao"}),
+    ("streaming:export", {}),
+    ("streaming:import_list", {}),
+    ("streaming:import_new", {}),
     ("core:search", {}),
     ("core:trash", {}),
 ]
