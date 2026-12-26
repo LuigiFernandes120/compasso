@@ -37,6 +37,16 @@ class Notification(models.Model):
         related_name="notifications",
         verbose_name=_("destinatário"),
     )
+    # Quem causou o aviso. O título cita o nome da pessoa, que precisa sair se ela excluir a
+    # conta (accounts.deletion).
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("causada por"),
+    )
     kind = models.CharField(_("tipo"), max_length=20, choices=Kind.choices)
     title = models.CharField(_("título"), max_length=255)
     body = models.CharField(_("texto"), max_length=500, blank=True)

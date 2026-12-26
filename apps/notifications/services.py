@@ -18,10 +18,13 @@ logger = logging.getLogger(__name__)
 READ_RETENTION_DAYS = 90
 
 
-def build(recipient, kind: str, title: str, body="", url="", dedupe_key="") -> Notification:
+def build(
+    recipient, kind: str, title: str, body="", url="", dedupe_key="", actor=None
+) -> Notification:
     """Notificação ainda não gravada. Textos longos são cortados, em vez de recusados."""
     return Notification(
         recipient=recipient,
+        actor=actor,
         kind=Notification.Kind(kind),
         title=str(title)[:255],
         body=str(body)[:500],
@@ -69,7 +72,8 @@ def notify_many(
                 person.pk: person for person in recipients if person.is_active and person != actor
             }
             return send(
-                build(person, kind, title, body, url, dedupe_key) for person in people.values()
+                build(person, kind, title, body, url, dedupe_key, actor)
+                for person in people.values()
             )
     except Exception:
         logger.exception("Falha ao notificar (%s).", kind)
