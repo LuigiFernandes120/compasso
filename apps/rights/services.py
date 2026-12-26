@@ -23,6 +23,7 @@ from apps.compositions.models import Composition
 from apps.compositions.uploads import validate_receipt
 from apps.core.http import clean_file_name
 from apps.core.templatetags.core_tags import date_br
+from apps.notifications import events
 from apps.profiles.models import Participant
 from apps.projects.models import ActivityLog
 from apps.projects.permissions import Action, require
@@ -230,6 +231,7 @@ def submit_split(split: RightsSplit, user) -> RightsSplit:
     _log(user, Verb.RIGHTS_SUBMITTED, _("enviou a divisão de direitos (%(kind)s)"), split)
     if any(share.acceptance == Acceptance.PENDING for share in shares):
         _set_status(split, Status.PENDING)
+        events.rights_requested(split, by=user)
     else:
         _activate(split, user)
     return split
@@ -285,6 +287,7 @@ def respond_share(share: RightsShare, user, accept: bool) -> RightsShare:
     share.acceptance = Acceptance.ACCEPTED if accept else Acceptance.DECLINED
     share.responded_at = timezone.now()
     share.save(update_fields=["acceptance", "responded_at", "updated_at"])
+    events.rights_answered(split, by=user, accepted=accept)
     if not accept:
         _log(user, Verb.RIGHTS_DECLINED, _("recusou a divisão de direitos (%(kind)s)"), split)
         _set_status(split, Status.DRAFT)
@@ -483,6 +486,7 @@ def mark_paid(distribution: RevenueDistribution, paid_at: date, *, receipt=None,
     distribution.status = RevenueDistribution.Status.PAID
     distribution.paid_at = paid_at
     distribution.save()
+    events.payment_made(distribution, by=user)
     return distribution
 
 

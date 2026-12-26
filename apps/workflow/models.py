@@ -8,6 +8,7 @@ Nada deve gravar estes modelos fora de `services.py`.
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -137,6 +138,11 @@ class Task(TimeStampedModel, SoftDeleteModel):
 
     def __str__(self):
         return self.title
+
+    def get_absolute_url(self):
+        """A aba de tarefas da composição, com esta já aberta."""
+        tab = reverse("compositions:tab", args=[self.composition_id, "tarefas"])
+        return f"{tab}?tarefa={self.pk}"
 
     @property
     def is_done(self) -> bool:

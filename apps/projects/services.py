@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.core.images import delete_replaced_file
+from apps.notifications import events
 
 from .models import ActivityLog, Comment, Invitation, Membership, Project, invitation_deadline
 from .permissions import ROLE_LABELS, Action, Role, can, manageable_roles, require
@@ -335,7 +336,11 @@ def invite(target, *, email: str, role: str, by) -> Invitation:
             raise CollaborationError(
                 _("Já existe um convite pendente para %(email)s.") % {"email": email}
             )
-        return Invitation.objects.create(**_link(target), email=email, role=role, invited_by=by)
+        invitation = Invitation.objects.create(
+            **_link(target), email=email, role=role, invited_by=by
+        )
+        events.invited(invitation, by=by)
+        return invitation
 
 
 def send_invitation_email(request, invitation: Invitation) -> None:
@@ -492,6 +497,7 @@ def add_comment(target_type: str, target_id: int, *, by, body: str) -> Comment:
     )
     # Só a referência: o texto pode ser editado ou excluído, e o registro não acompanharia.
     log_activity(by, Verb.COMMENTED, summary, composition=composition, data={"comment": comment.pk})
+    events.commented(comment, target, composition, by=by)
     return comment
 
 

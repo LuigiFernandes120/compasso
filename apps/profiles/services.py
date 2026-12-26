@@ -13,6 +13,8 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
+from apps.notifications import events
+
 from .models import ArtistMember, ArtistProfile, ManagerLink, Participant, Profile
 
 User = get_user_model()
@@ -235,12 +237,14 @@ def invite_manager(artist: ArtistProfile, *, email: str, by, **flags) -> Manager
             _("Já existe um vínculo pendente ou ativo com %(name)s.")
             % {"name": manager.get_full_name()}
         )
-    return ManagerLink.objects.create(
+    link = ManagerLink.objects.create(
         artist_profile=artist,
         manager=manager,
         invited_by=by,
         **{name: bool(flags.get(name)) for name in FLAG_FIELDS},
     )
+    events.manager_invited(link, by=by)
+    return link
 
 
 def _transition(link: ManagerLink, allowed_from, new_status, **fields) -> ManagerLink:
@@ -262,20 +266,24 @@ def _transition(link: ManagerLink, allowed_from, new_status, **fields) -> Manage
 def accept_link(link: ManagerLink, *, by) -> ManagerLink:
     if link.manager_id != by.pk:
         raise PermissionDenied
-    return _transition(
+    link = _transition(
         link, [ManagerLink.Status.PENDING], ManagerLink.Status.ACTIVE, responded_at=timezone.now()
     )
+    events.manager_answered(link, by=by)
+    return link
 
 
 def decline_link(link: ManagerLink, *, by) -> ManagerLink:
     if link.manager_id != by.pk:
         raise PermissionDenied
-    return _transition(
+    link = _transition(
         link,
         [ManagerLink.Status.PENDING],
         ManagerLink.Status.DECLINED,
         responded_at=timezone.now(),
     )
+    events.manager_answered(link, by=by)
+    return link
 
 
 def revoke_link(link: ManagerLink, *, by) -> ManagerLink:

@@ -16,6 +16,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from apps.compositions.models import Composition
+from apps.notifications import events
 from apps.projects.models import ActivityLog
 from apps.projects.permissions import Action, allowed_actions, can, require
 from apps.projects.services import log_activity, person_name
@@ -81,6 +82,7 @@ def change_stage(composition: Composition, to_stage: str, user, note: str = "") 
         composition=locked,
         data={"from": change.from_stage, "to": change.to_stage},
     )
+    events.stage_changed(change, by=user)
     return change
 
 
@@ -121,6 +123,7 @@ def _place(task: Task, status: str, index: int | None, *, by) -> Task:
             composition=task.composition,
             data={"task": task.pk},
         )
+        events.task_completed(task, by=by)
     return task
 
 
@@ -218,6 +221,7 @@ def _set_assignee(task: Task, assignee, *, by) -> None:
             composition=task.composition,
             data={"task": task.pk, "user": assignee.pk},
         )
+        events.task_assigned(task, by=by)
 
 
 @transaction.atomic
