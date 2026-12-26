@@ -232,3 +232,11 @@ Formato: `DA-NNN | fase | decisão | motivo`
 | DA-100 | 14 | “Nova divisão” começa copiando a que vale hoje. | Mudar costuma ser ajustar poucas linhas. |
 | DA-101 | 14 | Um titular com conta desativada conta como sem conta no envio. | Ele não teria como responder. |
 | DA-102 | 14 | Rascunhos não aparecem em “Meus direitos”; depois de uma recusa, a participação some até o novo envio. | Um rascunho ainda não foi proposto a ninguém. As respostas ficam no histórico da aba. |
+| DA-103 | 15 | `hypothesis` entra no grupo de desenvolvimento. | Prevista na stack a partir da fase 15; só os testes a usam. |
+| DA-104 | 15 | Quem tem dois papéis na mesma divisão recebe uma parte só, com os percentuais somados. | É um pagamento por pessoa, e os centavos são repartidos uma vez. |
+| DA-105 | 15 | Nova ação `EDIT_FINANCE` (proprietário e administrador). `VIEW_FINANCE` vale também para o empresário com `can_view_finance`, que não vê comprovantes. | `VIEW_FINANCE` sozinha não separaria quem lê de quem lança. |
+| DA-106 | 15 | O empresário com `can_view_finance` e sem `can_view_compositions` vê as receitas só no relatório; a aba exige as duas permissões. | Abrir a aba mostraria a composição, que o artista não liberou. |
+| DA-107 | 15 | Mudar só as notas não refaz a divisão gravada; mudar qualquer valor a refaz com a divisão que vale agora para aquela data. | Corrigir uma nota não pode trocar os valores de ninguém. |
+| DA-108 | 15 | Desfazer um pagamento apaga o comprovante. Para trocar o comprovante, desfaz-se e marca-se de novo. | Ele comprova um pagamento que deixou de existir. |
+| DA-109 | 15 | No relatório, a receita conta no mês em que o período começa, e o total em reais soma as partes já arredondadas. | Um trimestre não é repartido entre meses; o total confere com o que os titulares recebem. |
+| DA-110 | 15 | As receitas acompanham a composição: somem das telas quando ela vai para a lixeira e são apagadas com ela depois de 30 dias. | Mesma regra das métricas e dos direitos; ver o risco no relatório da fase 15. |

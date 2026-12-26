@@ -31,7 +31,9 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 13 | Cor fixa por música nos gráficos; hoje ela depende da posição entre as que aparecem e pode mudar com os filtros. |
 | Fase 13 | Escolher de que artista é o cartão de crescimento sem filtrar o painel inteiro (DA-090). |
 | Fase 14 | Pedir um motivo opcional ao recusar uma participação. |
-| Fase 14 | Agrupar as abas da composição: com 11, a última fica fora da vista em 1366 px e a barra rola. |
+| Fase 14 | Agrupar as abas da composição: com 12 (fase 15), as últimas ficam fora da vista em 1366 px e a barra rola. |
+| Fase 15 | Impedir ou avisar a exclusão de uma composição com receitas pagas, que apaga o histórico de pagamentos. |
+| Fase 15 | Registrar lançamentos e pagamentos na atividade, só para quem vê o financeiro. |
 
 ## Implementadas
 
