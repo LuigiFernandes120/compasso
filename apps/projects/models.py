@@ -25,7 +25,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.core.media import image_url
 from apps.core.models import SoftDeleteModel, SoftDeleteQuerySet, TimeStampedModel
 
-from .permissions import ROLE_LABELS, Role, project_visible_q
+from .permissions import ROLE_LABELS, Action, Role, action_q, project_visible_q
 
 ROLE_CHOICES = [(role.value, label) for role, label in ROLE_LABELS.items()]
 INVITATION_DAYS = 7
@@ -279,7 +279,10 @@ class ActivityLogQuerySet(models.QuerySet):
         """
         from apps.compositions.models import Composition
 
+        rights = Composition.objects.filter(action_q(user, Action.VIEW_RIGHTS))
         return self.filter(
+            # A divisão de direitos é só de editor para cima; a existência dela também.
+            ~Q(verb__in=RIGHTS_VERBS) | Q(composition__in=rights),
             Q(composition__isnull=True) | Q(composition__in=Composition.objects.visible_to(user)),
             Q(project__isnull=True) | Q(project__in=Project.objects.visible_to(user)),
         )
@@ -311,6 +314,14 @@ class ActivityLog(models.Model):
         TASK_CREATED = "task_created", _("Tarefa criada")
         TASK_ASSIGNED = "task_assigned", _("Tarefa atribuída")
         TASK_COMPLETED = "task_completed", _("Tarefa concluída")
+        RIGHTS_CREATED = "rights_created", _("Divisão de direitos criada")
+        RIGHTS_UPDATED = "rights_updated", _("Divisão de direitos alterada")
+        RIGHTS_DELETED = "rights_deleted", _("Divisão de direitos excluída")
+        RIGHTS_SUBMITTED = "rights_submitted", _("Divisão de direitos enviada")
+        RIGHTS_WITHDRAWN = "rights_withdrawn", _("Envio da divisão retirado")
+        RIGHTS_ACCEPTED = "rights_accepted", _("Participação aceita")
+        RIGHTS_DECLINED = "rights_declined", _("Participação recusada")
+        RIGHTS_ACTIVATED = "rights_activated", _("Divisão de direitos ativa")
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -359,3 +370,7 @@ class ActivityLog(models.Model):
 
     def __str__(self):
         return self.summary
+
+
+# Eventos que só quem tem `VIEW_RIGHTS` na composição pode ler.
+RIGHTS_VERBS = tuple(verb for verb in ActivityLog.Verb if verb.name.startswith("RIGHTS_"))

@@ -50,7 +50,7 @@ Mesma matriz, aplicada ao projeto (ver, editar nome/descrição, gerenciar membr
 
 ## 5. Exceções e visões específicas
 
-- **Direitos e receitas próprios:** usuário vinculado a um `Participant` presente numa `RightsShare` pode ver **suas próprias** participações, receitas e pagamentos, e pode **aceitar/recusar** a própria participação — mesmo sem papel na composição.
+- **Direitos e receitas próprios:** usuário vinculado a um `Participant` presente numa `RightsShare` pode ver **suas próprias** participações, receitas e pagamentos, e pode **aceitar/recusar** a própria participação — mesmo sem papel na composição. Os eventos de direitos na atividade seguem “Ver divisão de direitos” (DA-098).
 - **Financeiro de projeto:** despesas/orçamento/receitas de um projeto ou lançamento: apenas `owner` e `admin`. Despesas pessoais: apenas o próprio usuário (e o gerente vinculado se `can_view_finance`).
 - **Gerente (`ManagerLink`):** o artista concede flags — `can_view_compositions`, `can_view_metrics`, `can_view_finance`. Tudo **somente leitura**. O vínculo precisa ser aceito pelo gerente e pode ser revogado pelo artista a qualquer momento.
 - **Perfil artístico:** membros com papel `owner` ou `member` (ver modelo de dados). Só `owner` edita o perfil, define o que é público e gerencia vínculos com gerentes.
