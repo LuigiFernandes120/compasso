@@ -6,7 +6,7 @@ from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from . import services
-from .models import ArtistProfile
+from .models import ArtistProfile, Profile
 
 
 @receiver(post_save, sender=settings.AUTH_USER_MODEL, dispatch_uid="profiles_create_profile")
@@ -32,4 +32,12 @@ def delete_photo_of_purged_artist(sender, instance, **kwargs):
     """
     if instance.photo:
         name, storage = instance.photo.name, instance.photo.storage
+        transaction.on_commit(lambda: storage.delete(name))
+
+
+@receiver(post_delete, sender=Profile, dispatch_uid="profiles_delete_avatar")
+def delete_avatar(sender, instance, **kwargs):
+    """O mesmo para a foto da conta: só sai do disco quando o perfil é apagado de vez."""
+    if instance.avatar:
+        storage, name = instance.avatar.storage, instance.avatar.name
         transaction.on_commit(lambda: storage.delete(name))
