@@ -55,7 +55,9 @@ class Action(StrEnum):
     UPDATE_OWN_TASK = "update_own_task"
     VIEW_RIGHTS = "view_rights"
     EDIT_RIGHTS = "edit_rights"
+    # Também liberada, só para leitura, ao empresário com `can_view_finance`.
     VIEW_FINANCE = "view_finance"
+    EDIT_FINANCE = "edit_finance"
     MANAGE_MEMBERS = "manage_members"
     # Excluir comentário de outra pessoa; o próprio autor não precisa dela.
     MODERATE_COMMENTS = "moderate_comments"
@@ -78,6 +80,7 @@ MINIMUM_ROLE: dict[Action, Role] = {
     Action.VIEW_RIGHTS: Role.EDITOR,
     Action.EDIT_RIGHTS: Role.ADMIN,
     Action.VIEW_FINANCE: Role.ADMIN,
+    Action.EDIT_FINANCE: Role.ADMIN,
     Action.MANAGE_MEMBERS: Role.ADMIN,
     Action.MODERATE_COMMENTS: Role.ADMIN,
     Action.TRASH: Role.OWNER,
@@ -104,6 +107,18 @@ def composition_manager_links(user):
         manager=user,
         status=ManagerLink.Status.ACTIVE,
         can_view_compositions=True,
+        artist_profile__deleted_at__isnull=True,
+    )
+
+
+def finance_manager_links(user):
+    """Vínculos que dão leitura das receitas do artista, com ou sem a das composições."""
+    from apps.profiles.models import ManagerLink
+
+    return ManagerLink.objects.filter(
+        manager=user,
+        status=ManagerLink.Status.ACTIVE,
+        can_view_finance=True,
         artist_profile__deleted_at__isnull=True,
     )
 
@@ -140,7 +155,11 @@ def project_role_q(user, minimum: Role = Role.VIEWER) -> Q:
 
 def action_q(user, action: Action) -> Q:
     """Filtro com as **composições** em que `user` pode executar `action`."""
-    return role_q(user, MINIMUM_ROLE[action])
+    q = role_q(user, MINIMUM_ROLE[action])
+    if action == Action.VIEW_FINANCE and user.is_authenticated:
+        links = finance_manager_links(user)
+        q |= Q(Exists(links.filter(artist_profile__compositions=OuterRef("pk"))))
+    return q
 
 
 def members_who_can(action: Action, composition):
@@ -218,14 +237,22 @@ def register_policy(model, *, view, allowed_actions) -> None:
     _policies[model] = Policy(view, allowed_actions)
 
 
+def _reads_finance_as_manager(user, obj) -> bool:
+    from .models import Project
+
+    if not user.is_authenticated or isinstance(obj, Project):
+        return False
+    return finance_manager_links(user).filter(artist_profile__compositions=obj).exists()
+
+
 def allowed_actions(user, obj) -> frozenset[StrEnum]:
     """Tudo o que `user` pode fazer em `obj`, calculando o papel uma vez só."""
     if policy := _policies.get(type(obj)):
         return policy.allowed_actions(user, obj)
     role = effective_role(user, obj)
-    if role is None:
-        return frozenset()
-    allowed = {action for action in Action if role.rank >= MINIMUM_ROLE[action].rank}
+    allowed = {action for action in Action if role and role.rank >= MINIMUM_ROLE[action].rank}
+    if Action.VIEW_FINANCE not in allowed and _reads_finance_as_manager(user, obj):
+        allowed.add(Action.VIEW_FINANCE)
     # Na lixeira o item só pode ser restaurado (ou apagado de vez, que usa a mesma regra).
     if obj.is_deleted:
         allowed &= {Action.RESTORE}

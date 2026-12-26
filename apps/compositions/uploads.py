@@ -41,6 +41,9 @@ MIME_TYPES = {
     "webp": "image/webp",
     "zip": "application/zip",
 }
+MAX_RECEIPT_BYTES = 10 * 1024 * 1024
+RECEIPT_TYPES = frozenset({"pdf", "png", "jpeg"})
+RECEIPT_ACCEPT = ".pdf,.png,.jpg,.jpeg"
 _AUDIO = frozenset({"mp3", "wav"})
 CATEGORY_TYPES = {
     Attachment.Category.DEMO: _AUDIO,
@@ -103,15 +106,7 @@ def validate_upload(file, category: str) -> UploadInfo:
     As checagens vão da mais barata para a mais cara. Lança `ValidationError` com a
     mensagem para a tela; o arquivo volta para o início, pronto para ser gravado.
     """
-    if file.size > settings.MAX_UPLOAD_BYTES:
-        raise ValidationError(
-            _("O arquivo tem %(size)s; o limite é %(max)s."),
-            code="too_large",
-            params={
-                "size": filesizeformat(file.size),
-                "max": filesizeformat(settings.MAX_UPLOAD_BYTES),
-            },
-        )
+    _check_size(file, settings.MAX_UPLOAD_BYTES)
     extension = Path(file.name or "").suffix.lower()
     kind = EXTENSIONS.get(extension)
     if kind is None:
@@ -128,6 +123,31 @@ def validate_upload(file, category: str) -> UploadInfo:
                 "extensions": ", ".join(extensions_for(category)),
             },
         )
+    return _check_content(file, kind, extension)
+
+
+def validate_receipt(file) -> UploadInfo:
+    """Comprovante de pagamento: PDF, PNG ou JPG de até 10 MB, com as mesmas checagens."""
+    _check_size(file, MAX_RECEIPT_BYTES)
+    extension = Path(file.name or "").suffix.lower()
+    kind = EXTENSIONS.get(extension)
+    if kind not in RECEIPT_TYPES:
+        raise ValidationError(
+            _("O comprovante precisa ser PDF, PNG ou JPG."), code="invalid_extension"
+        )
+    return _check_content(file, kind, extension)
+
+
+def _check_size(file, maximum: int) -> None:
+    if file.size > maximum:
+        raise ValidationError(
+            _("O arquivo tem %(size)s; o limite é %(max)s."),
+            code="too_large",
+            params={"size": filesizeformat(file.size), "max": filesizeformat(maximum)},
+        )
+
+
+def _check_content(file, kind: str, extension: str) -> UploadInfo:
     file.seek(0)
     detected = detect_type(file.read(HEADER_SIZE))
     file.seek(0)

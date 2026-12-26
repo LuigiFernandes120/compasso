@@ -15,6 +15,7 @@ from apps.projects.permissions import (
     MINIMUM_ROLE,
     Action,
     Role,
+    action_q,
     can,
     effective_role,
     manageable_roles,
@@ -40,6 +41,7 @@ EDITOR_UP = {
 ADMIN_UP = {
     Action.EDIT_RIGHTS,
     Action.VIEW_FINANCE,
+    Action.EDIT_FINANCE,
     Action.MANAGE_MEMBERS,
     Action.MODERATE_COMMENTS,
 }
@@ -98,6 +100,7 @@ DOC_ROWS = {
     "Ver divisão": [Action.VIEW_RIGHTS],
     "Editar divisão": [Action.EDIT_RIGHTS],
     "Ver financeiro": [Action.VIEW_FINANCE],
+    "Lançar receitas": [Action.EDIT_FINANCE],
     "Convidar/remover": [Action.MANAGE_MEMBERS],
     "Excluir comentário": [Action.MODERATE_COMMENTS],
     "Enviar para a lixeira": [Action.TRASH],
@@ -230,6 +233,25 @@ def test_manager_without_an_active_flagged_link(link, composition, other_user, c
 
     assert effective_role(other_user, composition) is None
     assert not Composition.objects.visible_to(other_user).exists()
+
+
+def test_manager_with_finance_flag_only_reads_revenue(link, composition, other_user):
+    def finance():
+        found = Composition.objects.filter(action_q(other_user, Action.VIEW_FINANCE))
+        # As duas formas da regra (objeto e consulta) precisam concordar.
+        assert found.exists() == can(other_user, Action.VIEW_FINANCE, composition)
+        assert not can(other_user, Action.EDIT_FINANCE, composition)
+        assert not Composition.objects.filter(action_q(other_user, Action.EDIT_FINANCE)).exists()
+        return found.exists()
+
+    assert not finance()
+    ManagerLink.objects.update(can_view_finance=True)
+    assert finance()
+    # Sem a flag das composições, só as receitas continuam visíveis (no relatório).
+    ManagerLink.objects.update(can_view_compositions=False)
+    assert finance() and not can(other_user, Action.VIEW, composition)
+    ManagerLink.objects.update(status=ManagerLink.Status.REVOKED)
+    assert not finance()
 
 
 def test_manager_loses_access_with_a_trashed_artist(link, composition, other_user):

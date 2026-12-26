@@ -1,30 +1,43 @@
 """
-Regras da divisão de direitos.
+Regras da divisão de direitos, das receitas e dos pagamentos.
 
-Estados: rascunho → aguardando aceite → ativa → substituída. Uma recusa (ou a retirada do
+Estados da divisão: rascunho → aguardando aceite → ativa → substituída. Uma recusa (ou a retirada do
 envio) volta ao rascunho; sem ninguém para aceitar, o rascunho vai direto a ativa.
 
 Toda operação trava a **composição**: envios, respostas e ativações da mesma música
-acontecem um de cada vez, e dois aceites simultâneos não ativam a divisão duas vezes.
+acontecem um de cada vez, e dois aceites simultâneos não ativam a divisão duas vezes. Vale
+também para receitas: ninguém recalcula os valores enquanto outra pessoa marca um pagamento.
 """
 
 from collections.abc import Iterable
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import NamedTuple
 
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.compositions.models import Composition
+from apps.compositions.uploads import validate_receipt
+from apps.core.http import clean_file_name
+from apps.core.templatetags.core_tags import date_br
 from apps.profiles.models import Participant
 from apps.projects.models import ActivityLog
 from apps.projects.permissions import Action, require
 from apps.projects.services import log_activity
 
-from .models import FULL, MIN_PERCENTAGE, RightsShare, RightsSplit
+from .allocation import allocate
+from .models import (
+    FULL,
+    MIN_PERCENTAGE,
+    Currency,
+    RevenueDistribution,
+    RevenueEntry,
+    RightsShare,
+    RightsSplit,
+)
 
 Status = RightsSplit.Status
 Acceptance = RightsShare.Acceptance
@@ -280,3 +293,211 @@ def respond_share(share: RightsShare, user, accept: bool) -> RightsShare:
     if not split.shares.filter(acceptance=Acceptance.PENDING).exists():
         _activate(split, user)
     return share
+
+
+# --- Receitas --------------------------------------------------------------------------
+
+CENT = Decimal("0.01")
+# Teto de DecimalField(14, 2): acima dele, o banco recusaria com um erro interno.
+MAX_AMOUNT = Decimal("999999999999.99")
+SPLIT_KIND = {
+    RevenueEntry.Type.MASTER: RightsSplit.Kind.MASTER,
+    RevenueEntry.Type.PUBLISHING: RightsSplit.Kind.AUTHORSHIP,
+}
+
+
+class RevenueData(NamedTuple):
+    """O que define os valores e a divisão de uma receita (tudo, menos as notas)."""
+
+    revenue_type: str
+    platform: object | None
+    period_start: date
+    period_end: date
+    gross: Decimal
+    distributor_fee: Decimal = Decimal("0.00")
+    taxes: Decimal = Decimal("0.00")
+    currency: str = Currency.BRL
+    exchange_rate: Decimal | None = None
+
+    @property
+    def net(self) -> Decimal:
+        return self.gross - self.distributor_fee - self.taxes
+
+
+class Part(NamedTuple):
+    participant: Participant
+    percentage: Decimal
+    amount: Decimal
+    amount_brl: Decimal
+
+
+def _check_revenue(data: RevenueData) -> None:
+    if data.revenue_type not in RevenueEntry.Type.values or data.currency not in Currency.values:
+        raise RightsError(_("Tipo de receita ou moeda inválidos."))
+    if data.period_end < data.period_start:
+        raise RightsError(_("O fim do período não pode vir antes do início."))
+    for value in (data.gross, data.distributor_fee, data.taxes):
+        if not isinstance(value, Decimal):
+            raise TypeError("Dinheiro precisa ser Decimal (AGENTS.md §4).")
+        if not value.is_finite() or not 0 <= value <= MAX_AMOUNT or value != value.quantize(CENT):
+            raise RightsError(_("Informe valores positivos, com até duas casas decimais."))
+    if data.net < 0:
+        raise RightsError(_("Taxas e impostos não podem passar do valor bruto."))
+    if data.currency == Currency.BRL:
+        if data.exchange_rate is not None:
+            raise RightsError(_("A cotação só se aplica a receitas em dólar."))
+    elif data.exchange_rate is None or not data.exchange_rate > 0:
+        raise RightsError(_("Informe a cotação do dólar."))
+    elif data.net * data.exchange_rate > MAX_AMOUNT:
+        raise RightsError(_("O valor em reais é grande demais."))
+
+
+def calculate(composition, data: RevenueData) -> list[Part]:
+    """
+    Quanto cada titular recebe, pela divisão que vale no **início** do período.
+
+    Não grava nada: é a mesma conta na prévia e no lançamento.
+    """
+    _check_revenue(data)
+    kind = SPLIT_KIND[data.revenue_type]
+    split = split_for(composition, kind, data.period_start)
+    if split is None:
+        raise RightsError(
+            _(
+                "Defina a divisão de direitos antes de lançar receita: "
+                "não há divisão ativa (%(kind)s) em %(date)s."
+            )
+            % {"kind": RightsSplit.Kind(kind).label.lower(), "date": date_br(data.period_start)}
+        )
+    people, percentages = {}, {}
+    for share in split.shares.select_related("participant"):
+        # Quem tem dois papéis recebe um pagamento só.
+        key = share.participant_id
+        people[key] = share.participant
+        percentages[key] = percentages.get(key, Decimal("0.00")) + share.percentage
+    rate = data.exchange_rate or Decimal(1)
+    return [
+        Part(
+            people[key],
+            percentages[key],
+            amount,
+            (amount * rate).quantize(CENT, rounding=ROUND_HALF_UP),
+        )
+        for key, amount in allocate(data.net, percentages.items()).items()
+    ]
+
+
+def _save_parts(entry: RevenueEntry, parts: list[Part]) -> None:
+    entry.distributions.all().delete()
+    RevenueDistribution.objects.bulk_create(
+        RevenueDistribution(entry=entry, **part._asdict()) for part in parts
+    )
+
+
+@transaction.atomic
+def register_revenue(composition, data: RevenueData, *, notes: str = "", user) -> RevenueEntry:
+    composition = _lock_composition(composition.pk)
+    require(user, Action.EDIT_FINANCE, composition)
+    parts = calculate(composition, data)
+    entry = RevenueEntry.objects.create(
+        composition=composition, **data._asdict(), net=data.net, notes=notes, created_by=user
+    )
+    _save_parts(entry, parts)
+    return entry
+
+
+def _lock_entry(entry_pk: int, composition_pk: int, user) -> RevenueEntry:
+    composition = _lock_composition(composition_pk)
+    require(user, Action.EDIT_FINANCE, composition)
+    entry = RevenueEntry.objects.filter(pk=entry_pk).select_related("platform").first()
+    if entry is None:
+        raise RightsError(_("Esta receita não existe mais."))
+    entry.composition = composition
+    return entry
+
+
+def has_payments(entry: RevenueEntry) -> bool:
+    return entry.distributions.filter(status=RevenueDistribution.Status.PAID).exists()
+
+
+@transaction.atomic
+def update_revenue(entry: RevenueEntry, data: RevenueData, *, notes: str = "", user):
+    """
+    Corrige a receita e refaz a divisão. Depois de um pagamento, só as notas mudam.
+
+    Se os valores não mudaram, a divisão gravada fica como está: refazê-la por causa de uma
+    nota poderia trocar os valores por uma divisão mais nova sem ninguém pedir.
+    """
+    entry = _lock_entry(entry.pk, entry.composition_id, user)
+    current = RevenueData(*(getattr(entry, field) for field in RevenueData._fields))
+    if data != current:
+        if has_payments(entry):
+            raise RightsError(
+                _("Esta receita já tem pagamento: só as notas podem mudar. Desfaça-o antes.")
+            )
+        parts = calculate(entry.composition, data)
+        for field, value in data._asdict().items():
+            setattr(entry, field, value)
+        entry.net = data.net
+        _save_parts(entry, parts)
+    entry.notes = notes
+    entry.save()
+    return entry
+
+
+@transaction.atomic
+def delete_revenue(entry: RevenueEntry, user) -> None:
+    entry = _lock_entry(entry.pk, entry.composition_id, user)
+    if has_payments(entry):
+        raise RightsError(_("Esta receita já tem pagamento. Desfaça-o antes de excluir."))
+    entry.delete()
+
+
+# --- Pagamentos ------------------------------------------------------------------------
+
+
+def _lock_distribution(distribution: RevenueDistribution, user) -> RevenueDistribution:
+    entry = _lock_entry(distribution.entry_id, distribution.entry.composition_id, user)
+    found = entry.distributions.filter(pk=distribution.pk).first()
+    if found is None:
+        # Editar a receita recria as partes.
+        raise RightsError(_("Os valores desta receita mudaram. Confira-os de novo."))
+    return found
+
+
+@transaction.atomic
+def mark_paid(distribution: RevenueDistribution, paid_at: date, *, receipt=None, user):
+    """Registra o pagamento feito por fora; o Compasso não movimenta dinheiro."""
+    distribution = _lock_distribution(distribution, user)
+    if distribution.is_paid:
+        raise RightsError(_("Esta parte já está marcada como paga."))
+    if paid_at > timezone.localdate():
+        raise RightsError(_("A data do pagamento não pode estar no futuro."))
+    if receipt is not None:
+        try:
+            validate_receipt(receipt)
+        except ValidationError as exc:
+            raise RightsError(" ".join(exc.messages)) from exc
+        distribution.receipt = receipt
+        distribution.receipt_name = clean_file_name(receipt.name)
+    distribution.status = RevenueDistribution.Status.PAID
+    distribution.paid_at = paid_at
+    distribution.save()
+    return distribution
+
+
+@transaction.atomic
+def mark_unpaid(distribution: RevenueDistribution, *, user):
+    """Desfaz o pagamento e apaga o comprovante, que deixa de comprovar algo."""
+    distribution = _lock_distribution(distribution, user)
+    if not distribution.is_paid:
+        raise RightsError(_("Esta parte ainda não foi paga."))
+    name, storage = distribution.receipt.name, distribution.receipt.storage
+    distribution.status = RevenueDistribution.Status.PENDING
+    distribution.paid_at = None
+    distribution.receipt = ""
+    distribution.receipt_name = ""
+    distribution.save()
+    if name:
+        transaction.on_commit(lambda: storage.delete(name))
+    return distribution

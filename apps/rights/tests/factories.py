@@ -26,3 +26,21 @@ def active(song, by, kind="authorship", start=TODAY):
     """Divisão já ativa: 100% de alguém sem conta."""
     split = draft(song, by, (person(by), "other", "100"), kind=kind, start=start)
     return services.submit_split(split, by)
+
+
+def data(gross="1000", fee="0", taxes="0", **changes):
+    values = {
+        "revenue_type": "publishing",
+        "platform": None,
+        "period_start": TODAY,
+        "period_end": date(2026, 3, 31),
+        "gross": Decimal(gross),
+        "distributor_fee": Decimal(fee),
+        "taxes": Decimal(taxes),
+    }
+    return services.RevenueData(**(values | changes))
+
+
+def revenue(song, by, **changes):
+    """Receita lançada numa música que já tem divisão ativa."""
+    return services.register_revenue(song, data(**changes), user=by)

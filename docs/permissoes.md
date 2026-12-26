@@ -35,6 +35,7 @@ Participantes com conta que constam em divisão de direitos **não** ganham aces
 | Ver divisão de direitos | ✔ | ✔ | ✔ | — | — |
 | Editar divisão de direitos | ✔ | ✔ | — | — | — |
 | Ver financeiro/receitas da composição | ✔ | ✔ | — | — | — |
+| Lançar receitas e registrar pagamentos | ✔ | ✔ | — | — | — |
 | Convidar/remover membros e alterar papéis | ✔ | ✔* | — | — | — |
 | Excluir comentário de outra pessoa | ✔ | ✔ | — | — | — |
 | Enviar para a lixeira | ✔ | — | — | — | — |
@@ -52,7 +53,7 @@ Mesma matriz, aplicada ao projeto (ver, editar nome/descrição, gerenciar membr
 
 - **Direitos e receitas próprios:** usuário vinculado a um `Participant` presente numa `RightsShare` pode ver **suas próprias** participações, receitas e pagamentos, e pode **aceitar/recusar** a própria participação — mesmo sem papel na composição. Os eventos de direitos na atividade seguem “Ver divisão de direitos” (DA-098).
 - **Financeiro de projeto:** despesas/orçamento/receitas de um projeto ou lançamento: apenas `owner` e `admin`. Despesas pessoais: apenas o próprio usuário (e o gerente vinculado se `can_view_finance`).
-- **Gerente (`ManagerLink`):** o artista concede flags — `can_view_compositions`, `can_view_metrics`, `can_view_finance`. Tudo **somente leitura**. O vínculo precisa ser aceito pelo gerente e pode ser revogado pelo artista a qualquer momento.
+- **Gerente (`ManagerLink`):** o artista concede flags — `can_view_compositions`, `can_view_metrics`, `can_view_finance`. Tudo **somente leitura**. As receitas aparecem no relatório com `can_view_finance`; a aba da música pede também `can_view_compositions` (DA-106). O vínculo precisa ser aceito pelo gerente e pode ser revogado pelo artista a qualquer momento.
 - **Perfil artístico:** membros com papel `owner` ou `member` (ver modelo de dados). Só `owner` edita o perfil, define o que é público e gerencia vínculos com gerentes.
 - **Lançamentos:** o papel vem do perfil artístico do lançamento (`apps/releases/permissions.py`). `member` vê e edita; `owner` também exclui, restaura e desfaz um lançamento publicado; o gerente com `can_view_compositions` só vê. Só entra na tracklist uma composição que a pessoa pode ver. Artistas participantes (feat.) não dão acesso a ninguém (DA-067 a DA-072).
 - **Métricas:** ver métricas de uma composição exige ao menos `viewer` na composição; ver métricas do artista exige ser membro do perfil artístico ou gerente com `can_view_metrics`. Editar/importar métricas: `editor`+ na composição, ou `owner` do perfil artístico. No código: `Action.VIEW`/`Action.EDIT` na composição e `ArtistAction.VIEW_METRICS`/`EDIT_METRICS` no perfil (`apps/profiles/permissions.py`); a lista de métricas visíveis vem de `apps.streaming.selectors.entries_visible_to` (DA-073, DA-077). Um lote de importação só é visto por quem o enviou, mesmo que outros editem as mesmas músicas (`imports_of`).
@@ -63,7 +64,7 @@ Mesma matriz, aplicada ao projeto (ver, editar nome/descrição, gerenciar membr
 ```python
 # apps/projects/permissions.py
 class Action(StrEnum): VIEW, COMMENT, EDIT, MANAGE_FILES, CREATE_VERSION, CHANGE_STAGE,
-    MANAGE_TASKS, UPDATE_OWN_TASK, VIEW_RIGHTS, EDIT_RIGHTS, VIEW_FINANCE,
+    MANAGE_TASKS, UPDATE_OWN_TASK, VIEW_RIGHTS, EDIT_RIGHTS, VIEW_FINANCE, EDIT_FINANCE,
     MANAGE_MEMBERS, MODERATE_COMMENTS, TRASH, RESTORE, TRANSFER
 
 def effective_role(user, obj) -> Role | None

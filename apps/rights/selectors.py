@@ -1,12 +1,15 @@
 """Consultas de direitos."""
 
 from collections import defaultdict
+from decimal import Decimal
 
-from django.db.models import Case, IntegerField, QuerySet, Value, When
+from django.db.models import Case, F, IntegerField, Q, QuerySet, Sum, Value, When
 
+from apps.compositions.models import Composition
 from apps.projects.models import RIGHTS_VERBS, ActivityLog
+from apps.projects.permissions import Action, action_q
 
-from .models import RightsShare, RightsSplit
+from .models import RevenueDistribution, RightsShare, RightsSplit
 
 
 def history(composition) -> list[RightsSplit]:
@@ -51,3 +54,40 @@ def shares_of(user) -> QuerySet:
             "-pk",
         )
     )
+
+
+def revenues(composition) -> QuerySet:
+    return composition.revenues.select_related("platform").prefetch_related(
+        "distributions__participant"
+    )
+
+
+def distributions_of(user) -> QuerySet:
+    """Partes de receita de `user` ("Meus recebimentos"), sem depender de papel na música."""
+    return (
+        RevenueDistribution.objects.filter(
+            participant__user=user, entry__composition__deleted_at__isnull=True
+        )
+        .select_related("entry__composition", "entry__platform")
+        .order_by("-entry__period_start", "-pk")
+    )
+
+
+def totals_by_currency(distributions) -> list[dict]:
+    """`[{currency, pending, paid}]`: moedas diferentes não se somam."""
+    Status = RevenueDistribution.Status
+    return list(
+        distributions.order_by("entry__currency")
+        .values(currency=F("entry__currency"))
+        .annotate(
+            pending=Sum("amount", filter=Q(status=Status.PENDING), default=Decimal("0.00")),
+            paid=Sum("amount", filter=Q(status=Status.PAID), default=Decimal("0.00")),
+        )
+    )
+
+
+def receipts_visible_to(user) -> QuerySet:
+    """Partes cujo comprovante `user` pode abrir: as dele e as das músicas que administra."""
+    managed = Composition.objects.filter(action_q(user, Action.EDIT_FINANCE))
+    alive = RevenueDistribution.objects.filter(entry__composition__deleted_at__isnull=True)
+    return alive.filter(Q(participant__user=user) | Q(entry__composition__in=managed))
