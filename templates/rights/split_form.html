@@ -1,8 +1,13 @@
 {% extends "base.html" %}
-{% load i18n static %}
+{% load i18n static core_tags %}
 {% block title %}{% translate "Divisão de direitos" %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Composições") "compositions:list" %}
+  {% crumb composition.title "compositions:detail" composition.pk %}
+  {% crumb _("Direitos") "compositions:tab" composition.pk "direitos" %}
+  {% crumb _("Divisão de direitos") %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
-  <nav class="small mb-2"><a href="{% url 'compositions:tab' composition.pk 'direitos' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ composition.title }}</a></nav>
   <h1 class="h3 mb-1">{% if split %}{% translate "Editar rascunho" %}{% else %}{% translate "Nova divisão" %}{% endif %}: {{ kind_label }}</h1>
   <p class="text-body-secondary">{% if copied %}{% translate "Copiada da divisão vigente, que continua no histórico." %}{% else %}{% translate "Quem detém quanto, somando 100%." %}{% endif %}</p>
   <form method="post" class="card" novalidate><div class="card-body">

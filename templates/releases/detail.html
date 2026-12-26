@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% load i18n static core_tags streaming_tags %}
 {% block title %}{{ release.title }}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Lançamentos") "releases:list" %}
+  {% crumb release.title %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   <div class="d-flex align-items-center gap-3 mb-4">
     {% include "releases/partials/cover.html" with size="lg" %}

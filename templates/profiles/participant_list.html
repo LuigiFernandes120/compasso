@@ -30,7 +30,7 @@
               <td>
                 {% if participant.user %}
                   <span class="cp-badge cp-badge-active"><i class="bi bi-link-45deg" aria-hidden="true"></i>{% translate "Vinculado" %}</span>
-                  <form method="post" action="{% url 'profiles:participant_unlink' participant.pk %}" class="d-inline">
+                  <form method="post" action="{% url 'profiles:participant_unlink' participant.pk %}" data-confirm="{% blocktranslate with name=participant.name %}Desfazer o vínculo de {{ name }} com a conta?{% endblocktranslate %}" class="d-inline">
                     {% csrf_token %}<button type="submit" class="btn btn-link btn-sm p-0 ms-1">{% translate "desfazer" %}</button>
                   </form>
                 {% elif participant.suggestion %}

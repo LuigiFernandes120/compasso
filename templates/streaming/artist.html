@@ -1,6 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n core_tags %}
 {% block title %}{% translate "Métricas" %} · {{ artist.stage_name }}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Artistas") "profiles:artist_list" %}
+  {% crumb artist.stage_name "profiles:artist_detail" artist.pk %}
+  {% crumb _("Métricas") %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   {% include "profiles/partials/artist_header.html" with active="metrics" %}
   {% include "streaming/partials/metrics_panel.html" %}

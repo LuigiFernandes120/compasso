@@ -19,7 +19,7 @@
             <button type="submit" class="btn btn-sm btn-outline-primary">{% translate "Salvar" %}</button>
           </form>
           {% translate "Remover acesso" as remove_label %}
-          <form method="post" action="{% url 'projects:member_remove' target_kind target.pk member.pk %}">
+          <form method="post" action="{% url 'projects:member_remove' target_kind target.pk member.pk %}" data-confirm="{% blocktranslate with name=member.user.profile.name %}Remover o acesso de {{ name }}?{% endblocktranslate %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-sm btn-link text-danger" title="{{ remove_label }}"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">{{ remove_label }}</span></button>
           </form>
@@ -52,7 +52,7 @@
 {% if can_leave_project %}
   <div class="card mb-4"><div class="card-body d-flex align-items-center gap-3">
     <div class="flex-grow-1">{% if parent_project %}{% blocktranslate with name=parent_project.name %}Esta composição faz parte do projeto {{ name }}.{% endblocktranslate %}{% else %}{% translate "Esta composição faz parte de um projeto." %}{% endif %}</div>
-    <form method="post" action="{% url 'projects:composition_remove' target.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Tirar do projeto" %}</button></form>
+    <form method="post" action="{% url 'projects:composition_remove' target.pk %}" data-confirm="{% translate 'Tirar a composição do projeto? Os membros dele perdem o acesso que vinha daí.' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Tirar do projeto" %}</button></form>
   </div></div>
 {% endif %}
 
@@ -74,7 +74,7 @@
             <div class="flex-grow-1"><div>{{ item.object.email }}</div><div class="small text-body-secondary">{{ item.object.get_role_display }} · {% blocktranslate with when=item.object.expires_at|date_br %}até {{ when }}{% endblocktranslate %}</div></div>
             {% if item.can_manage %}
               <form method="post" action="{% url 'projects:invitation_resend' target_kind target.pk item.object.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Reenviar" %}</button></form>
-              <form method="post" action="{% url 'projects:invitation_cancel' target_kind target.pk item.object.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-link text-danger">{% translate "Cancelar" %}</button></form>
+              <form method="post" action="{% url 'projects:invitation_cancel' target_kind target.pk item.object.pk %}" data-confirm="{% blocktranslate with email=item.object.email %}Cancelar o convite de {{ email }}?{% endblocktranslate %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-link text-danger">{% translate "Cancelar" %}</button></form>
             {% endif %}
           </li>
         {% endfor %}

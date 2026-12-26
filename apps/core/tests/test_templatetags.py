@@ -105,3 +105,15 @@ def test_ago():
     now = timezone.now()
     assert ago(now - timedelta(seconds=59)) == "agora"
     assert ago(now - timedelta(minutes=3)).replace("\xa0", " ") == "há 3 minutos"
+
+
+def test_breadcrumbs_escape_and_mark_the_current_page():
+    html = Template(
+        "{% load core_tags %}{% breadcrumbs %}"
+        '{% crumb "Composições" "compositions:list" %}{% crumb title %}{% endbreadcrumbs %}'
+    ).render(Context({"title": "<b>Mar</b>"}))
+
+    assert '<nav aria-label="Você está em">' in html
+    assert '<a href="/composicoes/">Composições</a>' in html
+    assert 'aria-current="page">&lt;b&gt;Mar&lt;/b&gt;</li>' in html
+    assert html.count("<a ") == 1

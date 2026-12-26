@@ -120,6 +120,7 @@
 
     <main id="conteudo" class="cp-content flex-grow-1">
       {% include "partials/messages.html" %}
+      {% block breadcrumbs %}{% endblock %}
       {% block content %}{% endblock %}
     </main>
 
@@ -128,5 +129,6 @@
 
   <script src="{% static 'js/participants.js' %}" defer></script>
   {% block extra_js %}{% endblock %}
+  {% include "partials/confirm_dialog.html" %}
 </body>
 </html>

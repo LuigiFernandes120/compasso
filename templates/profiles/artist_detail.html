@@ -1,6 +1,10 @@
 {% extends "base.html" %}
-{% load i18n crispy_forms_tags %}
+{% load i18n crispy_forms_tags core_tags %}
 {% block title %}{{ artist.stage_name }}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Artistas") "profiles:artist_list" %}
+  {% crumb artist.stage_name %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   {% include "profiles/partials/artist_header.html" with active="summary" %}
 
@@ -24,7 +28,7 @@
               </div>
               <span class="cp-badge {% if member.is_owner %}cp-badge-active{% endif %}">{{ member.get_role_display }}</span>
               {% if is_owner and not member.is_owner %}
-                <form method="post" action="{% url 'profiles:member_remove' artist.pk member.pk %}">
+                <form method="post" action="{% url 'profiles:member_remove' artist.pk member.pk %}" data-confirm="{% blocktranslate with name=member.user.profile.name %}Remover {{ name }} deste perfil?{% endblocktranslate %}">
                   {% csrf_token %}
                   <button type="submit" class="btn btn-sm btn-link text-danger" title="{% translate 'Remover membro' %}"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">{% translate "Remover membro" %}</span></button>
                 </form>
@@ -42,7 +46,7 @@
             </div>
           </form>
         {% else %}
-          <form method="post" action="{% url 'profiles:artist_leave' artist.pk %}">
+          <form method="post" action="{% url 'profiles:artist_leave' artist.pk %}" data-confirm="{% translate 'Sair deste perfil? Para voltar, o responsável precisa adicionar você de novo.' %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-sm btn-outline-danger">{% translate "Sair deste perfil" %}</button>
           </form>

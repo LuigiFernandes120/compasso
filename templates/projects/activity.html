@@ -1,9 +1,13 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n core_tags %}
 {% block title %}{% blocktranslate with name=project.name %}Atividade de {{ name }}{% endblocktranslate %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Projetos") "projects:list" %}
+  {% crumb project.name "projects:detail" project.pk %}
+  {% crumb _("Atividade") %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   <div class="mb-4">
-    <a href="{{ project.get_absolute_url }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ project.name }}</a>
     <h1 class="h3 mb-0">{% translate "Atividade" %}</h1>
   </div>
   {% include "projects/partials/activity_feed.html" %}

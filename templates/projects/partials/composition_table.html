@@ -11,7 +11,7 @@
         <td>{{ composition.genre|default:"—" }}</td>
         <td class="text-nowrap">{{ composition.updated_at|date_br }}</td>
         {% if can_edit %}<td class="text-end">
-          <form method="post" action="{% url 'projects:composition_remove' composition.pk %}">{% csrf_token %}
+          <form method="post" action="{% url 'projects:composition_remove' composition.pk %}" data-confirm="{% blocktranslate with title=composition.title %}Tirar “{{ title }}” do projeto? Os membros dele perdem o acesso que vinha daí.{% endblocktranslate %}">{% csrf_token %}
             <button type="submit" class="btn btn-sm btn-link">{% translate "Tirar do projeto" %}</button></form>
         </td>{% endif %}
       </tr>

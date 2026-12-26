@@ -1,6 +1,15 @@
 {% extends "base.html" %}
-{% load i18n static crispy_forms_tags %}
+{% load i18n static crispy_forms_tags core_tags %}
 {% block title %}{% if is_new %}{% translate "Nova composição" %}{% else %}{% translate "Editar composição" %}{% endif %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Composições") "compositions:list" %}
+{% if is_new %}
+  {% crumb _("Nova composição") %}
+{% else %}
+  {% crumb form.instance.title "compositions:detail" pk %}
+  {% crumb _("Editar") %}
+{% endif %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   <div class="row"><div class="col-xl-9">
     <h1 class="h3 mb-4">{% if is_new %}{% translate "Nova composição" %}{% else %}{% translate "Editar composição" %}{% endif %}</h1>

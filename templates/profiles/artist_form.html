@@ -1,6 +1,15 @@
 {% extends "base.html" %}
-{% load i18n crispy_forms_tags %}
+{% load i18n crispy_forms_tags core_tags %}
 {% block title %}{% if is_new %}{% translate "Novo perfil artístico" %}{% else %}{% translate "Editar perfil artístico" %}{% endif %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Artistas") "profiles:artist_list" %}
+{% if is_new %}
+  {% crumb _("Novo perfil") %}
+{% else %}
+  {% crumb artist.stage_name "profiles:artist_detail" artist.pk %}
+  {% crumb _("Editar") %}
+{% endif %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   <div class="row"><div class="col-lg-8 col-xl-6">
     <h1 class="h3 mb-4">{% if is_new %}{% translate "Novo perfil artístico" %}{% else %}{% translate "Editar perfil artístico" %}{% endif %}</h1>

@@ -1,6 +1,10 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n core_tags %}
 {% block title %}{% translate "Excluir definitivamente" %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Lixeira") "core:trash" %}
+  {% crumb _("Excluir definitivamente") %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   <div class="row"><div class="col-lg-7 col-xl-6">
     <h1 class="h3 mb-4">{% translate "Excluir definitivamente" %}</h1>

@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n core_tags %}
 {% block title %}{% translate "Importar métricas" %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Importações") "streaming:import_list" %}
+  {% crumb _("Importar métricas") %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
-  <nav class="small mb-2"><a href="{% url 'streaming:import_list' %}">{% translate "Importações" %}</a></nav>
   <h1 class="h3 mb-3">{% translate "Importar métricas" %}</h1>
   <div class="row g-4">
     <div class="col-lg-6">

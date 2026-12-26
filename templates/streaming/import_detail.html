@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n core_tags %}
 {% block title %}{{ batch.original_name }}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Importações") "streaming:import_list" %}
+  {% crumb batch.original_name %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
-  <nav class="small mb-2"><a href="{% url 'streaming:import_list' %}">{% translate "Importações" %}</a></nav>
   <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
     <div>
       <h1 class="h3 mb-1 text-break">{{ batch.original_name }}</h1>
@@ -47,7 +50,7 @@
         </form>
       {% endif %}
       <a class="btn btn-outline-primary" href="{% url 'streaming:import_mapping' batch.pk %}">{% translate "Trocar colunas" %}</a>
-      <form method="post" action="{% url 'streaming:import_cancel' batch.pk %}">{% csrf_token %}
+      <form method="post" action="{% url 'streaming:import_cancel' batch.pk %}" data-confirm="{% translate 'Cancelar a importação? A planilha enviada será apagada.' %}">{% csrf_token %}
         <button type="submit" class="btn btn-outline-secondary">{% translate "Cancelar importação" %}</button>
       </form>
       <span class="small text-body-secondary">

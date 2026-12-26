@@ -2,9 +2,8 @@
  * Alternância de tema claro/escuro/automático (D-060).
  *
  * Divisão de trabalho:
- * - templates/partials/theme_init.html (script inline no <head>) aplica o tema salvo
- *   ANTES da primeira pintura, para não haver "flash" do tema errado. Ele precisa ser
- *   inline: um arquivo externo só rodaria depois que o navegador o baixasse.
+ * - theme-init.js (carregado sem `defer` no <head>) aplica o tema salvo ANTES da primeira
+ *   pintura, para não haver "flash" do tema errado.
  * - Este arquivo (carregado com defer) cuida do seletor no topo, acompanha a mudança
  *   de preferência do sistema e avisa o resto da página com o evento "themechange".
  *

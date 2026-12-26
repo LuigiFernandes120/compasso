@@ -1,6 +1,10 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n core_tags %}
 {% block title %}{% translate "Artistas gerenciados" %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Vínculos") "profiles:manager_links" %}
+  {% crumb _("Artistas gerenciados") %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   <h1 class="h3 mb-1">{% translate "Artistas gerenciados" %}</h1>
   <p class="text-body-secondary mb-4">{% translate "O que cada artista liberou para você, somente para leitura." %}</p>

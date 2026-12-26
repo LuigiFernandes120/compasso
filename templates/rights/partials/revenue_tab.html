@@ -41,7 +41,7 @@
               <td>{% include "components/badge_status.html" with value=part.status label=part.get_status_display %}{% if part.is_paid %} <span class="small text-body-secondary">{{ part.paid_at|date_br }}</span>{% endif %}</td>
               {% if can_edit %}<td>
                 {% if part.is_paid %}
-                  <form method="post" action="{% url 'rights:part_unpay' composition.pk part.pk %}" class="d-flex align-items-center gap-2">{% csrf_token %}
+                  <form method="post" action="{% url 'rights:part_unpay' composition.pk part.pk %}" data-confirm="{% translate 'Desfazer este pagamento? O comprovante também será apagado.' %}" class="d-flex align-items-center gap-2">{% csrf_token %}
                     <input type="hidden" name="page" value="{{ page_obj.number|unlocalize }}">
                     {% if part.receipt %}<a href="{% url 'rights:receipt' part.pk %}" target="_blank" rel="noopener"><i class="bi bi-paperclip" aria-hidden="true"></i>{% translate "Comprovante" %}</a>{% endif %}
                     <button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Desfazer pagamento" %}</button>

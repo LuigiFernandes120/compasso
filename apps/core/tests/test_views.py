@@ -48,9 +48,10 @@ def test_layout_has_sidebar_theme_toggle_and_htmx_csrf(auth_client):
     assert 'data-theme-value="dark"' in html
     assert 'hx-headers=\'{"X-CSRFToken": "' in html
     assert 'aria-current="page"' in html  # "Início" marcado como ativo
-    # O script que aplica o tema fica no <head>, antes do CSS: evita o "flash".
+    # O script que aplica o tema fica no <head>, antes do CSS e sem `defer`: evita o "flash".
     head = html.split("</head>")[0]
-    assert head.index("compasso-theme") < head.index("bootstrap.min.css")
+    assert '<script src="/static/js/theme-init.js"></script>' in head
+    assert head.index("theme-init.js") < head.index("bootstrap.min.css")
 
 
 @pytest.mark.parametrize("logged_in", [False, True])

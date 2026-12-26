@@ -1,6 +1,10 @@
 {% extends "base.html" %}
-{% load i18n crispy_forms_tags %}
+{% load i18n crispy_forms_tags core_tags %}
 {% block title %}{% translate "Excluir minha conta" %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Configurações da conta") "accounts:settings" %}
+  {% crumb _("Excluir minha conta") %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   <div class="row"><div class="col-lg-9 col-xl-8">
     <h1 class="h3 mb-2">{% translate "Excluir minha conta" %}</h1>
@@ -23,7 +27,7 @@
                   <button type="submit" class="btn btn-sm btn-primary">{% translate "Transferir" %}</button>
                 </form>
               {% endif %}
-              <form method="post" action="{% url 'accounts:delete_discard' %}">
+              <form method="post" action="{% url 'accounts:delete_discard' %}" data-confirm="{% blocktranslate with title=item.object %}Enviar “{{ title }}” para a lixeira? O item some para todos.{% endblocktranslate %}">
                 {% csrf_token %}
                 <input type="hidden" name="kind" value="{{ item.kind }}"><input type="hidden" name="pk" value="{{ item.object.pk }}">
                 <button type="submit" class="btn btn-sm btn-outline-danger">{% translate "Enviar para a lixeira" %}</button>

@@ -13,7 +13,7 @@ from django import template
 from django.http import QueryDict
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
-from django.utils.html import Urlizer, linebreaks
+from django.utils.html import Urlizer, format_html, linebreaks
 from django.utils.safestring import mark_safe
 from django.utils.timesince import timesince
 from django.utils.translation import gettext as _
@@ -158,3 +158,32 @@ def user_text(value):
     linked = _external_urlizer("".join(str(value)), autoescape=True)
     # Já está escapado: `autoescape=False` evita escapar os links que acabaram de ser criados.
     return mark_safe(linebreaks(linked, autoescape=False))
+
+
+@register.simple_block_tag
+def breadcrumbs(content):
+    """
+    Migalhas de pão, para as telas abaixo de um item do menu. Uma `{% crumb %}` por nível:
+
+        {% block breadcrumbs %}{% breadcrumbs %}
+          {% crumb _("Projetos") "projects:list" %}
+          {% crumb project.name %}
+        {% endbreadcrumbs %}{% endblock %}
+    """
+    return format_html(
+        '<nav aria-label="{}"><ol class="breadcrumb small mb-2">{}</ol></nav>',
+        _("Você está em"),
+        content,
+    )
+
+
+@register.simple_tag
+def crumb(label, url_name=None, *args):
+    """Um nível. Sem rota, é a página atual: vem por último e não tem link."""
+    if url_name is None:
+        return format_html(
+            '<li class="breadcrumb-item active text-break" aria-current="page">{}</li>', label
+        )
+    return format_html(
+        '<li class="breadcrumb-item"><a href="{}">{}</a></li>', reverse(url_name, args=args), label
+    )

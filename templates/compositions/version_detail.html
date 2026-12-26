@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 {% load i18n core_tags %}
 {% block title %}{% blocktranslate with number=version.number title=composition.title %}Versão {{ number }} de {{ title }}{% endblocktranslate %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Composições") "compositions:list" %}
+  {% crumb composition.title "compositions:detail" composition.pk %}
+  {% crumb _("Versões") "compositions:tab" composition.pk "versoes" %}
+  {% crumb version.number %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
-  <a class="small" href="{% url 'compositions:tab' composition.pk 'versoes' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ composition.title }}</a>
   <div class="d-flex align-items-start gap-3 mb-4 mt-1">
     <div class="flex-grow-1 min-w-0">
       <h1 class="h3 mb-1">{% blocktranslate with number=version.number %}Versão {{ number }}{% endblocktranslate %}</h1>
@@ -24,7 +29,7 @@
     </div></div></div>
     <div class="col-lg-5">
       <div class="card mb-4"><div class="card-body">
-        <h2 class="h5 mb-3">{% translate "Dados da música" %}</h2>
+        <h2 class="h5 mb-3">{% translate "Dados da composição" %}</h2>
         <dl class="row mb-0">{% for row in metadata %}<dt class="col-sm-5">{{ row.label }}</dt><dd class="col-sm-7 cp-pre-line">{{ row.value }}</dd>{% endfor %}</dl>
       </div></div>
       <div class="card mb-4"><div class="card-body">

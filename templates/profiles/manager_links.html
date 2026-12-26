@@ -13,7 +13,7 @@
         <div class="small text-body-secondary">{% blocktranslate with who=link.invited_by.get_full_name when=link.created_at|date_br %}Convite de {{ who }} em {{ when }}{% endblocktranslate %}</div>
       </div>
       <form method="post" action="{% url 'profiles:link_accept' link.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary" type="submit">{% translate "Aceitar" %}</button></form>
-      <form method="post" action="{% url 'profiles:link_decline' link.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">{% translate "Recusar" %}</button></form>
+      <form method="post" action="{% url 'profiles:link_decline' link.pk %}" data-confirm="{% translate 'Recusar este convite?' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">{% translate "Recusar" %}</button></form>
     </div></div>
   {% empty %}
     <p class="text-body-secondary">{% translate "Nenhum convite pendente." %}</p>

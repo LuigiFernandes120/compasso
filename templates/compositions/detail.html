@@ -1,6 +1,10 @@
 {% extends "base.html" %}
-{% load i18n static workflow_tags %}
+{% load i18n static workflow_tags core_tags %}
 {% block title %}{{ composition.title }}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Composições") "compositions:list" %}
+  {% crumb composition.title %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   <div class="d-flex align-items-start gap-3 mb-4">
     <div class="flex-grow-1 min-w-0">

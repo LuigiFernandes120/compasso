@@ -1,8 +1,17 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n core_tags %}
 {% block title %}{% translate "Receita" %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Composições") "compositions:list" %}
+  {% crumb composition.title "compositions:detail" composition.pk %}
+  {% crumb _("Receitas") "compositions:tab" composition.pk "receitas" %}
+{% if entry %}
+  {% crumb _("Editar receita") %}
+{% else %}
+  {% crumb _("Lançar receita") %}
+{% endif %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
-  <nav class="small mb-2"><a href="{% url 'compositions:tab' composition.pk 'receitas' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ composition.title }}</a></nav>
   <h1 class="h3 mb-3">{% if entry %}{% translate "Editar receita" %}{% else %}{% translate "Lançar receita" %}{% endif %}</h1>
   {% if only_notes %}<div class="alert alert-info">{% translate "Esta receita já tem pagamento: só as notas podem mudar. Para corrigir valores, desfaça o pagamento." %}</div>{% endif %}
   <div class="row g-4">

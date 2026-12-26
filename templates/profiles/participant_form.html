@@ -1,6 +1,14 @@
 {% extends "base.html" %}
-{% load i18n crispy_forms_tags %}
+{% load i18n crispy_forms_tags core_tags %}
 {% block title %}{% if is_new %}{% translate "Novo participante" %}{% else %}{% translate "Editar participante" %}{% endif %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Participantes") "profiles:participant_list" %}
+{% if is_new %}
+  {% crumb _("Novo participante") %}
+{% else %}
+  {% crumb participant.name %}
+{% endif %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   <div class="row"><div class="col-lg-6">
     <h1 class="h3 mb-4">{% if is_new %}{% translate "Novo participante" %}{% else %}{% translate "Editar participante" %}{% endif %}</h1>

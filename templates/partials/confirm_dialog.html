@@ -1,0 +1,12 @@
+{% load i18n %}
+{# Pergunta única para toda ação que apaga ou tira algo; quem a abre é js/confirm.js. #}
+{# Uso: `data-confirm="Pergunta?"` num <form>, ou `hx-confirm="Pergunta?"` no HTMX. #}
+<dialog id="cp-confirm" class="cp-confirm" aria-labelledby="cp-confirm-text">
+  <form method="dialog">
+    <p id="cp-confirm-text" class="mb-4"></p>
+    <div class="d-flex justify-content-end gap-2">
+      <button value="" class="btn btn-outline-secondary">{% translate "Cancelar" %}</button>
+      <button value="yes" class="btn btn-danger">{% translate "Confirmar" %}</button>
+    </div>
+  </form>
+</dialog>

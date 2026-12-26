@@ -1,8 +1,12 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n core_tags %}
 {% block title %}{{ artist.stage_name }}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Vínculos") "profiles:manager_links" %}
+  {% crumb _("Artistas gerenciados") "projects:managed" %}
+  {% crumb artist.stage_name %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
-  <a class="small" href="{% url 'projects:managed' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {% translate "Artistas gerenciados" %}</a>
   <h1 class="h3 mb-4 mt-1">{% blocktranslate with name=artist.stage_name %}Composições de {{ name }}{% endblocktranslate %}</h1>
   <div class="card"><div class="card-body">
     {% if page_obj.object_list %}{% include "projects/partials/composition_table.html" %}{% include "components/pagination.html" %}

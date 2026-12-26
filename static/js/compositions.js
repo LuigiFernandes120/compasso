@@ -78,6 +78,13 @@
     }
   }
 
+  // Formulário que cria itens em sequência (seções da letra): fica pronto para o próximo.
+  document.body.addEventListener("htmx:afterRequest", function (event) {
+    if (event.detail.successful && event.detail.elt.hasAttribute("data-reset-after-send")) {
+      event.detail.elt.reset();
+    }
+  });
+
   setupTagSuggestions();
   setupSorting();
   showActiveTab();

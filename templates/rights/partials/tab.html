@@ -37,7 +37,7 @@
             <form method="post" action="{% url 'rights:split_submit' composition.pk split.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-primary">{% translate "Enviar para aceite" %}</button></form>
             <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-split-{{ split.pk|unlocalize }}">{% translate "Excluir" %}</button>
           {% elif split.status == "pending_acceptance" %}
-            <form method="post" action="{% url 'rights:split_withdraw' composition.pk split.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Retirar envio" %}</button></form>
+            <form method="post" action="{% url 'rights:split_withdraw' composition.pk split.pk %}" data-confirm="{% translate 'Retirar o envio? As respostas já dadas serão descartadas.' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Retirar envio" %}</button></form>
           {% endif %}
         </div>
       {% endif %}

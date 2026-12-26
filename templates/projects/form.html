@@ -1,6 +1,15 @@
 {% extends "base.html" %}
-{% load i18n crispy_forms_tags %}
+{% load i18n crispy_forms_tags core_tags %}
 {% block title %}{% if project %}{% translate "Editar projeto" %}{% else %}{% translate "Novo projeto" %}{% endif %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Projetos") "projects:list" %}
+{% if project %}
+  {% crumb project.name "projects:detail" project.pk %}
+  {% crumb _("Editar") %}
+{% else %}
+  {% crumb _("Novo projeto") %}
+{% endif %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
   <div class="row"><div class="col-lg-8 col-xl-6">
     <h1 class="h3 mb-4">{% if project %}{% translate "Editar projeto" %}{% else %}{% translate "Novo projeto" %}{% endif %}</h1>

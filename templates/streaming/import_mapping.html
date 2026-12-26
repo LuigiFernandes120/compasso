@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n core_tags %}
 {% block title %}{% translate "Escolher colunas" %}{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs %}
+  {% crumb _("Importações") "streaming:import_list" %}
+  {% crumb _("Escolher colunas") %}
+{% endbreadcrumbs %}{% endblock %}
 {% block content %}
-  <nav class="small mb-2"><a href="{% url 'streaming:import_list' %}">{% translate "Importações" %}</a></nav>
   <h1 class="h3 mb-1">{% translate "Qual coluna é qual?" %}</h1>
   <p class="text-body-secondary text-break">{{ batch.original_name }}</p>
   <form method="post" class="card mb-4" novalidate><div class="card-body">
