@@ -44,6 +44,7 @@ sudo usermod -aG docker $USER
 | pytest / pytest-django / pytest-cov | 9.2.0 / 4.14.0 / 7.1.0 |
 | factory-boy | 3.3.3 |
 | time-machine | 3.6.0 |
+| hypothesis | 6.179.0 |
 | ruff | 0.17.8 |
 | pre-commit | 4.7.0 |
 
