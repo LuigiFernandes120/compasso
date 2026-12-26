@@ -217,10 +217,6 @@ def set_artist_links(artist: ArtistProfile, links: dict, *, by) -> None:
     save_platform_links(artist, links)
 
 
-def owner_membership(artist: ArtistProfile) -> ArtistMember:
-    return artist.memberships.select_related("user").get(role=ArtistMember.Role.OWNER)
-
-
 def add_member(artist: ArtistProfile, *, email: str, by) -> ArtistMember:
     """
     Adiciona um usuário **já cadastrado** como membro (D-017: bandas têm vários membros).
@@ -293,14 +289,6 @@ def transfer_ownership(artist: ArtistProfile, new_owner, *, by) -> None:
 def trash_artist(artist: ArtistProfile, *, by) -> None:
     _require_owner(artist, by)
     artist.soft_delete()
-
-
-def restore_artist(artist: ArtistProfile, *, by) -> None:
-    if not ArtistMember.objects.filter(
-        artist_profile_id=artist.pk, user=by, role=ArtistMember.Role.OWNER
-    ).exists():
-        raise PermissionDenied
-    artist.restore()
 
 
 def _require_owner(artist: ArtistProfile, user) -> None:

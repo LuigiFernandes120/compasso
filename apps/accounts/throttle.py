@@ -71,9 +71,6 @@ class RateLimit:
             return 0
         return max(0, math.ceil(until - time.time()))
 
-    def is_blocked(self, *parts: str) -> bool:
-        return self.seconds_left(*parts) > 0
-
     def hit(self, *parts: str) -> int:
         """Registra um evento; ao atingir o máximo na janela, bloqueia. Devolve o total."""
         hits_key = self._key("hits", *parts)

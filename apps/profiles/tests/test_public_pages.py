@@ -27,7 +27,7 @@ ALL_OFF = dict.fromkeys(services.PUBLIC_BLOCKS, False)
 def publish(artist, *, is_public=True, slug=None, **blocks):
     return services.update_public_page(
         artist,
-        by=services.owner_membership(artist).user,
+        by=artist.memberships.get(role="owner").user,
         is_public=is_public,
         slug=slug or artist.slug,
         **(ALL_ON | blocks),

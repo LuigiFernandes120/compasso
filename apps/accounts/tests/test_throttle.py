@@ -17,38 +17,38 @@ class TestThrottleUnit:
     def test_counts_failures_and_blocks_on_fifth(self):
         for expected in range(1, 5):
             assert throttle.LOGIN.hit("a@x.com", IP) == expected
-            assert not throttle.LOGIN.is_blocked("a@x.com", IP)
+            assert not throttle.LOGIN.seconds_left("a@x.com", IP)
 
         throttle.LOGIN.hit("a@x.com", IP)
 
-        assert throttle.LOGIN.is_blocked("a@x.com", IP)
+        assert throttle.LOGIN.seconds_left("a@x.com", IP)
         assert 0 < throttle.LOGIN.seconds_left("a@x.com", IP) <= 15 * 60
 
     def test_key_ignores_email_case_and_spaces(self):
         for _ in range(5):
             throttle.LOGIN.hit("  A@X.com ", IP)
 
-        assert throttle.LOGIN.is_blocked("a@x.com", IP)
+        assert throttle.LOGIN.seconds_left("a@x.com", IP)
 
     def test_other_ip_or_other_email_is_not_blocked(self):
         for _ in range(5):
             throttle.LOGIN.hit("a@x.com", IP)
 
-        assert not throttle.LOGIN.is_blocked("a@x.com", "10.0.0.2")
-        assert not throttle.LOGIN.is_blocked("b@x.com", IP)
+        assert not throttle.LOGIN.seconds_left("a@x.com", "10.0.0.2")
+        assert not throttle.LOGIN.seconds_left("b@x.com", IP)
 
     def test_block_expires_after_15_minutes(self):
         start = timezone.now()
         with time_machine.travel(start, tick=False):
             for _ in range(5):
                 throttle.LOGIN.hit("a@x.com", IP)
-            assert throttle.LOGIN.is_blocked("a@x.com", IP)
+            assert throttle.LOGIN.seconds_left("a@x.com", IP)
 
         with time_machine.travel(start + timedelta(minutes=14, seconds=59), tick=False):
-            assert throttle.LOGIN.is_blocked("a@x.com", IP)
+            assert throttle.LOGIN.seconds_left("a@x.com", IP)
 
         with time_machine.travel(start + timedelta(minutes=15, seconds=1), tick=False):
-            assert not throttle.LOGIN.is_blocked("a@x.com", IP)
+            assert not throttle.LOGIN.seconds_left("a@x.com", IP)
 
     def test_failures_outside_window_do_not_add_up(self):
         start = timezone.now()
@@ -59,7 +59,7 @@ class TestThrottleUnit:
         with time_machine.travel(start + timedelta(minutes=16), tick=False):
             # A janela da 1ª falha expirou: esta conta como a 1ª de uma janela nova.
             assert throttle.LOGIN.hit("a@x.com", IP) == 1
-            assert not throttle.LOGIN.is_blocked("a@x.com", IP)
+            assert not throttle.LOGIN.seconds_left("a@x.com", IP)
 
     def test_reset_clears_failures_and_block(self):
         for _ in range(5):
@@ -67,7 +67,7 @@ class TestThrottleUnit:
 
         throttle.LOGIN.reset("a@x.com", IP)
 
-        assert not throttle.LOGIN.is_blocked("a@x.com", IP)
+        assert not throttle.LOGIN.seconds_left("a@x.com", IP)
         assert throttle.LOGIN.hit("a@x.com", IP) == 1
 
     def test_counter_restarts_after_block(self):
@@ -183,4 +183,4 @@ class TestPasswordResetThrottle:
         for _ in range(6):
             client.post(self.URL, {"email": "nao-e-email"}, REMOTE_ADDR=IP)
 
-        assert not throttle.PASSWORD_RESET.is_blocked(IP)
+        assert not throttle.PASSWORD_RESET.seconds_left(IP)

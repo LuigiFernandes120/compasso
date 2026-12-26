@@ -146,7 +146,7 @@ def test_transfer_rules(user, other_user):
     assert [m.user for m in _owners(artist)] == [user]
 
 
-def test_trash_and_restore(user, other_user):
+def test_only_the_owner_sends_to_the_trash(user, other_user):
     artist = create_artist_profile(owner=user, stage_name="Banda")
     services.add_member(artist, email=other_user.email, by=user)
 
@@ -154,11 +154,6 @@ def test_trash_and_restore(user, other_user):
         services.trash_artist(artist, by=other_user)
     services.trash_artist(artist, by=user)
     assert not ArtistProfile.objects.filter(pk=artist.pk).exists()
-
-    with pytest.raises(PermissionDenied):
-        services.restore_artist(artist, by=other_user)
-    services.restore_artist(artist, by=user)
-    assert ArtistProfile.objects.filter(pk=artist.pk).exists()
 
 
 def test_trash_registry_entry(user, other_user):
