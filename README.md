@@ -183,8 +183,13 @@ uv run python manage.py purge_trash             # apaga esses itens definitivame
 uv run python manage.py check_media_orphans     # lista arquivos de mídia sem registro (não apaga nada)
 ```
 
-Para rodar o `purge_trash` todo dia, agende o comando no `cron` (Linux/macOS) ou no Agendador de Tarefas
-(Windows).
+```bash
+uv run python manage.py check_deadlines         # avisa sobre tarefas a vencer em 2 dias ou vencidas
+uv run python manage.py purge_notifications     # apaga notificações lidas há mais de 90 dias
+```
+
+Os avisos de prazo só existem se o `check_deadlines` rodar todo dia: veja como agendar estes comandos em
+`docs/agendamento.md` (cron no Linux/macOS, Agendador de Tarefas no Windows).
 
 ## Estrutura
 

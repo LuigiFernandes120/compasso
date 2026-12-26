@@ -10,13 +10,13 @@ Avisar as pessoas, dentro do sistema, sobre o que importa (atribuições, prazos
 
 ## Tarefas
 
-- [ ] **17.1 Modelo e migration**: `Notification` com índice `(recipient, read_at, created_at)` e restrição única parcial `(recipient, dedupe_key)` quando `dedupe_key` não é vazio.
-- [ ] **17.2 Serviço** `notifications.services.notify(recipient, kind, title, body="", url="", dedupe_key="", actor=None)`:
+- [x] **17.1 Modelo e migration**: `Notification` com índice `(recipient, read_at, created_at)` e restrição única parcial `(recipient, dedupe_key)` quando `dedupe_key` não é vazio.
+- [x] **17.2 Serviço** `notifications.services.notify(recipient, kind, title, body="", url="", dedupe_key="", actor=None)`:
   - **Não notifica o próprio ator** (`recipient == actor`).
   - `dedupe_key` repetida é ignorada silenciosamente (`get_or_create`/`ON CONFLICT DO NOTHING`).
   - `notify_many` para listas de destinatários, em lote.
   - Nunca levanta exceção para o chamador (falha de notificação não pode quebrar a ação principal); registrar em log.
-- [ ] **17.3 Retrofit de eventos** (usar `transaction.on_commit` para só notificar após o commit):
+- [x] **17.3 Retrofit de eventos** (usar `transaction.on_commit` para só notificar após o commit):
   | Evento | Destinatários |
   |---|---|
   | Tarefa atribuída | responsável |
@@ -31,17 +31,17 @@ Avisar as pessoas, dentro do sistema, sobre o que importa (atribuições, prazos
   | Participação recusada/aceita | autor da divisão |
   | Pagamento marcado como pago | usuário vinculado ao participante |
   Cada texto em pt-BR, curto, com URL direta para o item.
-- [ ] **17.4 UI**: sino no topo com **contador de não lidas** atualizado por HTMX (`hx-trigger="load, every 60s"`), menu suspenso com as 10 últimas, link “Ver todas” (`/notificacoes/`: lista paginada, filtro lidas/não lidas, “marcar todas como lidas”). Clicar em uma notificação marca como lida e leva ao `url`. Acessível por teclado.
-- [ ] **17.5 Comando `check_deadlines`** (idempotente):
+- [x] **17.4 UI**: sino no topo com **contador de não lidas** atualizado por HTMX (`hx-trigger="load, every 60s"`), menu suspenso com as 10 últimas, link “Ver todas” (`/notificacoes/`: lista paginada, filtro lidas/não lidas, “marcar todas como lidas”). Clicar em uma notificação marca como lida e leva ao `url`. Acessível por teclado.
+- [x] **17.5 Comando `check_deadlines`** (idempotente):
   - Tarefas não concluídas com `due_date` entre hoje e hoje+2 → `task_due_soon`, `dedupe_key = "due_soon:<task_id>:<due_date>"`.
   - Tarefas não concluídas com `due_date` < hoje → `task_overdue`, `dedupe_key = "overdue:<task_id>"` (um único aviso).
   - Respeita o fuso `TIME_ZONE`. Opção `--dry-run`. Imprime resumo.
   - `docs/agendamento.md`: como agendar `check_deadlines`, `purge_trash` e `expire_invitations` **no sistema operacional da pessoa** (cron em Linux/macOS e Agendador de Tarefas em Windows; exemplos).
-- [ ] **17.6 Calendário** `/calendario/` (app `notifications`, visão “Agenda”): grade mensal renderizada no servidor com `calendar.Calendar(firstweekday=6)`, navegação mês anterior/seguinte por HTMX, botão “Hoje”.
+- [x] **17.6 Calendário** `/calendario/` (app `notifications`, visão “Agenda”): grade mensal renderizada no servidor com `calendar.Calendar(firstweekday=6)`, navegação mês anterior/seguinte por HTMX, botão “Hoje”.
   - Eventos: **prazos de tarefas** (do usuário por padrão; alternância “todas as visíveis”) e **datas de lançamento** (lançamentos visíveis). Cores por tipo e por status (vencida, concluída), legenda, limite de 3 itens por dia com “+N”.
   - Clique abre painel lateral/modal com os itens do dia e links.
   - Widget “Próximos prazos” da home passa a linkar para o calendário.
-- [ ] **17.7 Limpeza**: `purge_notifications` (lidas há mais de 90 dias) incluído em `docs/agendamento.md`.
+- [x] **17.7 Limpeza**: `purge_notifications` (lidas há mais de 90 dias) incluído em `docs/agendamento.md`.
 
 ## Critérios de aceite
 - Atribuir tarefa a outra pessoa gera notificação para ela e não para você.

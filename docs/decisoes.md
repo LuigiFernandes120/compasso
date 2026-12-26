@@ -251,3 +251,12 @@ Formato: `DA-NNN | fase | decisão | motivo`
 | DA-119 | 16 | O saldo acumulado começa do zero no período escolhido. | O gráfico responde "como foi este período"; o saldo anterior aparece ao limpar as datas. |
 | DA-120 | 16 | As despesas somem das telas com o lançamento ou projeto na lixeira e são apagadas com ele depois de 30 dias. | Mesma regra das receitas (DA-110). |
 | DA-121 | 16 | A busca global não inclui despesas. | O título da tarefa 16.6 fala em busca, mas o texto pede só o menu e o atalho; a lista tem filtro por texto. |
+| DA-122 | 17 | O aviso de convite diz quem convidou e se é projeto ou composição, sem título nem link: a pessoa responde pelo e-mail. Clicar nele abre a lista de notificações. | Mantém a DA-051: o cadastro não confirma o e-mail, e o link é a prova de que a pessoa o recebeu. O plano pedia "URL direta para o item". |
+| DA-123 | 17 | Os avisos nunca trazem o texto dos comentários nem e-mails. | O comentário pode ser editado ou apagado, e o aviso não acompanharia. |
+| DA-124 | 17 | Quem criou uma tarefa, é responsável por ela ou é autor de uma divisão só é avisado se ainda tiver acesso à composição. | Um aviso não pode contar o que a pessoa já não pode ver. |
+| DA-125 | 17 | Abrir uma notificação é um GET que a marca como lida. | Continua sendo um link comum, que abre em outra aba e funciona pelo teclado; um pedido forjado só marcaria um aviso como lido. |
+| DA-126 | 17 | `/aba/tarefas/?tarefa=<id>` abre a composição com a tarefa já na tela; notificações e calendário usam esse endereço. | A tarefa não tem página própria, só o modal. |
+| DA-127 | 17 | Com a sessão expirada, o contador do sino responde 286 (o HTMX para de pedir) em vez de redirecionar. | O redirecionamento encaixaria a tela de login dentro do sino. |
+| DA-128 | 17 | `purge_notifications` guarda o aviso de vencimento enquanto a tarefa estiver aberta. As não lidas nunca são apagadas. | Sem ele, o `check_deadlines` avisaria de novo, e o combinado é avisar uma vez só. |
+| DA-129 | 17 | No calendário, os itens do dia seguem a urgência: vencidas, lançamentos, tarefas abertas e concluídas. "Todas as visíveis" inclui tarefas sem responsável. | O limite de 3 por dia não pode esconder o que está atrasado. |
+| DA-130 | 17 | O Admin mostra só destinatário, tipo e datas das notificações. | O conteúdo é particular (`docs/permissoes.md` §1). |

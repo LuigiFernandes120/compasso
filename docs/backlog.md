@@ -6,7 +6,6 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 |---|---|
 | Fase 01 | Trocar o `{% query_string %}` próprio pelo `{% querystring %}` nativo do Django 5.2 (mesmo comportamento), se a pessoa preferir menos código próprio. |
 | Fase 01 | Content-Security-Policy: hoje há um script inline (tema) e o HTMX injeta estilo inline; uma CSP estrita exigiria nonce no script e `htmx.config.includeIndicatorStyles = false`. Só faz sentido se houver deploy. |
-| Fase 03 | Notificar o empresário quando receber um convite de vínculo (hoje ele precisa abrir `/vinculos/`); depende das notificações da fase 17. |
 | Fase 03 | Recortar a foto (quadrado) no navegador antes de enviar; hoje a imagem é só reduzida e o recorte é feito pelo CSS (`object-fit: cover`). |
 | Fase 04 | Reordenar as seções da letra também pelo teclado (hoje só arrastando). |
 | Fase 04 | Lista de perfis artísticos com busca, para a busca global oferecer "Ver todos" nesse grupo. |
@@ -38,6 +37,9 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 16 | Avisar, ao excluir um lançamento ou projeto, que as despesas saem junto (DA-120). |
 | Fase 16 | Orçamento também para projetos; hoje só lançamentos têm. |
 | Fase 16 | Despesas em dólar, com cotação, como nas receitas. |
+| Fase 17 | Confirmar o e-mail no cadastro; com isso, o aviso de convite poderia levar direto a ele (DA-122). |
+| Fase 17 | Juntar avisos iguais e seguidos (lançar um disco avisa uma mudança de etapa por faixa). |
+| Fase 17 | Avisar quando o papel de alguém muda ou o acesso é removido. |
 
 ## Implementadas
 
@@ -45,3 +47,4 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 |---|---|---|
 | Fase 02 | Limitar os pedidos de "esqueci a senha" por IP | fase 02, ajuste pós-revisão (DA-021) |
 | Fase 02 | Trocar o e-mail da conta com confirmação no endereço novo | fase 02, ajuste pós-revisão (DA-022) |
+| Fase 03 | Notificar o empresário quando receber um convite de vínculo | fase 17 |
