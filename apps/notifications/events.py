@@ -157,23 +157,54 @@ def manager_invited(link, *, by):
     )
 
 
+def _owners(artist):
+    return get_user_model().objects.filter(
+        artist_memberships__artist_profile=artist, artist_memberships__role="owner"
+    )
+
+
 @after_commit
 def manager_answered(link, *, by):
     artist = link.artist_profile
-    owners = get_user_model().objects.filter(
-        artist_memberships__artist_profile=artist, artist_memberships__role="owner"
-    )
     title = (
         _("%(name)s aceitou o vínculo com “%(artist)s”")
         if link.status == link.Status.ACTIVE
         else _("%(name)s recusou o vínculo com “%(artist)s”")
     )
     notify_many(
-        owners,
+        _owners(artist),
         Kind.MANAGER_ANSWERED,
         title % {"name": _name(by), "artist": artist},
         url=reverse("profiles:artist_links", args=[artist.pk]),
         actor=by,
+    )
+
+
+# --- Moderação da página pública -------------------------------------------------------
+
+
+def _moderated(artist, title: str, body: str) -> None:
+    # Sem `actor`: quem modera pode ser o próprio responsável, e o aviso vale do mesmo jeito.
+    # O nome de quem moderou também não aparece.
+    url = "" if artist.is_deleted else reverse("profiles:artist_public", args=[artist.pk])
+    notify_many(_owners(artist), Kind.MODERATION, title % {"artist": artist}, body, url)
+
+
+@after_commit
+def artist_hidden(artist, *, by):
+    _moderated(
+        artist,
+        _("O perfil público de “%(artist)s” foi ocultado pela moderação"),
+        artist.moderation_note,
+    )
+
+
+@after_commit
+def artist_unhidden(artist, *, by):
+    _moderated(
+        artist,
+        _("O perfil de “%(artist)s” foi liberado pela moderação"),
+        _("Você já pode publicá-lo de novo."),
     )
 
 

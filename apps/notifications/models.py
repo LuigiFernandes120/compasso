@@ -29,6 +29,7 @@ class Notification(models.Model):
         RIGHTS_REQUESTED = "rights_requested", _("Aceite de direitos")
         RIGHTS_ANSWERED = "rights_answered", _("Resposta sobre direitos")
         PAYMENT = "payment", _("Pagamento")
+        MODERATION = "moderation", _("Moderação")
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,
