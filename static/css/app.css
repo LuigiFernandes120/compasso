@@ -315,7 +315,8 @@ body {
 
 .cp-badge-draft,
 .cp-badge-todo,
-.cp-badge-planned {
+.cp-badge-planned,
+.cp-badge-undone {
   background-color: var(--bs-secondary-bg);
   color: var(--bs-secondary-color);
   border-color: var(--bs-border-color);
@@ -324,7 +325,9 @@ body {
 .cp-badge-in_progress,
 .cp-badge-doing,
 .cp-badge-scheduled,
-.cp-badge-pending {
+.cp-badge-pending,
+.cp-badge-uploaded,
+.cp-badge-previewed {
   background-color: var(--bs-primary-bg-subtle);
   color: var(--bs-primary-text-emphasis);
   border-color: var(--bs-primary-border-subtle);
@@ -334,6 +337,8 @@ body {
 .cp-badge-done,
 .cp-badge-released,
 .cp-badge-paid,
+.cp-badge-ok,
+.cp-badge-confirmed,
 .cp-badge-active {
   background-color: rgba(var(--cp-accent-rgb), 0.15);
   color: #0f766e;
@@ -344,16 +349,31 @@ body {
 [data-bs-theme="dark"] .cp-badge-done,
 [data-bs-theme="dark"] .cp-badge-released,
 [data-bs-theme="dark"] .cp-badge-paid,
+[data-bs-theme="dark"] .cp-badge-ok,
+[data-bs-theme="dark"] .cp-badge-confirmed,
 [data-bs-theme="dark"] .cp-badge-active {
   color: var(--cp-accent);
 }
 
 .cp-badge-archived,
 .cp-badge-cancelled,
+.cp-badge-error,
+.cp-badge-failed,
 .cp-badge-declined {
   background-color: var(--bs-danger-bg-subtle);
   color: var(--bs-danger-text-emphasis);
   border-color: var(--bs-danger-border-subtle);
+}
+
+/* O Bootstrap compila as pílulas com o azul dele, e não com a cor primária. */
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--bs-primary);
+}
+
+.cp-badge-replaced {
+  background-color: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
+  border-color: var(--bs-warning-border-subtle);
 }
 
 /* Tabela compacta para listas densas (métricas, receitas, importações). */

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Escolher colunas" %}{% endblock %}
+{% block content %}
+  <nav class="small mb-2"><a href="{% url 'streaming:import_list' %}">{% translate "Importações" %}</a></nav>
+  <h1 class="h3 mb-1">{% translate "Qual coluna é qual?" %}</h1>
+  <p class="text-body-secondary text-break">{{ batch.original_name }}</p>
+  <form method="post" class="card mb-4" novalidate><div class="card-body">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="row g-3">
+      {% for field in form %}
+        <div class="col-md-6 col-xl-3">{% include "components/form_field.html" with field=field %}</div>
+      {% endfor %}
+    </div>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">{% translate "Continuar" %}</button>
+      <button type="submit" class="btn btn-outline-secondary" form="cancel-import">{% translate "Cancelar importação" %}</button>
+    </div>
+  </div></form>
+  <form id="cancel-import" method="post" action="{% url 'streaming:import_cancel' batch.pk %}">{% csrf_token %}</form>
+  <div class="card"><div class="card-body">
+    <h2 class="h5">{% translate "Começo do arquivo" %}</h2>
+    <div class="table-responsive">
+      <table class="table table-compact mb-0">
+        <thead><tr>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for cells in sample %}<tr>{% for cell in cells %}<td>{{ cell|truncatechars:60 }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div></div>
+{% endblock %}

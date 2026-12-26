@@ -49,7 +49,7 @@ def test_is_active(url, path, expected):
 
 
 def test_default_menu_shows_only_existing_routes():
-    # Só aparecem as telas que já existem (até a fase 10: lançamentos);
+    # Só aparecem as telas que já existem (até a fase 12: importações);
     # as demais chegam nas próximas fases.
     menu = build_menu("/")
 
@@ -60,11 +60,12 @@ def test_default_menu_shows_only_existing_routes():
         "workflow:task_list",
         "releases:list",
         "profiles:artist_list",
+        "streaming:import_list",
         "profiles:participant_list",
         "profiles:manager_links",
         "core:trash",
     ]
-    assert len(NAV_ITEMS) == 13
+    assert len(NAV_ITEMS) == 14
 
 
 @pytest.mark.django_db

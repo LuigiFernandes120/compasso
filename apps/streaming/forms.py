@@ -1,4 +1,4 @@
-"""Formulários das métricas: a grade de um período e os filtros do histórico."""
+"""Formulários das métricas: grade de um período, filtros do histórico e importação."""
 
 from datetime import timedelta
 
@@ -8,6 +8,8 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.forms import BootstrapFormMixin
 
+from .importing.mapping import FIELDS
+from .importing.readers import EXTENSIONS, ReadError, read_table
 from .models import MAX_VALUE, Platform
 from .periods import Granularity, normalize
 
@@ -115,3 +117,52 @@ class HistoryFilterForm(BootstrapFormMixin, forms.Form):
     @property
     def has_filters(self) -> bool:
         return any(self.filters().values())
+
+
+class ImportUploadForm(BootstrapFormMixin, forms.Form):
+    """Planilha a importar. Se for válida, `table` já tem o conteúdo lido."""
+
+    file = forms.FileField(
+        label=_("Planilha"),
+        help_text=_("CSV ou XLSX, até 5 MB e 20.000 linhas."),
+        widget=forms.FileInput(attrs={"accept": ",".join(EXTENSIONS)}),
+    )
+
+    table = None
+
+    def clean_file(self):
+        file = self.cleaned_data["file"]
+        try:
+            self.table = read_table(file, file.name)
+        except ReadError as exc:
+            raise forms.ValidationError(str(exc)) from exc
+        return file
+
+
+class ImportMappingForm(BootstrapFormMixin, forms.Form):
+    """Um seletor de coluna por campo do sistema."""
+
+    def __init__(self, *args, headers, **kwargs):
+        super().__init__(*args, **kwargs)
+        choices = [("", _("— não está no arquivo —")), *((name, name) for name in headers)]
+        for field in FIELDS:
+            self.fields[field.name] = forms.ChoiceField(
+                label=field.label,
+                required=field.required,
+                choices=choices,
+                # Criados depois do BootstrapFormMixin: a classe vai direto no widget.
+                widget=forms.Select(attrs={"class": "form-select"}),
+            )
+
+    def clean(self):
+        data = super().clean()
+        used: dict[str, str] = {}
+        # Cópia: add_error tira o campo de `data` durante o laço.
+        for name, header in list(data.items()):
+            if header and header in used:
+                self.add_error(name, _("Esta coluna já foi escolhida para outro campo."))
+            used[header] = name
+        return data
+
+    def mapping(self) -> dict[str, str]:
+        return {name: header for name, header in self.cleaned_data.items() if header}

@@ -34,6 +34,7 @@ NAV_ITEMS: list[NavItem] = [
     NavItem(_("Lançamentos"), "vinyl", "releases:list", SECTION_MAIN),
     NavItem(_("Artistas"), "person-badge", "profiles:artist_list", SECTION_MAIN),
     NavItem(_("Painel"), "graph-up", "streaming:dashboard", SECTION_BUSINESS),
+    NavItem(_("Importações"), "file-earmark-arrow-up", "streaming:import_list", SECTION_BUSINESS),
     NavItem(_("Direitos"), "file-earmark-text", "rights:overview", SECTION_BUSINESS),
     NavItem(_("Financeiro"), "cash-coin", "finance:overview", SECTION_BUSINESS),
     NavItem(_("Participantes"), "people", "profiles:participant_list", SECTION_TOOLS),

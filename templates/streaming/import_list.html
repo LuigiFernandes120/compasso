@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Importações de métricas" %}{% endblock %}
+{% block content %}
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h3 mb-1">{% translate "Importações de métricas" %}</h1>
+      <p class="text-body-secondary mb-0">{% translate "Planilhas que você enviou. Só você as vê." %}</p>
+    </div>
+    <a href="{% url 'streaming:import_new' %}" class="btn btn-primary"><i class="bi bi-file-earmark-arrow-up me-1" aria-hidden="true"></i>{% translate "Importar planilha" %}</a>
+  </div>
+  <div class="card"><div class="card-body">
+    {% if page_obj.object_list %}
+      <div class="table-responsive">
+        <table class="table table-compact align-middle mb-0">
+          <thead><tr>
+            <th>{% translate "Data" %}</th><th>{% translate "Arquivo" %}</th><th>{% translate "Situação" %}</th>
+            <th class="text-end">{% translate "Linhas" %}</th><th class="text-end">{% translate "Novas" %}</th>
+            <th class="text-end">{% translate "Substituídas" %}</th><th class="text-end">{% translate "Com erro" %}</th>
+          </tr></thead>
+          <tbody>
+            {% for batch in page_obj.object_list %}
+              <tr>
+                <td class="text-nowrap">{{ batch.created_at|date:"d/m/Y H:i" }}</td>
+                <td class="text-break"><a href="{% url 'streaming:import_detail' batch.pk %}">{{ batch.original_name }}</a></td>
+                <td>{% include "components/badge_status.html" with value=batch.status label=batch.get_status_display %}</td>
+                <td class="text-end font-monospace">{{ batch.rows_total }}</td>
+                <td class="text-end font-monospace">{{ batch.rows_ok }}</td>
+                <td class="text-end font-monospace">{{ batch.rows_replaced }}</td>
+                <td class="text-end font-monospace">{{ batch.rows_error }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "components/pagination.html" %}
+    {% else %}
+      {% url "streaming:import_new" as new_url %}
+      {% translate "Nenhuma importação ainda." as t %}
+      {% translate "Baixe o modelo, preencha e registre muitos números de uma vez." as text %}
+      {% translate "Importar planilha" as action %}
+      {% include "components/empty_state.html" with icon="file-earmark-arrow-up" title=t text=text action_url=new_url action_label=action %}
+    {% endif %}
+  </div></div>
+{% endblock %}

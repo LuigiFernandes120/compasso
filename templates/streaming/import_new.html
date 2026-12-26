@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Importar métricas" %}{% endblock %}
+{% block content %}
+  <nav class="small mb-2"><a href="{% url 'streaming:import_list' %}">{% translate "Importações" %}</a></nav>
+  <h1 class="h3 mb-3">{% translate "Importar métricas" %}</h1>
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <form method="post" enctype="multipart/form-data" class="card" novalidate><div class="card-body">
+        {% csrf_token %}
+        {% include "components/form_field.html" with field=form.file %}
+        <button type="submit" class="btn btn-primary">{% translate "Enviar e conferir" %}</button>
+        <p class="small text-body-secondary mt-2 mb-0">{% translate "Nada é gravado antes de você conferir e confirmar." %}</p>
+      </div></form>
+    </div>
+    <div class="col-lg-6">
+      <div class="card"><div class="card-body">
+        <h2 class="h5">{% translate "Modelo" %}</h2>
+        <p>{% translate "Uma linha por número: música ou artista, plataforma, métrica, período e valor. Outras planilhas também servem: você indica qual coluna é qual." %}</p>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'streaming:import_template' 'xlsx' %}"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Modelo em Excel" %}</a>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'streaming:import_template' 'csv' %}"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Modelo em CSV" %}</a>
+      </div></div>
+    </div>
+  </div>
+{% endblock %}

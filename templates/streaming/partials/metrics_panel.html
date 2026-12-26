@@ -2,7 +2,10 @@
 {# Aba "Métricas" (composição e perfil artístico). #}
 <div class="row g-4">
   {% if metrics_can_edit %}
-    <div class="col-xl-5">{% include "streaming/partials/grid.html" %}</div>
+    <div class="col-xl-5">
+      {% include "streaming/partials/grid.html" %}
+      <p class="small text-body-secondary">{% translate "Muitos números de uma vez?" %} <a href="{% url 'streaming:import_new' %}">{% translate "Importe uma planilha" %}</a>.</p>
+    </div>
   {% endif %}
   <div class="{% if metrics_can_edit %}col-xl-7{% else %}col-12{% endif %}">
     <div class="card"><div class="card-body">

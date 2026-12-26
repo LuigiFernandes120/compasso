@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ batch.original_name }}{% endblock %}
+{% block content %}
+  <nav class="small mb-2"><a href="{% url 'streaming:import_list' %}">{% translate "Importações" %}</a></nav>
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+    <div>
+      <h1 class="h3 mb-1 text-break">{{ batch.original_name }}</h1>
+      <div class="d-flex flex-wrap align-items-center gap-2 small text-body-secondary">
+        {% include "components/badge_status.html" with value=batch.status label=batch.get_status_display %}
+        <span>{% translate "Enviada em" %} {{ batch.created_at|date:"d/m/Y H:i" }}</span>
+        {% if batch.confirmed_at %}<span>· {% translate "Importada em" %} {{ batch.confirmed_at|date:"d/m/Y H:i" }}</span>{% endif %}
+        {% if batch.undone_at %}<span>· {% translate "Desfeita em" %} {{ batch.undone_at|date:"d/m/Y H:i" }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'streaming:import_original' batch.pk %}"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Arquivo original" %}</a>
+      {% if batch.rows_error %}<a class="btn btn-outline-secondary" href="{% url 'streaming:import_errors' batch.pk %}"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Relatório de erros" %}</a>{% endif %}
+      {% if batch.status == "confirmed" %}
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#undo-import"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{% translate "Desfazer" %}</button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if conflicts %}
+    <div class="alert alert-danger" role="alert">
+      <p class="fw-semibold mb-1">{% translate "A importação não foi desfeita. Estes registros mudaram depois dela:" %}</p>
+      <ul class="mb-0">
+        {% for conflict in conflicts %}
+          <li>{% translate "Linha" %} {{ conflict.row.line_number }}: {{ conflict.row.raw.alvo|default:conflict.row.raw.id_alvo }}, {{ conflict.row.raw.plataforma }}, {{ conflict.row.raw.metrica }}, {{ conflict.row.raw.periodo_inicio }}. {{ conflict.reason }}</li>
+        {% endfor %}
+      </ul>
+      {% if conflicts_count > rows_limit %}<p class="mb-0 mt-2">{% blocktranslate %}Mostrando {{ rows_limit }} de {{ conflicts_count }}.{% endblocktranslate %}</p>{% endif %}
+    </div>
+  {% endif %}
+
+  {% if batch.status == "previewed" %}
+    {% if batch.rows_replaced %}
+      <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+        {% blocktranslate count n=batch.rows_replaced %}{{ n }} linha vai substituir um valor já registrado. Confira a coluna “Valor atual”.{% plural %}{{ n }} linhas vão substituir valores já registrados. Confira a coluna “Valor atual”.{% endblocktranslate %}
+      </div>
+    {% endif %}
+    <div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center gap-2">
+      {% if batch.rows_valid %}
+        <form method="post" action="{% url 'streaming:import_confirm' batch.pk %}">{% csrf_token %}
+          <button type="submit" class="btn btn-primary">{% blocktranslate count n=batch.rows_valid %}Importar {{ n }} linha{% plural %}Importar {{ n }} linhas{% endblocktranslate %}</button>
+        </form>
+      {% endif %}
+      <a class="btn btn-outline-primary" href="{% url 'streaming:import_mapping' batch.pk %}">{% translate "Trocar colunas" %}</a>
+      <form method="post" action="{% url 'streaming:import_cancel' batch.pk %}">{% csrf_token %}
+        <button type="submit" class="btn btn-outline-secondary">{% translate "Cancelar importação" %}</button>
+      </form>
+      <span class="small text-body-secondary">
+        {% if not batch.rows_valid %}{% translate "Nenhuma linha pode ser importada. Corrija o arquivo e envie de novo." %}
+        {% elif batch.rows_error %}{% translate "As linhas com erro serão ignoradas." %}{% endif %}
+      </span>
+    </div></div>
+  {% endif %}
+
+  <div class="card"><div class="card-body">
+    <ul class="nav nav-pills mb-3">
+      {% for value, label, count in filters %}
+        <li class="nav-item"><a class="nav-link py-1{% if value == selected %} active{% endif %}"{% if value == selected %} aria-current="page"{% endif %} href="{% url 'streaming:import_detail' batch.pk %}{% if value %}?situacao={{ value }}{% endif %}">{{ label }} ({{ count }})</a></li>
+      {% endfor %}
+    </ul>
+    {% if rows %}
+      <div class="table-responsive">
+        <table class="table table-compact align-middle mb-0">
+          <thead><tr>
+            <th class="text-end">{% translate "Linha" %}</th><th>{% translate "Situação" %}</th><th>{% translate "Item" %}</th>
+            <th>{% translate "Plataforma" %}</th><th>{% translate "Métrica" %}</th><th>{% translate "Período" %}</th>
+            <th class="text-end">{% translate "Valor" %}</th>
+            <th class="text-end">{% if batch.status == "previewed" %}{% translate "Valor atual" %}{% else %}{% translate "Valor anterior" %}{% endif %}</th>
+            <th>{% translate "Motivo do erro" %}</th>
+          </tr></thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td class="text-end font-monospace">{{ row.line_number }}</td>
+                <td>{% include "components/badge_status.html" with value=row.status label=row.get_status_display %}</td>
+                <td>{{ row.raw.alvo|truncatechars:80 }}{% if row.raw.id_alvo %} <span class="text-body-secondary small">#{{ row.raw.id_alvo|truncatechars:20 }}</span>{% endif %}</td>
+                <td>{{ row.raw.plataforma|truncatechars:40 }}</td>
+                <td>{{ row.raw.metrica|truncatechars:40 }}</td>
+                <td>{{ row.raw.periodo_inicio|truncatechars:30 }}{% if row.raw.granularidade %} <span class="text-body-secondary small">({{ row.raw.granularidade|truncatechars:20 }})</span>{% endif %}</td>
+                <td class="text-end font-monospace">{{ row.raw.valor|truncatechars:30 }}</td>
+                <td class="text-end font-monospace">{{ row.previous_value|default_if_none:"" }}</td>
+                <td class="small text-danger-emphasis">{{ row.error_message }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if rows_count > rows_limit %}<p class="small text-body-secondary mt-3 mb-0">{% blocktranslate %}Mostrando as primeiras {{ rows_limit }} de {{ rows_count }} linhas.{% endblocktranslate %}</p>{% endif %}
+    {% else %}
+      {% translate "Nenhuma linha nesta situação." as t %}
+      {% include "components/empty_state.html" with icon="search" title=t %}
+    {% endif %}
+  </div></div>
+
+  {% if batch.status == "confirmed" %}
+    {% url "streaming:import_undo" batch.pk as undo_url %}
+    {% translate "Desfazer importação" as title %}
+    {% translate "Os registros criados serão excluídos e os substituídos voltam ao valor anterior. Só dá para desfazer uma vez." as message %}
+    {% translate "Desfazer" as label %}
+    {% include "components/confirm_modal.html" with modal_id="undo-import" title=title message=message action_url=undo_url confirm_label=label %}
+  {% endif %}
+{% endblock %}
