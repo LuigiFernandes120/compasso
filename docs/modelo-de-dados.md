@@ -38,18 +38,18 @@ erDiagram
 - **User** (`AbstractBaseUser` + `PermissionsMixin`): `email` (único, `USERNAME_FIELD`), `full_name`, `is_active`, `is_staff`, `onboarding_completed` (bool), `date_joined`, `terms_accepted_at?`, `terms_version`. Quem exclui a conta vira um registro anônimo (`docs/lgpd.md`). Sem `username`. `UserManager` com `create_user`/`create_superuser`. **Criar antes da primeira migration** (`AUTH_USER_MODEL = "accounts.User"`).
 
 ## apps/profiles
-- **Profile** (1–1 `User`): `display_name`, `bio`, `avatar?`, `functions` (`ArrayField` de `artist|composer|producer|manager`).
+- **Profile**: `user` (1–1 `User`), `display_name`, `bio`, `avatar?`, `functions` (`ArrayField` de `artist|composer|producer|manager`).
 - **Genre**: `name` (único), `slug`. Lista inicial semeada (migration de dados) e editável pelo administrador.
-- **ArtistProfile** (🗑): `stage_name`, `slug` (único), `bio`, `photo?`, `genres` (M2M `Genre`), `is_public` (bool), flags públicas `show_bio`, `show_photo`, `show_genres`, `show_discography`, `show_links` (todas desligadas por padrão), `moderated_hidden`, `moderation_note`. Um perfil ocultado pela moderação não pode ser público (`CheckConstraint`).
+- **ArtistProfile** (🗑): `stage_name`, `slug` (único), `bio`, `photo?`, `genres` (M2M `Genre`), `is_public` (bool), flags públicas `show_bio`, `show_photo`, `show_genres`, `show_discography`, `show_links` (todas desligadas por padrão), `members` (M2M `User` por `ArtistMember`), `moderated_hidden`, `moderation_note`. Um perfil ocultado pela moderação não pode ser público (`CheckConstraint`).
 - **ArtistMember**: `artist_profile`, `user`, `role` (`owner|member`). Exatamente um `owner` por perfil.
-- **ManagerLink**: `artist_profile`, `manager` (User), `status` (`pending|active|revoked`), `can_view_compositions`, `can_view_metrics`, `can_view_finance`.
+- **ManagerLink**: `artist_profile`, `manager` (User), `invited_by`, `responded_at?`, `revoked_at?`, `revoked_by?`, `status` (`pending|active|declined|revoked`), `can_view_compositions`, `can_view_metrics`, `can_view_finance`.
 - **Participant**: `name`, `email?`, `user?` (vínculo opcional com conta), `created_by`. Representa qualquer pessoa creditada ou titular de direitos (com ou sem conta). Nunca guarda CPF.
 - **PlatformLink**: `platform` (FK `streaming.Platform`), `url`, alvo: `artist_profile?` **ou** `release?` **ou** `composition?` (exatamente um preenchido — `CheckConstraint`).
 
 ## apps/projects (colaboração e acesso)
 - **Project** (🗑) — “coleção” opcional: `name`, `description`, `cover?`.
 - **Membership**: alvo `composition?` **ou** `project?` (exatamente um — `CheckConstraint`), `user`, `role` (`owner|admin|editor|commenter|viewer`). Único por (alvo, user). Exatamente um `owner` por alvo (garantido em `services`, com teste).
-- **Invitation**: alvo (composição ou projeto), `email`, `role`, `token` (UUID4), `invited_by`, `status` (`pending|accepted|declined|expired|cancelled`), `expires_at` (7 dias), `accepted_by?`. Aceitar exige login com **o mesmo e-mail**; sem conta → cadastro e retorno ao convite.
+- **Invitation**: alvo `composition?` **ou** `project?`, `email`, `role`, `token` (UUID4), `invited_by`, `status` (`pending|accepted|declined|expired|cancelled`), `expires_at` (7 dias), `accepted_by?`. Aceitar exige login com **o mesmo e-mail**; sem conta → cadastro e retorno ao convite.
 - **Comment**: alvo genérico via `target_type`/`target_id` restrito a `composition|task|attachment` (validado em `services`), `author`, `body`, `edited_at?`. Sem marcação de tempo no áudio nesta versão.
 - **ActivityLog**: `actor`, `verb` (`created|updated|deleted|restored|stage_changed|file_uploaded|version_created|member_added|...`), `composition?`, `project?`, `summary` (texto curto pt-BR), `data` (JSON), `created_at`. Escrito apenas via `projects.services.log_activity(...)`.
 
