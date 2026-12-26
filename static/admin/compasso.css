@@ -1,0 +1,77 @@
+/* Identidade do Compasso no Django Admin: só as variáveis de cor dele e o painel inicial. */
+:root,
+html[data-theme="light"] {
+  --primary: #5b3df0;
+  --secondary: #0f1226;
+  --accent: #2dd4bf;
+  --header-bg: #0f1226;
+  --header-color: #c9cbe3;
+  --header-branding-color: #ffffff;
+  --header-link-color: #ffffff;
+  --breadcrumbs-bg: #232849;
+  --breadcrumbs-fg: #c9cbe3;
+  --breadcrumbs-link-fg: #ffffff;
+  --link-fg: #5b3df0;
+  --link-hover-color: #4329c7;
+  --link-selected-fg: #4329c7;
+  --button-bg: #5b3df0;
+  --button-hover-bg: #4329c7;
+  --default-button-bg: #0f1226;
+  --default-button-hover-bg: #232849;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --primary: #5b3df0;
+    --body-bg: #0f1226;
+    --darkened-bg: #171b36;
+    --link-fg: #b3a1ff;
+    --link-hover-color: #d3c8ff;
+    --link-selected-fg: #d3c8ff;
+    --button-bg: #5b3df0;
+  }
+}
+
+html[data-theme="dark"] {
+  --primary: #5b3df0;
+  --body-bg: #0f1226;
+  --darkened-bg: #171b36;
+  --link-fg: #b3a1ff;
+  --link-hover-color: #d3c8ff;
+  --link-selected-fg: #d3c8ff;
+  --button-bg: #5b3df0;
+}
+
+.cp-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+}
+
+.cp-metric {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--hairline-color);
+  border-radius: 0.5rem;
+  background: var(--darkened-bg);
+}
+
+.cp-metric dt {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--body-quiet-color);
+}
+
+.cp-metric dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--body-fg);
+}
+
+.cp-metric small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--body-quiet-color);
+}

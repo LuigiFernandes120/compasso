@@ -30,7 +30,8 @@ ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 # --- Aplicações --------------------------------------------------------------
 
 DJANGO_APPS = [
-    "django.contrib.admin",
+    # O Admin do Django com o site do Compasso (painel de métricas e identidade visual).
+    "apps.core.admin_config.CompassoAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -164,6 +165,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Arquivos enviados ficam FORA do repositório (pasta irmã), para nunca irem ao git.
 # Não há MEDIA_URL servida: arquivos só saem por view autenticada (D-072).
 MEDIA_ROOT = Path(env("MEDIA_ROOT") or BASE_DIR.parent / "compasso_media")
+
+# Versão dos termos de uso e da política, gravada no aceite. Mude ao alterar os textos.
+TERMS_VERSION = "1.0"
 
 # Limite por arquivo anexado (D-024). Conferido no cabeçalho da requisição, por
 # apps.core.middleware.UploadLimitMiddleware, e de novo no arquivo recebido.
