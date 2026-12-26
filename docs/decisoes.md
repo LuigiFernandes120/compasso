@@ -240,3 +240,14 @@ Formato: `DA-NNN | fase | decisão | motivo`
 | DA-108 | 15 | Desfazer um pagamento apaga o comprovante. Para trocar o comprovante, desfaz-se e marca-se de novo. | Ele comprova um pagamento que deixou de existir. |
 | DA-109 | 15 | No relatório, a receita conta no mês em que o período começa, e o total em reais soma as partes já arredondadas. | Um trimestre não é repartido entre meses; o total confere com o que os titulares recebem. |
 | DA-110 | 15 | As receitas acompanham a composição: somem das telas quando ela vai para a lixeira e são apagadas com ela depois de 30 dias. | Mesma regra das métricas e dos direitos; ver o risco no relatório da fase 15. |
+| DA-111 | 16 | O financeiro de um lançamento é só do proprietário do perfil artístico; o membro vê o lançamento, mas não o dinheiro. Novas ações `VIEW_FINANCE` e `EDIT_FINANCE` em lançamentos. | Confirma a leitura do D-055 pedida no plano. |
+| DA-112 | 16 | O saldo pessoal conta só o que já foi pago, na data do pagamento; "a receber" fica à parte. Nos demais escopos, conta a receita líquida da música, pelo início do período. | É o critério de aceite: o saldo muda quando o pagamento é marcado. |
+| DA-113 | 16 | As receitas de um lançamento, projeto ou artista incluem só músicas cujo financeiro a pessoa vê, com um aviso de quantas ficaram fora. Uma música em dois lançamentos conta nos dois, mas uma vez só no artista. | Ser dono do lançamento não dá acesso ao dinheiro de músicas de outros. |
+| DA-114 | 16 | O escopo do artista soma os lançamentos dele e as músicas ligadas a ele, mesmo sem lançamento. | O plano pede o escopo, mas não o define. |
+| DA-115 | 16 | Só despesas de projeto entram na atividade, sem valores e só para quem vê o financeiro dele. As de lançamento e as pessoais não entram, mesmo com música. | A atividade da música é lida por quem não pode saber desses gastos. |
+| DA-116 | 16 | O empresário lê as despesas, inclusive as pessoais dos membros do artista (como pede o plano), mas não abre comprovantes. As pessoais dos membros aparecem só na lista, e não no saldo. | Mesma regra dos pagamentos (DA-105); ver o risco no relatório da fase 16. |
+| DA-117 | 16 | Despesas são em reais, com data entre 01/01/2000 e hoje. | O modelo não tem moeda, e uma despesa futura é previsão: papel do orçamento. |
+| DA-118 | 16 | Orçamento em branco é "sem previsão", diferente de zero: sem previsão não há variação nem alerta. | Sem previsto não há com o que comparar. |
+| DA-119 | 16 | O saldo acumulado começa do zero no período escolhido. | O gráfico responde "como foi este período"; o saldo anterior aparece ao limpar as datas. |
+| DA-120 | 16 | As despesas somem das telas com o lançamento ou projeto na lixeira e são apagadas com ele depois de 30 dias. | Mesma regra das receitas (DA-110). |
+| DA-121 | 16 | A busca global não inclui despesas. | O título da tarefa 16.6 fala em busca, mas o texto pede só o menu e o atalho; a lista tem filtro por texto. |

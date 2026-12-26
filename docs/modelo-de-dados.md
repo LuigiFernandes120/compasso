@@ -86,8 +86,8 @@ erDiagram
 
 ## apps/finance
 - **ExpenseCategory** (enum fixo): `studio, producer, marketing, video, equipment, other`.
-- **Expense** (🗑): `owner` (User, quem registrou), `scope` (`personal|release|project`), `release?`, `project?`, `composition?`, `category`, `description`, `amount` Decimal(14,2) > 0, `date`, `paid_to?` (Participant), `receipt?`. Consistência escopo↔FK garantida em `clean()` e `CheckConstraint`.
-- **Budget**: `release`, `category`, `planned_amount`. Único por (release, category).
+- **Expense** (🗑): `owner` (User, quem registrou), `scope` (`personal|release|project`), `release?`, `project?`, `composition?`, `category`, `description`, `amount` Decimal(14,2) > 0, `date`, `paid_to?` (Participant), `receipt?`, `receipt_name`. Consistência escopo↔FK garantida em `clean()` e `CheckConstraint`.
+- **Budget**: `release`, `category`, `planned_amount` ≥ 0. Único por (release, category); sem registro = sem previsão (DA-118).
 
 ## apps/notifications
 - **Notification**: `recipient`, `kind` (`task_assigned|task_due_soon|task_done|invitation|comment|stage_changed|...`), `title`, `body`, `url`, `read_at?`, `created_at`, `dedupe_key?` (único por destinatário quando preenchido — evita avisos repetidos de prazo).
