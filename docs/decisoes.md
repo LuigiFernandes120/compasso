@@ -217,3 +217,11 @@ Formato: `DA-NNN | fase | decisão | motivo`
 | DA-085 | 12 | `1,234` é recusado. Células decimais do Excel são lidas com vírgula. | Em português a vírgula é decimal; ler o número 1,234 como "1.234" gravaria 1234. |
 | DA-086 | 12 | Se `id_alvo` e o título não combinam, a linha é um erro. "Não encontrado" e "sem permissão" têm a mesma mensagem. | Um id trocado gravaria os números na música errada; separar as mensagens revelaria músicas alheias. |
 | DA-087 | 12 | O menu ganha o item "Importações", e a aba Métricas, um link para importar. | O "Painel" citado no plano só chega na fase 13. |
+| DA-088 | 13 | O filtro de métrica vale para os gráficos de músicas, um por vez (streams, se nada for escolhido), e para o CSV. Os cartões de streams e de música mais reproduzida são sempre por streams. | Milhões de streams e centenas de curtidas num eixo só esconderiam as curtidas. |
+| DA-089 | 13 | Os filtros de música e de lançamento não mudam os números do artista na tela; no CSV, eles deixam as métricas de artista de fora. | Ouvintes e seguidores não são de uma música, e o CSV deve trazer só o que foi pedido. |
+| DA-090 | 13 | Sem filtro de artista, o cartão e o gráfico de ouvintes mostram um artista só: o primeiro, por nome, com registros. | Somar artistas contaria duas vezes quem ouve os dois. |
+| DA-091 | 13 | O crescimento de ouvintes compara só as plataformas com registro no primeiro e no último período. | Começar a registrar uma plataforma no meio do intervalo pareceria crescimento. |
+| DA-092 | 13 | A comparação entre músicas mostra as 5 maiores dentro dos filtros, mesmo que mais de 5 sejam marcadas; a de lançamentos, os 10 maiores. | O gráfico já nasce preenchido, sem obrigar a escolher, e continua legível. |
+| DA-093 | 13 | "Últimos N meses" inclui o mês corrente. Num intervalo livre, entra também o período que contém a data inicial. | O mês corrente já aceita registros (DA-075); sem isso, começar no dia 15 perderia o mês inteiro. |
+| DA-094 | 13 | Mudar um filtro troca a URL sem criar uma entrada no histórico do navegador. | "Voltar" sai do painel em vez de desfazer filtros um a um, e o HTMX não guarda os números no `localStorage`. |
+| DA-095 | 13 | `register` recusa provedor duplicado, a não ser com `replace=True`. | É como um provedor real toma o lugar do vazio, sem trocar um pelo outro por engano. |

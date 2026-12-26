@@ -167,6 +167,10 @@ PowerShell), dá para omitir o `uv run`.
 - `/metricas/importacoes/`: importa CSV ou XLSX (até 5 MB e 20.000 linhas). Baixe o modelo ou envie outra
   planilha e indique as colunas; confira novas, substituídas e erros; confirme. Dá para desfazer cada
   importação enquanto os registros dela não mudarem.
+- `/painel/`: gráficos de evolução, plataformas, lançamentos, músicas e artista, com filtros que ficam na URL,
+  tabela alternativa em cada gráfico e exportação em CSV. Meses sem registro aparecem como falhas na linha.
+- `uv run python manage.py sync_metrics` lista os provedores de integração; nenhum está implementado
+  (`docs/integracoes.md`).
 
 ## Tarefas de manutenção
 
