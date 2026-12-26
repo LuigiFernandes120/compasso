@@ -1,8 +1,6 @@
 """Telas de receita: aba da composição, "Meus recebimentos" e relatórios."""
 
-import logging
 from datetime import timedelta
-from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -10,14 +8,11 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from apps.compositions.models import Composition
-from apps.compositions.uploads import EXTENSIONS, MIME_TYPES
 from apps.core.exports import csv_response
-from apps.core.http import ranged_file_response
 from apps.core.pagination import paginate
 from apps.core.templatetags.core_tags import date_br
 from apps.projects.permissions import Action, can, require
@@ -31,9 +26,9 @@ from .forms import (
     default_payment_form,
 )
 from .models import RevenueDistribution
+from .receipts import receipt_response
 from .selectors import distributions_of, receipts_visible_to, revenues, totals_by_currency
 
-logger = logging.getLogger(__name__)
 TRACK_ROWS = 20
 
 
@@ -206,17 +201,7 @@ def earnings(request):
 def receipt(request, pk):
     """Comprovante, para quem administra as receitas e para quem recebeu; aos demais, 404."""
     part = get_object_or_404(receipts_visible_to(request.user).exclude(receipt=""), pk=pk)
-    mime = MIME_TYPES[EXTENSIONS[Path(part.receipt.name).suffix]]
-    try:
-        response = ranged_file_response(request, part.receipt.path, mime)
-    except FileNotFoundError as exc:
-        logger.error("Comprovante da parte %s não está no disco.", part.pk)
-        raise Http404 from exc
-    response["Content-Disposition"] = content_disposition_header(False, part.receipt_name)
-    # Mesmos cuidados dos anexos (compositions.views.attachment_file).
-    response["X-Content-Type-Options"] = "nosniff"
-    response["Cache-Control"] = "private, no-cache"
-    return response
+    return receipt_response(request, part.receipt, part.receipt_name)
 
 
 # --- Relatórios ------------------------------------------------------------------------
@@ -261,11 +246,6 @@ def report_chart(request, name):
     return response
 
 
-def _number(value) -> str:
-    """Vírgula decimal, como o Excel em português espera."""
-    return "" if value is None else str(value).replace(".", ",")
-
-
 @require_GET
 @login_required
 def report_export(request):
@@ -294,17 +274,12 @@ def report_export(request):
             date_br(entry.period_start),
             date_br(entry.period_end),
             entry.currency,
-            *map(
-                _number,
-                (
-                    entry.gross,
-                    entry.distributor_fee,
-                    entry.taxes,
-                    entry.net,
-                    entry.exchange_rate,
-                    entry.total_brl,
-                ),
-            ),
+            entry.gross,
+            entry.distributor_fee,
+            entry.taxes,
+            entry.net,
+            entry.exchange_rate,
+            entry.total_brl,
         ]
         for entry in reports.export_entries(form.to_filters(request.user))
     ]

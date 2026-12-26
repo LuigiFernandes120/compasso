@@ -15,6 +15,7 @@ from django.db.models.functions import TruncMonth
 from django.utils.translation import gettext as _
 
 from apps.compositions.models import Composition
+from apps.core.charts import money_chart
 from apps.projects.permissions import Action, action_q
 from apps.streaming.periods import Granularity, iter_periods, short_label
 
@@ -116,20 +117,11 @@ def export_entries(filters: ReportFilters) -> QuerySet:
     )
 
 
-# --- Gráficos (contrato em apps/streaming/charts.py) -----------------------------------
+# --- Gráficos --------------------------------------------------------------------------
 
 
-def _payload(kind: str, title: str, points: list[tuple[str, Decimal | None]]) -> dict:
-    # Decimal vai como texto no JSON: nada passa por float no servidor.
-    data = [value for _label, value in points]
-    return {
-        "type": kind,
-        "title": title,
-        "labels": [label for label, _value in points],
-        "datasets": [{"label": _("Líquido em R$"), "data": data}] if points else [],
-        "empty": not points,
-        "currency": Currency.BRL.value,
-    }
+def _payload(kind: str, title: str, points) -> dict:
+    return money_chart(kind, title, _("Líquido em R$"), points)
 
 
 def _month_chart(filters):

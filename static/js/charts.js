@@ -36,14 +36,26 @@
     var grid = css("--bs-border-color");
     var surface = css("--cp-surface");
     chart.data.datasets.forEach(function (dataset, index) {
+      if (dataset.colors) {
+        // Um tom por fatia; a borda da cor do cartão separa as vizinhas.
+        dataset.backgroundColor = dataset.colors.map(function (name) {
+          return css("--cp-chart-" + name);
+        });
+        dataset.borderColor = surface;
+        return;
+      }
       var color = css("--cp-chart-" + ((index % SERIES) + 1));
       dataset.borderColor = color;
       dataset.backgroundColor = color;
       dataset.pointBackgroundColor = color;
       dataset.pointBorderColor = POINTS[index % SERIES] === "star" ? color : surface;
     });
+    // A rosca não tem eixos.
     ["x", "y"].forEach(function (axis) {
-      var scale = chart.options.scales[axis];
+      var scale = chart.options.scales && chart.options.scales[axis];
+      if (!scale) {
+        return;
+      }
       scale.ticks.color = text;
       scale.grid.color = grid;
       scale.border.color = grid;
@@ -55,10 +67,53 @@
     plugins.tooltip.titleColor = plugins.tooltip.bodyColor = css("--bs-body-bg");
   }
 
+  function doughnut(data) {
+    return {
+      type: "doughnut",
+      data: {
+        labels: data.labels,
+        datasets: data.datasets.map(function (dataset) {
+          return {
+            label: dataset.label,
+            data: dataset.data.map(Number), // a rosca soma os valores, que chegam como texto
+            colors: dataset.colors,
+            borderWidth: 2,
+          };
+        }),
+      },
+      options: {
+        maintainAspectRatio: false,
+        cutout: "62%",
+        animation: animation(),
+        plugins: {
+          legend: { display: true, position: "right", labels: { usePointStyle: true } },
+          tooltip: {
+            callbacks: {
+              label: function (item) {
+                return item.label + ": " + formatter(data.currency).format(item.raw);
+              },
+            },
+          },
+        },
+      },
+    };
+  }
+
+  function animation() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? false
+      : { duration: 300 };
+  }
+
   function config(data) {
-    var bar = data.type === "bar";
-    var value = bar ? "x" : "y"; // barras deitadas: os nomes são longos
-    var category = bar ? "y" : "x";
+    if (data.type === "doughnut") {
+      return doughnut(data);
+    }
+    // "bar" é deitada (nomes longos); "column", em pé (meses).
+    var lying = data.type === "bar";
+    var bar = lying || data.type === "column";
+    var value = lying ? "x" : "y";
+    var category = lying ? "y" : "x";
     var scales = {};
     scales[value] = {
       beginAtZero: true,
@@ -73,11 +128,11 @@
       },
     };
     scales[category] = { grid: { display: false }, border: {}, ticks: { maxRotation: 0 } };
-    if (!bar) {
+    if (!lying) {
       scales[category].ticks.autoSkipPadding = 16;
     }
     return {
-      type: data.type,
+      type: bar ? "bar" : "line",
       data: {
         labels: data.labels,
         datasets: data.datasets.map(function (dataset, index) {
@@ -96,11 +151,9 @@
         }),
       },
       options: {
-        indexAxis: bar ? "y" : "x",
+        indexAxis: lying ? "y" : "x",
         maintainAspectRatio: false,
-        animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? false
-          : { duration: 300 },
+        animation: animation(),
         interaction: { mode: "index", axis: category, intersect: false },
         scales: scales,
         plugins: {

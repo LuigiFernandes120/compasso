@@ -50,6 +50,7 @@
   --cp-chart-3: #d97706;
   --cp-chart-4: #2a78d6;
   --cp-chart-5: #db2777;
+  --cp-chart-other: #3b3f52; /* "Outros": neutro de propósito */
   --cp-sidebar-bg: var(--cp-navy);
   --cp-sidebar-fg: #c9cbe3;
   --cp-sidebar-muted: #7d82a8;
@@ -81,6 +82,7 @@
   --cp-chart-3: #c98500;
   --cp-chart-4: #3987e5;
   --cp-chart-5: #d55181;
+  --cp-chart-other: #c9cddb;
   --cp-sidebar-bg: #0a0c1b;
   --cp-sidebar-fg: #c9cbe3;
   --cp-sidebar-muted: #6f7499;
@@ -954,6 +956,17 @@ html:not([data-tasks="kanban"]) .cp-task-kanban {
 
 /* As datas só aparecem quando o período é livre. */
 .cp-dashboard-filters:not(:has(option[value="livre"]:checked)) .cp-custom-dates {
+  display: none;
+}
+
+/* Barras de progresso no violeta do projeto (o Bootstrap fixa o azul dele). */
+.progress {
+  --bs-progress-bar-bg: var(--bs-primary);
+}
+
+/* Despesa: o campo do alvo só aparece no escopo dele. */
+.cp-expense-form:not(:has(option[value="release"]:checked)) [data-scope="release"],
+.cp-expense-form:not(:has(option[value="project"]:checked)) [data-scope="project"] {
   display: none;
 }
 

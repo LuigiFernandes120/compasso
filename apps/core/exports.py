@@ -2,6 +2,7 @@
 
 import csv
 from collections.abc import Iterable
+from decimal import Decimal
 
 from django.http import HttpResponse
 
@@ -16,6 +17,10 @@ def safe_cell(value) -> str:
     Uma célula que começa com `=` seria executada como fórmula por quem abre o arquivo; o
     apóstrofo faz o programa tratá-la como texto.
     """
+    if isinstance(value, Decimal):
+        # Número nosso, e não texto de alguém: o "-" não inicia fórmula. Vírgula decimal,
+        # como o Excel em português espera.
+        return str(value).replace(".", ",")
     text = "" if value is None else str(value)
     return f"'{text}" if text.startswith(_FORMULA_START) else text
 
