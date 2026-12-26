@@ -373,6 +373,8 @@ class ActivityLog(models.Model):
         indexes = [
             models.Index(fields=["composition", "-created_at"], name="projects_activity_comp"),
             models.Index(fields=["project", "-created_at"], name="projects_activity_proj"),
+            # Página inicial: os últimos eventos de qualquer composição (docs/desempenho.md).
+            models.Index(fields=["-created_at", "-id"], name="projects_activity_recent"),
         ]
 
     def __str__(self):

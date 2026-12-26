@@ -134,8 +134,11 @@ def composition_activity(user, composition) -> QuerySet:
 
 def project_activity(user, project) -> QuerySet:
     """Eventos do projeto e das composições que estão nele agora."""
+    # Ids numa lista, e não um JOIN: com `OR` entre duas tabelas o PostgreSQL não usa os
+    # índices e lê a atividade do sistema inteiro (docs/desempenho.md).
+    songs = list(project.compositions.values_list("pk", flat=True))
     return ActivityLog.objects.visible_to(user).filter(
-        Q(project=project) | Q(composition__project=project)
+        Q(project=project) | Q(composition__in=songs)
     )
 
 

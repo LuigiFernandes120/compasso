@@ -111,6 +111,9 @@ ASGI_APPLICATION = "config.asgi.application"
 
 # Ex.: postgres://compasso:compasso@127.0.0.1:5433/compasso (DA-001: porta 5433).
 DATABASES = {"default": env.db("DATABASE_URL")}
+# As consultas daqui são curtas: compilá-las (JIT) custava até 80 ms, contra 4 ms para
+# executá-las (docs/desempenho.md, DA-150).
+DATABASES["default"].setdefault("OPTIONS", {})["options"] = "-c jit=off"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

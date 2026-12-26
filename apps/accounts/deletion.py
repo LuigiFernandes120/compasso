@@ -8,6 +8,7 @@ banco, e o que ela tinha sozinha vai para a lixeira e some com o `purge_trash`.
 Antes, é preciso decidir o destino do que ela divide com outros (`pending_items`).
 """
 
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -65,16 +66,28 @@ class OwnedItem:
         return [person for person in self.others if person.is_active]
 
 
-def _others(kind: str, obj, user) -> list:
+def _members(model, field: str, ids, user) -> dict[int, set]:
+    """Id do alvo → ids dos outros membros, numa consulta só."""
+    rows = model.objects.filter(**{f"{field}__in": ids}).exclude(user=user)
+    found = defaultdict(set)
+    for target, person in rows.values_list(field, "user"):
+        found[target].add(person)
+    return found
+
+
+def _others(kind: str, objects: list, user) -> dict[int, set]:
+    """Id do item → ids de quem mais tem acesso a ele por ser membro."""
+    ids = [obj.pk for obj in objects]
     if kind == ARTIST:
-        member = Q(artist_memberships__artist_profile=obj)
-    else:
-        member = Q(**{f"memberships__{kind}": obj})
-        if kind == COMPOSITION and obj.project_id and not obj.project.is_deleted:
-            # Quem está no projeto trabalha na música, mesmo sem papel direto nela.
-            member |= Q(memberships__project=obj.project_id)
-    people = User.objects.filter(member).exclude(pk=user.pk).select_related("profile")
-    return list(people.distinct().order_by("full_name", "pk"))
+        return _members(ArtistMember, "artist_profile", ids, user)
+    others = _members(Membership, kind, ids, user)
+    if kind == COMPOSITION:
+        # Quem está no projeto trabalha na música, mesmo sem papel direto nela.
+        grouped = [obj for obj in objects if obj.project_id and not obj.project.is_deleted]
+        team = _members(Membership, "project", {obj.project_id for obj in grouped}, user)
+        for obj in grouped:
+            others[obj.pk] |= team[obj.project_id]
+    return others
 
 
 def owned_items(user) -> list[OwnedItem]:
@@ -87,10 +100,16 @@ def owned_items(user) -> list[OwnedItem]:
             memberships__user=user, memberships__role=ArtistMember.Role.OWNER
         ),
     }
+    # Listas inteiras de uma vez: uma consulta por item pesaria para quem tem muitas músicas.
+    owned = {kind: list(found.order_by("pk")) for kind, found in owned.items()}
+    others = {kind: _others(kind, objects, user) for kind, objects in owned.items()}
+    involved = {pk for by_item in others.values() for people in by_item.values() for pk in people}
+    people = User.objects.filter(pk__in=involved).select_related("profile")
+    people = list(people.order_by("full_name", "pk"))
     return [
-        OwnedItem(kind, obj, _others(kind, obj, user))
-        for kind, found in owned.items()
-        for obj in found.order_by("pk")
+        OwnedItem(kind, obj, [person for person in people if person.pk in others[kind][obj.pk]])
+        for kind, objects in owned.items()
+        for obj in objects
     ]
 
 
