@@ -9,13 +9,15 @@ alguma ficar de fora. Para cada uma, conferimos:
 - leitor (`viewer`) → 200 na leitura e 403 na escrita;
 - proprietário → funciona.
 
-Os lançamentos têm tabela e papéis próprios (`RELEASE_ROUTES`), que vêm do artista.
+Os lançamentos têm tabela e papéis próprios (`RELEASE_ROUTES`), que vêm do artista; as
+importações (`IMPORT_ROUTES`) são só de quem enviou.
 """
 
 from dataclasses import dataclass, field
 from datetime import date
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import get_resolver, reverse
 
 from apps.accounts.tests.factories import UserFactory
@@ -28,7 +30,7 @@ from apps.projects.permissions import Role
 from apps.projects.tests.factories import ProjectFactory, join
 from apps.releases.tests.factories import ReleaseFactory, join_artist, manage
 from apps.streaming import services as streaming
-from apps.streaming.models import Platform
+from apps.streaming.models import ImportBatch, Platform
 from apps.workflow import services as workflow
 
 pytestmark = pytest.mark.django_db
@@ -303,6 +305,47 @@ def test_release_routes(client, user, release_world, route):
     assert status(member) in (200, 302)
 
 
+# --- Importações: só de quem enviou a planilha -----------------------------------------
+
+IMPORT_ROUTES = [
+    Route("streaming:import_detail", READ, ("batch",)),
+    Route("streaming:import_mapping", READ, ("batch",)),
+    Route("streaming:import_mapping", WRITE, ("batch",)),
+    Route("streaming:import_confirm", WRITE, ("batch",)),
+    Route("streaming:import_cancel", WRITE, ("batch",)),
+    Route("streaming:import_undo", WRITE, ("batch",)),
+    Route("streaming:import_original", READ, ("batch",)),
+    Route("streaming:import_errors", READ, ("batch",)),
+]
+# O argumento é o formato do modelo (csv ou xlsx), e não um id.
+EXEMPT.add("streaming:import_template")
+
+
+@pytest.mark.parametrize("route", IMPORT_ROUTES, ids=str)
+def test_import_routes(client, user, other_user, media_root, route):
+    song = CompositionFactory(by=user, title="Maré")
+    # Editar as mesmas músicas não abre a importação de outra pessoa.
+    join(song, other_user, Role.ADMIN)
+    client.force_login(user)
+    content = (
+        "tipo_alvo;alvo;id_alvo;plataforma;metrica;granularidade;periodo_inicio;valor\n"
+        "musica;Maré;;spotify;streams;mes;03/2026;10\n"
+    )
+    file = SimpleUploadedFile("a.csv", content.encode())
+    client.post(reverse("streaming:import_new"), {"file": file})
+    batch = ImportBatch.objects.get()
+    world = {"batch": batch.pk}
+
+    client.logout()
+    assert request(client, route, world).url.startswith(reverse("accounts:login"))
+    client.force_login(other_user)
+    assert request(client, route, world).status_code == 404
+    batch.refresh_from_db()
+    assert batch.status == "previewed" and not song.metrics.exists()
+    client.force_login(user)
+    assert request(client, route, world).status_code in (200, 302)
+
+
 def test_table_is_complete():
     names = set()
     for namespace in ("compositions", "files", "projects", "workflow", "releases", "streaming"):
@@ -311,4 +354,4 @@ def test_table_is_complete():
             if isinstance(name, str) and any(params for match in matches for _, params in match[0]):
                 names.add(f"{namespace}:{name}")
 
-    assert names == {route.name for route in ROUTES + RELEASE_ROUTES} | EXEMPT
+    assert names == {route.name for route in ROUTES + RELEASE_ROUTES + IMPORT_ROUTES} | EXEMPT
