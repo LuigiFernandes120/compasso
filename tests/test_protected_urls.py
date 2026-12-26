@@ -15,6 +15,8 @@ PROTECTED_URLS = [
     ("accounts:password_change", {}),
     ("accounts:password_change_done", {}),
     ("accounts:email_change", {}),
+    ("accounts:export", {}),
+    ("accounts:delete", {}),
     ("onboarding:start", {}),
     ("onboarding:functions", {}),
     ("onboarding:artist", {}),

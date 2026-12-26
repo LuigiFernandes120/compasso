@@ -21,6 +21,8 @@ from .models import SoftDeleteModel
 
 # Prazo da lixeira (D-027), usado pelo `purge_trash` e mostrado na tela.
 RETENTION_DAYS = 30
+# Palavra digitada para confirmar o que não tem volta (excluir de vez, excluir a conta).
+CONFIRM_WORD = "EXCLUIR"
 
 
 def _deny_all(user, obj) -> bool:

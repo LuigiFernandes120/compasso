@@ -452,3 +452,20 @@ def unlink_participant(participant: Participant, *, by) -> Participant:
     participant.user = None
     participant.save(update_fields=["user", "updated_at"])
     return participant
+
+
+def delete_unused_participants(created_by) -> int:
+    """
+    Apaga os participantes criados por `created_by` (contas) que nenhum registro cita.
+
+    Quem excluiu a conta não volta para limpar a própria lista de contatos, que tem nomes e
+    e-mails de outras pessoas. Os que assinam um crédito ou recebem direitos ficam.
+    """
+    unused = Participant.objects.filter(
+        created_by__in=created_by,
+        credits__isnull=True,
+        rights_shares__isnull=True,
+        distributions__isnull=True,
+        expenses__isnull=True,
+    )
+    return unused.delete()[0]

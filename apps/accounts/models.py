@@ -16,6 +16,9 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+# Domínio dos registros anônimos. `.local` não existe na internet: nada é enviado para lá.
+REMOVED_DOMAIN = "invalid.local"
+
 
 class UserManager(BaseUserManager):
     """Cria usuários identificados pelo e-mail."""
@@ -67,6 +70,10 @@ class UserManager(BaseUserManager):
             raise ValueError(_("O superusuário precisa de uma senha."))
         return self._create_user(email, password, **extra_fields)
 
+    def removed(self):
+        """Registros anônimos de quem excluiu a conta."""
+        return self.filter(email__endswith=f"@{REMOVED_DOMAIN}")
+
     def get_by_natural_key(self, username):
         # O login (Admin, authenticate) não deve depender da caixa do e-mail digitado.
         return self.get(email__iexact=self.normalize_email(username))
@@ -87,6 +94,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     onboarding_completed = models.BooleanField(_("onboarding concluído"), default=False)
     date_joined = models.DateTimeField(_("data de cadastro"), default=timezone.now)
+    # Vazios em contas criadas pelo terminal. Nas anteriores à fase 19, a data é a do
+    # cadastro e a versão fica vazia: ninguém aceitou uma versão numerada naquela época.
+    terms_accepted_at = models.DateTimeField(_("termos aceitos em"), null=True, blank=True)
+    terms_version = models.CharField(_("versão dos termos"), max_length=20, blank=True)
 
     objects = UserManager()
 
@@ -111,6 +122,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     def clean(self):
         super().clean()
         self.email = self.__class__.objects.normalize_email(self.email)
+
+    @property
+    def is_removed(self) -> bool:
+        """Conta excluída pela própria pessoa: sobrou só o registro anônimo (deletion.py)."""
+        return self.email.endswith(f"@{REMOVED_DOMAIN}")
 
     def get_full_name(self):
         return self.full_name or self.email

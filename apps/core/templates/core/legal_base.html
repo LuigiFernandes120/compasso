@@ -1,0 +1,12 @@
+{% extends "public_base.html" %}
+{% load i18n %}
+{% block content %}
+  <article class="cp-public py-4 py-md-5">
+    <div class="alert alert-warning" role="note">
+      <strong>{% translate "Texto modelo." %}</strong>
+      {% translate "O Compasso é um projeto acadêmico. Este texto é um modelo e não constitui aconselhamento jurídico." %}
+    </div>
+    {% block legal %}{% endblock %}
+    <p class="small text-body-secondary mt-5">{% translate "Versão" %} {{ terms_version }}</p>
+  </article>
+{% endblock %}

@@ -1,13 +1,37 @@
 """Formulários de cadastro, login e configurações da conta."""
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.forms import BaseUserCreationForm, PasswordResetForm
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
+from apps.core.trash import CONFIRM_WORD
+
 from . import throttle
-from .models import User
+from .models import REMOVED_DOMAIN, User
+
+
+def clean_new_email(value: str) -> str:
+    """
+    E-mail normalizado que ainda pode ser usado numa conta.
+
+    O banco também garante (UniqueConstraint em Lower(email)); a checagem aqui é para
+    mostrar uma mensagem amigável em vez de um erro de integridade.
+    """
+    email = User.objects.normalize_email(value)
+    if email.endswith(f"@{REMOVED_DOMAIN}"):
+        # Reservado às contas excluídas: ocupar um destes impediria alguém de sair.
+        raise forms.ValidationError(_("Este e-mail não pode ser usado."), code="reserved_email")
+    if User.objects.filter(email__iexact=email).exists():
+        raise forms.ValidationError(
+            _("Já existe uma conta com este e-mail."), code="duplicate_email"
+        )
+    return email
 
 
 class SignUpForm(BaseUserCreationForm):
@@ -18,6 +42,10 @@ class SignUpForm(BaseUserCreationForm):
     vem dos `AUTH_PASSWORD_VALIDATORS` via `BaseUserCreationForm`, com as mensagens
     traduzidas do próprio Django.
     """
+
+    accept_terms = forms.BooleanField(
+        error_messages={"required": _("Para criar a conta, é preciso aceitar os termos.")}
+    )
 
     class Meta:
         model = User
@@ -38,16 +66,23 @@ class SignUpForm(BaseUserCreationForm):
         self.fields["full_name"].required = True
         self.fields["email"].widget.attrs.update({"autocomplete": "email", "autofocus": True})
         self.fields["full_name"].widget.attrs["autocomplete"] = "name"
+        # Aqui, e não na declaração: os endereços só existem com as rotas carregadas.
+        self.fields["accept_terms"].label = format_html(
+            _(
+                'Li e aceito os <a href="{}" target="_blank">termos de uso</a> e a '
+                '<a href="{}" target="_blank">política de privacidade</a>'
+            ),
+            reverse("core:terms"),
+            reverse("core:privacy"),
+        )
 
     def clean_email(self):
-        email = User.objects.normalize_email(self.cleaned_data["email"])
-        # O banco também garante (UniqueConstraint em Lower(email)); a checagem aqui é
-        # para mostrar uma mensagem amigável em vez de um erro de integridade.
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError(
-                _("Já existe uma conta com este e-mail."), code="duplicate_email"
-            )
-        return email
+        return clean_new_email(self.cleaned_data["email"])
+
+    def save(self, commit=True):
+        self.instance.terms_accepted_at = timezone.now()
+        self.instance.terms_version = settings.TERMS_VERSION
+        return super().save(commit)
 
 
 class EmailAuthenticationForm(forms.Form):
@@ -163,7 +198,47 @@ class ThrottledPasswordResetForm(PasswordResetForm):
         return cleaned
 
 
-class EmailChangeForm(forms.Form):
+class PasswordConfirmationForm(forms.Form):
+    """Confirma quem está no teclado antes de uma ação delicada, mesmo com a sessão aberta."""
+
+    password = forms.CharField(
+        label=_("Senha atual"),
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError(_("Senha incorreta."), code="wrong_password")
+        return password
+
+
+class ExportForm(PasswordConfirmationForm):
+    include_files = forms.BooleanField(
+        label=_("Incluir meus arquivos enviados"),
+        required=False,
+        help_text=_("Áudios, documentos, fotos e comprovantes. Pode demorar."),
+    )
+
+
+class DeleteAccountForm(PasswordConfirmationForm):
+    confirm = forms.CharField(
+        label=_("Digite %(word)s para confirmar") % {"word": CONFIRM_WORD},
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+
+    def clean_confirm(self):
+        if self.cleaned_data["confirm"].strip().upper() != CONFIRM_WORD:
+            raise forms.ValidationError(_("Digite %(word)s.") % {"word": CONFIRM_WORD})
+        return CONFIRM_WORD
+
+
+class EmailChangeForm(PasswordConfirmationForm):
     """
     Pedido de troca do e-mail (que também é o login).
 
@@ -175,28 +250,10 @@ class EmailChangeForm(forms.Form):
     new_email = forms.EmailField(
         label=_("Novo e-mail"), widget=forms.EmailInput(attrs={"autocomplete": "email"})
     )
-    password = forms.CharField(
-        label=_("Senha atual"),
-        strip=False,
-        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
-    )
-
-    def __init__(self, user, *args, **kwargs):
-        self.user = user
-        super().__init__(*args, **kwargs)
+    field_order = ("new_email", "password")
 
     def clean_new_email(self):
         email = User.objects.normalize_email(self.cleaned_data["new_email"])
         if email == self.user.email:
             raise forms.ValidationError(_("Este já é o seu e-mail."), code="same_email")
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError(
-                _("Já existe uma conta com este e-mail."), code="duplicate_email"
-            )
-        return email
-
-    def clean_password(self):
-        password = self.cleaned_data["password"]
-        if not self.user.check_password(password):
-            raise forms.ValidationError(_("Senha incorreta."), code="wrong_password")
-        return password
+        return clean_new_email(email)

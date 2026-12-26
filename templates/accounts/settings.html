@@ -36,5 +36,15 @@
         </a>
       </div></div>
     </div>
+    <div class="col-lg-12 col-xl-10">
+      <div class="card"><div class="card-body p-4">
+        <h2 class="h5 mb-3">{% translate "Meus dados" %}</h2>
+        <p class="text-body-secondary">{% translate "Baixe uma cópia do que você registrou no Compasso ou exclua a sua conta." %} <a href="{% url 'core:privacy' %}">{% translate "Política de privacidade" %}</a></p>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'accounts:export' %}" class="btn btn-outline-primary"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Exportar meus dados" %}</a>
+          <a href="{% url 'accounts:delete' %}" class="btn btn-outline-danger"><i class="bi bi-person-x me-1" aria-hidden="true"></i>{% translate "Excluir minha conta" %}</a>
+        </div>
+      </div></div>
+    </div>
   </div>
 {% endblock %}

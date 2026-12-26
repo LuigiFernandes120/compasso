@@ -1,0 +1,10 @@
+{% extends "public_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Conta excluída" %}{% endblock %}
+{% block content %}
+  <div class="cp-public py-5 text-center">
+    <h1 class="h3">{% translate "Conta excluída" %}</h1>
+    <p class="text-body-secondary">{% translate "Seus dados pessoais foram apagados, e o seu e-mail está livre para um novo cadastro." %}</p>
+    <a href="{% url 'core:home' %}" class="btn btn-outline-primary">{% translate "Ir para o início" %}</a>
+  </div>
+{% endblock %}

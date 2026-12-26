@@ -21,7 +21,18 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
+from .deletion import DeletionError, delete_account
 from .models import User
+
+__all__ = [
+    "DeletionError",
+    "EmailChangeError",
+    "confirm_email_change",
+    "delete_account",
+    "make_email_change_token",
+    "read_email_change_token",
+    "send_email_change_confirmation",
+]
 
 EMAIL_CHANGE_SALT = "accounts.email_change"
 EMAIL_CHANGE_MAX_AGE = 60 * 60 * 24  # 24 horas

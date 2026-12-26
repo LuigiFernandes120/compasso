@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_tags %}
+{% block title %}{% translate "Excluir minha conta" %}{% endblock %}
+{% block content %}
+  <div class="row"><div class="col-lg-9 col-xl-8">
+    <h1 class="h3 mb-2">{% translate "Excluir minha conta" %}</h1>
+    {% if pending %}
+      <p class="text-body-secondary">{% translate "Antes, decida o que fazer com o que você divide com outras pessoas. Transfira a propriedade ou envie para a lixeira." %}</p>
+      <div class="card"><ul class="list-group list-group-flush">
+        {% for item in pending %}
+          <li class="list-group-item p-4">
+            <h2 class="h6 mb-1">{{ item.object }}</h2>
+            <p class="small text-body-secondary mb-3">{{ item.label|capfirst }} · {% blocktranslate count n=item.others|length %}{{ n }} outra pessoa{% plural %}{{ n }} outras pessoas{% endblocktranslate %}</p>
+            <div class="d-flex flex-wrap gap-3 align-items-center">
+              {% if item.candidates %}
+                <form method="post" action="{% url 'accounts:delete_transfer' %}" class="d-flex flex-wrap gap-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="kind" value="{{ item.kind }}"><input type="hidden" name="pk" value="{{ item.object.pk }}">
+                  <select name="to" class="form-select form-select-sm w-auto" aria-label="{% blocktranslate with name=item.object %}Quem vai receber {{ name }}{% endblocktranslate %}" required>
+                    <option value="">{% translate "Transferir para…" %}</option>
+                    {% for person in item.candidates %}<option value="{{ person.pk }}">{{ person.profile.name }}</option>{% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-primary">{% translate "Transferir" %}</button>
+                </form>
+              {% endif %}
+              <form method="post" action="{% url 'accounts:delete_discard' %}">
+                {% csrf_token %}
+                <input type="hidden" name="kind" value="{{ item.kind }}"><input type="hidden" name="pk" value="{{ item.object.pk }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">{% translate "Enviar para a lixeira" %}</button>
+              </form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul></div>
+      <p class="form-text">{% blocktranslate %}O que vai para a lixeira some para todos e é apagado de vez depois de {{ retention_days }} dias.{% endblocktranslate %}</p>
+      <a href="{% url 'accounts:settings' %}" class="btn btn-outline-secondary">{% translate "Voltar" %}</a>
+    {% else %}
+      <div class="alert alert-danger" role="alert">
+        <strong>{% translate "Isto não tem volta." %}</strong> {% translate "Você perde o acesso na hora, e a equipe não consegue recuperar a conta." %}
+      </div>
+      <ul class="text-body-secondary">
+        <li>{% translate "Somem agora: perfil, foto, notificações, despesas pessoais, importações e vínculos." %}</li>
+        <li>
+          {% if solo %}
+            {% blocktranslate count n=solo|length %}{{ n }} item só seu vai para a lixeira e é apagado depois de {{ retention_days }} dias:{% plural %}{{ n }} itens só seus vão para a lixeira e são apagados depois de {{ retention_days }} dias:{% endblocktranslate %}
+            {% for item in solo %}“{{ item.object }}”{% if not forloop.last %}, {% endif %}{% endfor %}.
+          {% else %}
+            {% translate "Você não tem composições, projetos ou perfis artísticos em seu nome." %}
+          {% endif %}
+        </li>
+        <li>{% translate "Continuam com os outros, em nome de “Usuário removido”: seus comentários, versões e registros nos trabalhos compartilhados. Seu nome nos créditos também fica." %}</li>
+      </ul>
+      <p>{% translate "Quer guardar uma cópia?" %} <a href="{% url 'accounts:export' %}">{% translate "Exporte seus dados antes" %}</a>.</p>
+      <div class="card"><div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {{ form|crispy }}
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger">{% translate "Excluir minha conta" %}</button>
+            <a href="{% url 'accounts:settings' %}" class="btn btn-outline-secondary">{% translate "Cancelar" %}</a>
+          </div>
+        </form>
+      </div></div>
+    {% endif %}
+  </div></div>
+{% endblock %}

@@ -298,6 +298,25 @@ def respond_share(share: RightsShare, user, accept: bool) -> RightsShare:
     return share
 
 
+@transaction.atomic
+def return_pending_splits(user) -> None:
+    """
+    `user` vai excluir a conta: as divisões que esperam a resposta dele voltam a rascunho.
+
+    Paradas, elas nunca seriam concluídas; ativá-las sem o aceite não seria correto. Quem
+    administra a música reenvia, e o titular já conta como alguém sem conta.
+    """
+    waiting = RightsSplit.objects.filter(
+        status=Status.PENDING,
+        shares__participant__user=user,
+        shares__acceptance=Acceptance.PENDING,
+    )
+    for split in waiting.distinct():
+        # `all_objects`: a música pode estar na lixeira e ser restaurada depois.
+        Composition.all_objects.select_for_update().get(pk=split.composition_id)
+        _set_status(split, Status.DRAFT)
+
+
 # --- Receitas --------------------------------------------------------------------------
 
 CENT = Decimal("0.01")

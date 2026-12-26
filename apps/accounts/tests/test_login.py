@@ -114,6 +114,7 @@ def test_full_flow_signup_logout_login(client):
             "full_name": "Fluxo Completo",
             "password1": "acorde-maior-77",
             "password2": "acorde-maior-77",
+            "accept_terms": "on",
         },
     )
     client.post(reverse("accounts:logout"))

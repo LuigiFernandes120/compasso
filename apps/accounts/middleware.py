@@ -14,7 +14,7 @@ class OnboardingMiddleware:
 
     Ficam liberados: o próprio assistente, as telas de conta em `/conta/` (sair, senha,
     configurações), convites recebidos, arquivos estáticos, o Admin, a verificação de saúde,
-    as imagens e as páginas públicas.
+    as imagens, as páginas públicas, os termos e a política de privacidade.
     Requisições HTMX recebem `HX-Redirect`, para o navegador trocar a página inteira em
     vez de encaixar o assistente dentro de um fragmento.
     """
@@ -48,6 +48,8 @@ class OnboardingMiddleware:
             reverse("core:health"),
             "/midia/",
             *PUBLIC_PREFIXES,
+            reverse("core:terms"),
+            reverse("core:privacy"),
             static_url,
         )
         return path.startswith(allowed_prefixes)

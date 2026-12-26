@@ -17,10 +17,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .pagination import paginate
-from .trash import RETENTION_DAYS, registry
-
-# Palavra digitada para confirmar a exclusão definitiva, que não tem volta.
-CONFIRM_WORD = "EXCLUIR"
+from .trash import CONFIRM_WORD, RETENTION_DAYS, registry
 
 
 @require_GET

@@ -1,0 +1,21 @@
+{% extends "core/legal_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Termos de uso" %}{% endblock %}
+{# Mudou o texto? Aumente TERMS_VERSION em config/settings/base.py. #}
+{% block legal %}
+  <h1 class="h2">Termos de uso</h1>
+  <h2 class="h5 mt-4">O serviço</h2>
+  <p>O Compasso ajuda a organizar produções musicais: composições, arquivos, tarefas, lançamentos, métricas, direitos e finanças. É um projeto acadêmico, oferecido como está, sem garantia de funcionamento contínuo. Guarde cópias do que for importante.</p>
+  <h2 class="h5 mt-4">Sua conta</h2>
+  <p>Informe um e-mail seu e mantenha a senha em segredo. O que for feito com a sua conta é de sua responsabilidade.</p>
+  <h2 class="h5 mt-4">Seu conteúdo</h2>
+  <p>As letras, os arquivos e os demais dados continuam sendo seus. Você só autoriza o Compasso a guardá-los e a mostrá-los a quem você escolher. Envie apenas o que tem o direito de usar.</p>
+  <h2 class="h5 mt-4">Trabalho em conjunto</h2>
+  <p>Quem você convida passa a ver o conteúdo de acordo com o papel que recebe. Se você sair, o que fez em trabalhos de outras pessoas continua com elas.</p>
+  <h2 class="h5 mt-4">Direitos e pagamentos</h2>
+  <p>As divisões de direitos e os pagamentos são anotações feitas pelos usuários. O Compasso não movimenta dinheiro, não registra obras em nenhum órgão, e o que está aqui não substitui um contrato.</p>
+  <h2 class="h5 mt-4">Página pública e moderação</h2>
+  <p>Uma página pública só vai ao ar se o responsável a ativar. A administração pode ocultá-la, informando o motivo, e pode desativar contas que violem estes termos.</p>
+  <h2 class="h5 mt-4">Encerramento</h2>
+  <p>Você pode exportar seus dados e excluir a conta quando quiser, nas configurações. Veja também a <a href="{% url 'core:privacy' %}">política de privacidade</a>.</p>
+{% endblock %}

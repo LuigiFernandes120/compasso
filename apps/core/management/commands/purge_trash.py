@@ -10,12 +10,16 @@ Pensado para rodar agendado (cron/Agendador de Tarefas), sem Celery:
 Só toca nos modelos registrados em `apps.core.trash.registry`.
 """
 
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import ProtectedError, RestrictedError
 
 from apps.core.trash import RETENTION_DAYS as DEFAULT_DAYS
 from apps.core.trash import registry
+from apps.profiles.services import delete_unused_participants
+
+User = get_user_model()
 
 
 class Command(BaseCommand):
@@ -69,6 +73,12 @@ class Command(BaseCommand):
                 continue
             self.stdout.write(f"{entry.label}: {count} item(ns) removido(s)")
             total += count
+
+        if not dry_run:
+            # O que acabou de sair pode ter sido a última citação destes contatos.
+            contacts = delete_unused_participants(User.objects.removed())
+            if contacts:
+                self.stdout.write(f"Contatos de contas excluídas: {contacts} removido(s)")
 
         verb = "seriam removidos" if dry_run else "removidos"
         self.stdout.write(self.style.SUCCESS(f"{prefix}Total: {total} item(ns) {verb}."))

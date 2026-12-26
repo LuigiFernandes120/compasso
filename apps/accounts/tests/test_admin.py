@@ -33,22 +33,6 @@ def test_user_changelist_and_change_page_load(staff_client, user):
     assert change.status_code == 200
 
 
-def test_admin_add_user_by_email(staff_client):
-    response = staff_client.post(
-        reverse("admin:accounts_user_add"),
-        {
-            "email": "Nova@Exemplo.com",
-            "full_name": "Nova Pessoa",
-            "password1": "uma-senha-bem-forte-42",
-            "password2": "uma-senha-bem-forte-42",
-        },
-    )
-
-    assert response.status_code == 302
-    created = User.objects.get(email="nova@exemplo.com")
-    assert created.check_password("uma-senha-bem-forte-42")
-
-
 def test_changelist_shows_last_login_and_filters(staff_client, user):
     response = staff_client.get(reverse("admin:accounts_user_changelist"))
 

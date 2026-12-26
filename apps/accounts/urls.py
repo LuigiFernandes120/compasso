@@ -45,4 +45,9 @@ urlpatterns = [
         views.EmailChangeConfirmView.as_view(),
         name="email_change_confirm",
     ),
+    path("exportar/", views.ExportView.as_view(), name="export"),
+    path("excluir/", views.DeleteAccountView.as_view(), name="delete"),
+    path("excluir/transferir/", views.delete_transfer, name="delete_transfer"),
+    path("excluir/descartar/", views.delete_discard, name="delete_discard"),
+    path("excluida/", views.DeletedView.as_view(), name="deleted"),
 ]

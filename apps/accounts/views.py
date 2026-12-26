@@ -9,23 +9,29 @@ a sessão válida após a troca (`update_session_auth_hash`).
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
+from django.http import FileResponse
 from django.shortcuts import redirect, resolve_url
 from django.urls import reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, FormView, TemplateView, UpdateView
 
+from apps.core.trash import RETENTION_DAYS
 from apps.projects.selectors import open_invitation
 
-from . import services
+from . import deletion, exporting, services
 from .forms import (
     AccountSettingsForm,
+    DeleteAccountForm,
     EmailAuthenticationForm,
     EmailChangeForm,
+    ExportForm,
     SignUpForm,
     ThrottledPasswordResetForm,
 )
@@ -202,3 +208,84 @@ class EmailChangeConfirmView(LoginRequiredMixin, TemplateView):
             request, _("E-mail da conta alterado para %(email)s.") % {"email": new_email}
         )
         return redirect("accounts:settings")
+
+
+# --- Meus dados (D-078) ----------------------------------------------------------------
+
+
+class ExportView(LoginRequiredMixin, FormView):
+    """A senha é pedida a cada exportação: uma sessão esquecida aberta não basta."""
+
+    form_class = ExportForm
+    template_name = "accounts/export.html"
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "user": self.request.user}
+
+    def form_valid(self, form):
+        try:
+            archive = exporting.build_archive(
+                self.request.user, include_files=form.cleaned_data["include_files"]
+            )
+        except exporting.ExportError as exc:
+            form.add_error("include_files", str(exc))
+            return self.form_invalid(form)
+        response = FileResponse(archive, as_attachment=True, filename=exporting.archive_name())
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+class DeleteAccountView(LoginRequiredMixin, FormView):
+    """Primeiro as pendências; sem elas, a confirmação com senha e palavra."""
+
+    form_class = DeleteAccountForm
+    template_name = "accounts/delete.html"
+    success_url = reverse_lazy("accounts:deleted")
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "user": self.request.user}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        items = deletion.owned_items(self.request.user)
+        return context | {
+            "pending": [item for item in items if item.others],
+            "solo": [item for item in items if not item.others],
+            "retention_days": RETENTION_DAYS,
+        }
+
+    def form_valid(self, form):
+        try:
+            services.delete_account(self.request.user)
+        except services.DeletionError as exc:
+            form.add_error(None, str(exc))
+            return self.form_invalid(form)
+        logout(self.request)
+        return super().form_valid(form)
+
+
+class DeletedView(TemplateView):
+    template_name = "accounts/deleted.html"
+
+
+@require_POST
+@login_required
+def delete_transfer(request):
+    data = request.POST
+    try:
+        item = deletion.transfer_item(
+            request.user, data.get("kind"), data.get("pk"), data.get("to")
+        )
+    except deletion.DeletionError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, _("“%(name)s” foi transferido.") % {"name": item.object})
+    return redirect("accounts:delete")
+
+
+@require_POST
+@login_required
+def delete_discard(request):
+    item = deletion.discard_item(request.user, request.POST.get("kind"), request.POST.get("pk"))
+    messages.success(request, _("“%(name)s” foi para a lixeira.") % {"name": item.object})
+    return redirect("accounts:delete")

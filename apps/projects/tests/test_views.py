@@ -307,6 +307,7 @@ class TestInvitationPages:
             "full_name": "Nova Pessoa",
             "password1": "Violeta-9182x",
             "password2": "Violeta-9182x",
+            "accept_terms": "on",
         }
         response = client.post(signup, data)
         assert response.url == invitation.get_absolute_url()

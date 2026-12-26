@@ -2,6 +2,7 @@
 
 import logging
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError, connection
 from django.http import HttpResponseServerError, JsonResponse
@@ -14,6 +15,12 @@ from django.views.generic import TemplateView
 from .search import MIN_TERM_LENGTH, global_search
 
 logger = logging.getLogger(__name__)
+
+
+class LegalView(TemplateView):
+    """Termos e política de privacidade, abertos a todos."""
+
+    extra_context = {"terms_version": settings.TERMS_VERSION}
 
 
 class HomeView(TemplateView):

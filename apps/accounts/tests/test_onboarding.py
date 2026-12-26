@@ -149,6 +149,7 @@ class TestFlow:
                 "full_name": "Recém Chegada",
                 "password1": "melodia-forte-2026",
                 "password2": "melodia-forte-2026",
+                "accept_terms": "on",
             },
         )
 

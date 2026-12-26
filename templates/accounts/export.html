@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_tags %}
+{% block title %}{% translate "Exportar meus dados" %}{% endblock %}
+{% block content %}
+  <div class="row"><div class="col-lg-7 col-xl-6">
+    <h1 class="h3 mb-2">{% translate "Exportar meus dados" %}</h1>
+    <p class="text-body-secondary">{% translate "Você recebe um arquivo ZIP com textos no formato JSON, que abrem em qualquer editor:" %}</p>
+    <ul class="text-body-secondary">
+      <li>{% translate "conta, perfil e perfis artísticos;" %}</li>
+      <li>{% translate "composições que você criou, com letra, créditos e versões;" %}</li>
+      <li>{% translate "tarefas, comentários, lançamentos e métricas;" %}</li>
+      <li>{% translate "seus direitos, recebimentos, despesas pessoais e notificações." %}</li>
+    </ul>
+    <p class="text-body-secondary">{% translate "De outras pessoas, só aparece o nome, quando necessário." %}</p>
+    <div class="card"><div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form|crispy }}
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-download me-1" aria-hidden="true"></i>{% translate "Baixar" %}</button>
+          <a href="{% url 'accounts:settings' %}" class="btn btn-outline-secondary">{% translate "Voltar" %}</a>
+        </div>
+      </form>
+    </div></div>
+  </div></div>
+{% endblock %}

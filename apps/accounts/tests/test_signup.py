@@ -15,6 +15,7 @@ def _data(**overrides):
         "full_name": "Nova Pessoa",
         "password1": STRONG,
         "password2": STRONG,
+        "accept_terms": "on",
     }
     data.update(overrides)
     return data

@@ -1,0 +1,35 @@
+{% extends "core/legal_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Política de privacidade" %}{% endblock %}
+{# Mudou o texto? Aumente TERMS_VERSION em config/settings/base.py. #}
+{% block legal %}
+  <h1 class="h2">Política de privacidade</h1>
+  <h2 class="h5 mt-4">O que guardamos</h2>
+  <ul>
+    <li><strong>Conta:</strong> e-mail, nome, senha (só em forma embaralhada), datas de cadastro, de acesso e de aceite dos termos.</li>
+    <li><strong>Conteúdo:</strong> perfis, composições, letras, versões, comentários, tarefas e lançamentos.</li>
+    <li><strong>Arquivos</strong> que você envia, como áudios, documentos, fotos e comprovantes.</li>
+    <li><strong>Métricas</strong> de streaming que você digita ou importa.</li>
+    <li><strong>Dados financeiros</strong> que você informa: receitas, divisões, pagamentos e despesas.</li>
+    <li><strong>Outras pessoas</strong> que você cita em créditos: nome e, se quiser, e-mail.</li>
+  </ul>
+  <p>Não pedimos CPF, documentos nem dados bancários.</p>
+  <h2 class="h5 mt-4">Para quê</h2>
+  <p>Para o Compasso funcionar: identificar você, mostrar seu trabalho a quem você autorizou, calcular divisões e enviar avisos. Não há publicidade, venda de dados nem cookies de terceiros. O cookie de sessão serve só para manter você conectado.</p>
+  <h2 class="h5 mt-4">Com quem compartilhamos</h2>
+  <ul>
+    <li>Com os colaboradores que você convida, conforme o papel de cada um.</li>
+    <li>Com qualquer pessoa, apenas o que você liga na página pública de um artista.</li>
+    <li>A administração da plataforma pode consultar conteúdo para dar suporte e moderar.</li>
+  </ul>
+  <h2 class="h5 mt-4">Por quanto tempo</h2>
+  <p>Enquanto a conta existir. O que vai para a lixeira é apagado depois de 30 dias, e as notificações lidas, depois de 90.</p>
+  <h2 class="h5 mt-4">Seus direitos</h2>
+  <ul>
+    <li><strong>Acesso e cópia:</strong> “Exportar meus dados”, nas configurações da conta.</li>
+    <li><strong>Correção:</strong> no perfil e nas configurações.</li>
+    <li><strong>Exclusão:</strong> “Excluir minha conta”, nas configurações. Seus dados pessoais são apagados. O que você fez em trabalhos de outras pessoas fica em nome de “Usuário removido”, e seu nome continua nos créditos das obras.</li>
+  </ul>
+  <h2 class="h5 mt-4">Contato</h2>
+  <p>[Nome e e-mail do responsável: preencha antes de usar com pessoas reais.]</p>
+{% endblock %}
