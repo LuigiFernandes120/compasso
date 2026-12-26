@@ -111,6 +111,11 @@ PowerShell), dá para omitir o `uv run`.
 - No primeiro acesso, a pessoa passa pelo assistente em `/bem-vindo/` (funções, perfil
   artístico opcional e primeiros passos). Contas criadas com `createsuperuser` também
   passam por ele; o Admin continua liberado.
+- `/conta/exportar/` baixa um ZIP com os dados da pessoa, e `/conta/excluir/` encerra a conta.
+  O que entra, o que some e o que fica está em `docs/lgpd.md`. Os textos de `/termos/` e
+  `/privacidade/` são um modelo: ao mudá-los, aumente `TERMS_VERSION` em `config/settings/base.py`.
+- `/admin/`: painel de métricas, usuários e moderação. Crie o acesso com
+  `python manage.py createsuperuser`.
 
 ## Colaboração
 

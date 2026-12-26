@@ -6,7 +6,7 @@ O Compasso não tem um processo próprio em segundo plano (D-032). Quatro comand
 |---|---|---|
 | `check_deadlines` | Avisa os responsáveis por tarefas que vencem em até 2 dias ou já venceram | todo dia, de manhã |
 | `expire_invitations` | Marca como expirados os convites com mais de 7 dias | todo dia |
-| `purge_trash` | Apaga de vez o que está na lixeira há mais de 30 dias | todo dia |
+| `purge_trash` | Apaga de vez o que está na lixeira há mais de 30 dias, incluindo o que era de contas excluídas | todo dia |
 | `purge_notifications` | Apaga as notificações lidas há mais de 90 dias | uma vez por semana |
 
 Todos podem rodar mais de uma vez sem problema: um aviso já enviado não se repete. `check_deadlines`, `purge_trash` e `purge_notifications` aceitam `--dry-run`, que só mostra o que seria feito.

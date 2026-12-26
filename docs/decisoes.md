@@ -267,3 +267,13 @@ Formato: `DA-NNN | fase | decisão | motivo`
 | DA-135 | 18 | "Reexibir" libera o perfil, mas não o publica; o responsável é avisado e decide. | Publicar é escolha da pessoa. |
 | DA-136 | 18 | O endereço antigo deixa de funcionar na hora, sem redirecionamento, e fica livre para outro perfil. | É o que o plano pede (avisar que o link muda); guardar endereços antigos exigiria outro modelo. |
 | DA-137 | 18 | A discografia lista só os lançamentos do próprio perfil, sem as participações (feat.). | O disco é de outro artista, que pode não ter publicado nada. |
+| DA-138 | 19 | No Admin, a equipe só ativa e desativa contas. Superusuários também mudam acessos (equipe, grupos, permissões). Ninguém cria contas por ali. | O plano lista só `User.is_active` como editável, mas alguém precisa poder dar acesso à equipe. Cadastrar exige aceitar os termos, o que só a pessoa pode fazer. |
+| DA-139 | 19 | Contas antigas recebem a data do cadastro como aceite, com a versão dos termos vazia. | O plano pede a data; afirmar que aceitaram uma versão numerada seria falso. |
+| DA-140 | 19 | A exportação inclui as composições criadas pela pessoa que ela ainda vê, ou que estão na lixeira dela. | Ter criado não dá acesso ao que outros fizeram depois que ela saiu. |
+| DA-141 | 19 | Uma composição dentro de um projeto conta como compartilhada com os membros dele, mesmo sem papel direto. Quem a recebe ganha o papel direto. | Sem isso, a exclusão da conta apagaria uma música em que outras pessoas trabalham. |
+| DA-142 | 19 | Em vez de transferir, a pessoa pode enviar o item compartilhado para a lixeira, um a um. | É a "saída explícita" do plano: o proprietário não pode simplesmente sair. Excluir já era direito dele. |
+| DA-143 | 19 | O nome da pessoa continua nos créditos e nas divisões de direitos dos outros, sem e-mail nem vínculo com a conta. | É a autoria da obra. O restante (atividades, notificações, comentários) passa a "Usuário removido". |
+| DA-144 | 19 | As notificações guardam quem as causou (`actor`). Na exclusão, só mudam textos ligados à conta por chave; se a pessoa trocou de nome, o texto dá lugar ao tipo do evento. | Buscar pelo nome atingiria homônimos. |
+| DA-145 | 19 | Também saem com a conta: as importações de métricas (as métricas ficam), os contatos que nenhum registro cita e os e-mails dos demais. Tarefas abertas ficam sem responsável. | Só a pessoa via as importações e os contatos, e uma tarefa aberta precisa de alguém. |
+| DA-146 | 19 | Uma divisão de direitos que esperava o aceite da pessoa volta a rascunho. | Ficaria parada para sempre; ativá-la sem aceite não seria correto. |
+| DA-147 | 19 | Um superusuário só restaura da lixeira composições que ainda têm proprietário. | Sem dono, ninguém poderia cuidar dela. |

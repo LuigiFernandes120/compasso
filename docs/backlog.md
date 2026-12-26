@@ -50,3 +50,5 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 03 | Notificar o empresário quando receber um convite de vínculo | fase 17 |
 | Fase 18 | Redirecionar o endereço público antigo depois de uma troca (DA-136). |
 | Fase 18 | Mostrar na página pública os discos em que o artista participa, quando o perfil principal também for público (DA-137). |
+| Fase 19 | Pedir um novo aceite quando `TERMS_VERSION` mudar; hoje a versão só é gravada no cadastro. |
+| Fase 19 | Avisar por e-mail que a conta foi excluída, para o caso de não ter sido a própria pessoa. |

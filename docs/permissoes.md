@@ -8,7 +8,7 @@ Fonte única de verdade para a implementação em `apps/projects/permissions.py`
 2. **Papel de acesso** (em cada composição e em cada projeto/coleção), via `Membership`:
    `owner` > `admin` > `editor` > `commenter` > `viewer`.
 
-Há ainda o **administrador da plataforma** (`is_staff`/`is_superuser`), que usa o Django Admin e **não** enxerga conteúdo de composições pelo app (só pelo Admin, para suporte).
+Há ainda o **administrador da plataforma** (`is_staff`/`is_superuser`), que usa o Django Admin e **não** enxerga conteúdo de composições pelo app (só pelo Admin, para suporte). No Admin, o conteúdo das pessoas é **somente leitura**; as exceções são a moderação de perfis públicos e, para superusuários, a lixeira de composições (com registro no histórico). A equipe só ativa e desativa contas; só superusuários mudam acessos e leem o histórico (DA-138).
 
 ## 2. Papel efetivo
 

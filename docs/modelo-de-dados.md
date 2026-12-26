@@ -35,7 +35,7 @@ erDiagram
 ```
 
 ## apps/accounts
-- **User** (`AbstractBaseUser` + `PermissionsMixin`): `email` (único, `USERNAME_FIELD`), `full_name`, `is_active`, `is_staff`, `onboarding_completed` (bool), `date_joined`. Sem `username`. `UserManager` com `create_user`/`create_superuser`. **Criar antes da primeira migration** (`AUTH_USER_MODEL = "accounts.User"`).
+- **User** (`AbstractBaseUser` + `PermissionsMixin`): `email` (único, `USERNAME_FIELD`), `full_name`, `is_active`, `is_staff`, `onboarding_completed` (bool), `date_joined`, `terms_accepted_at?`, `terms_version`. Quem exclui a conta vira um registro anônimo (`docs/lgpd.md`). Sem `username`. `UserManager` com `create_user`/`create_superuser`. **Criar antes da primeira migration** (`AUTH_USER_MODEL = "accounts.User"`).
 
 ## apps/profiles
 - **Profile** (1–1 `User`): `display_name`, `bio`, `avatar?`, `functions` (`ArrayField` de `artist|composer|producer|manager`).
@@ -90,7 +90,7 @@ erDiagram
 - **Budget**: `release`, `category`, `planned_amount` ≥ 0. Único por (release, category); sem registro = sem previsão (DA-118).
 
 ## apps/notifications
-- **Notification**: `recipient`, `kind` (`task_assigned|task_due_soon|task_overdue|task_done|invitation|comment|stage_changed|manager_invited|manager_answered|rights_requested|rights_answered|payment`), `title`, `body`, `url`, `read_at?`, `created_at`, `dedupe_key?` (único por destinatário quando preenchido — evita avisos repetidos de prazo).
+- **Notification**: `recipient`, `actor?` (quem causou), `kind` (`task_assigned|task_due_soon|task_overdue|task_done|invitation|comment|stage_changed|manager_invited|manager_answered|rights_requested|rights_answered|payment`), `title`, `body`, `url`, `read_at?`, `created_at`, `dedupe_key?` (único por destinatário quando preenchido — evita avisos repetidos de prazo).
 
 ## apps/core
 - `TimeStampedModel`, `SoftDeleteModel` + `SoftDeleteQuerySet`, utilitários de paginação, busca global (`unaccent` + `icontains`), templatetags (`money`, `role_badge`, `stage_badge`), comando `purge_trash`.
