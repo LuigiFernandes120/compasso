@@ -75,8 +75,8 @@ erDiagram
 - **Platform**: `slug`, `name`, `icon`. Semeada: `spotify, youtube_music, apple_music, deezer, amazon_music, soundcloud`.
 - **MetricType** (enum): nível música — `streams, views, likes, saves, shares`; nível artista — `monthly_listeners, followers`.
 - **MetricEntry**: alvo `composition?` **ou** `artist_profile?` (exatamente um), `platform`, `metric` (MetricType compatível com o alvo), `granularity` (`day|week|month`, padrão `month`), `period_start` (date; para `month` = dia 1; para `week` = segunda-feira), `value` (BigInteger ≥ 0, **valor do período**, não acumulado), `source` (`manual|import`), `import_batch?`, `created_by`. Duas restrições únicas parciais: (composition, platform, metric, granularity, period_start) e (artist_profile, platform, metric, granularity, period_start).
-- **ImportBatch**: `user`, `file`, `original_name`, `status` (`previewed|confirmed|undone|failed`), `rows_total`, `rows_ok`, `rows_error`, `rows_replaced`, `confirmed_at?`, `undone_at?`.
-- **ImportRow**: `batch`, `line_number`, `status` (`ok|replaced|error`), `error_message`, `entry?`, `previous_value?` (para desfazer substituições), `raw` (JSON).
+- **ImportBatch**: `user`, `file`, `original_name`, `status` (`uploaded|previewed|confirmed|undone|failed`; `uploaded` = aguardando colunas), `rows_total`, `rows_ok`, `rows_error`, `rows_replaced`, `confirmed_at?`, `undone_at?`.
+- **ImportRow**: `batch`, `line_number`, `status` (`ok|replaced|error`), `error_message`, `entry?`, `previous_value?`, `previous_source`, `previous_batch?` (para desfazer substituições), `raw` (JSON com os campos já mapeados). Único por (batch, line_number).
 
 ## apps/rights
 - **RightsSplit**: `composition`, `kind` (`authorship|master`), `effective_from` (date), `status` (`draft|pending_acceptance|active|superseded`), `created_by`. Divisão **vigente** em uma data = `active` mais recente com `effective_from <= data`. Histórico = todas.

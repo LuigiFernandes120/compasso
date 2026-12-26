@@ -164,6 +164,9 @@ PowerShell), dá para omitir o `uv run`.
   período, não o acumulado; dia e semana ficam em "Opções avançadas".
 - Grava quem edita a composição ou o responsável pelo perfil artístico; leitores e membros só veem.
 - O detalhe do lançamento soma os streams das faixas no último mês registrado.
+- `/metricas/importacoes/`: importa CSV ou XLSX (até 5 MB e 20.000 linhas). Baixe o modelo ou envie outra
+  planilha e indique as colunas; confira novas, substituídas e erros; confirme. Dá para desfazer cada
+  importação enquanto os registros dela não mudarem.
 
 ## Tarefas de manutenção
 

@@ -25,6 +25,9 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 11 | Mostrar as métricas do artista na área do empresário (`/gerenciados/`), para quem tem `can_view_metrics` (DA-077). |
 | Fase 11 | Escolher a plataforma padrão da grade (hoje é a primeira da lista) e lembrar a última usada. |
 | Fase 11 | Indicar visualmente que há mais abas à direita quando a barra da composição rola. |
+| Fase 12 | Valor fixo no mapeamento (ex.: "todas as linhas são do Spotify"), para planilhas sem coluna de plataforma, tipo ou métrica. |
+| Fase 12 | Ler os formatos nativos de cada plataforma, sem mapear colunas. |
+| Fase 12 | Mostrar o id da música na tela, para preencher `id_alvo`; hoje ele aparece na mensagem de título ambíguo e no endereço da página. |
 
 ## Implementadas
 
