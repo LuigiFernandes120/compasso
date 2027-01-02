@@ -277,3 +277,11 @@ Formato: `DA-NNN | fase | decisão | motivo`
 | DA-145 | 19 | Também saem com a conta: as importações de métricas (as métricas ficam), os contatos que nenhum registro cita e os e-mails dos demais. Tarefas abertas ficam sem responsável. | Só a pessoa via as importações e os contatos, e uma tarefa aberta precisa de alguém. |
 | DA-146 | 19 | Uma divisão de direitos que esperava o aceite da pessoa volta a rascunho. | Ficaria parada para sempre; ativá-la sem aceite não seria correto. |
 | DA-147 | 19 | Um superusuário só restaura da lixeira composições que ainda têm proprietário. | Sem dono, ninguém poderia cuidar dela. |
+| DA-148 | 20 | `seed_demo --reset` apaga e recria; `--clear` só apaga. Sem opção, não faz nada se os dados já existem. | O plano pedia que `--reset` limpasse; quase sempre quem limpa quer recomeçar, e a outra opção cobre quem só quer remover. |
+| DA-149 | 20 | Os dados de demonstração são das contas `@demo.compasso.test`. Se uma conta de verdade depender deles, a limpeza para sem apagar nada. | Permite usar o comando num banco que já tem dados. |
+| DA-150 | 20 | JIT do PostgreSQL desligado na conexão. | Compilar custava até 80 ms em consultas de 4 ms (`docs/desempenho.md`). |
+| DA-151 | 20 | CSP em todas as respostas: scripts só do próprio site; estilos embutidos permitidos. Substitui a parte da DA-009 sobre o script embutido do tema. | Barra script injetado; o Chart.js precisa do atributo `style`. |
+| DA-152 | 20 | Uma janela de confirmação só (`confirm.js`), para `data-confirm` e `hx-confirm`. | Mesma aparência e mesmo comportamento em toda ação que apaga ou tira algo. |
+| DA-153 | 20 | O Playwright não entra nas dependências; `scripts/screenshots.py` e o roteiro final o usam num ambiente à parte. | Só serve para capturas e conferência; o projeto roda sem ele. |
+| DA-154 | 20 | Botões preenchidos usam um violeta um pouco mais escuro (`#7452F5`) que o da marca (`#7C5CFF`); as bordas dos campos ficaram mais escuras. | Com a cor da marca, o texto branco não chega ao contraste AA (4,5:1). |
+| DA-155 | 20 | "Composição" é o termo dos títulos, botões e menus; "música" continua no texto corrido e em "Músicas em andamento" (D-034). | Um termo só para a entidade, sem deixar o texto artificial. |

@@ -1,11 +1,27 @@
 # Backlog
 
+## Próximos passos possíveis
+
+O que ampliaria o produto, fora do escopo desta entrega.
+
+| Tema | O que seria |
+|---|---|
+| Áudio | Forma de onda no player e comentários com marca de tempo no áudio |
+| Composição | Cifras junto da letra |
+| Métricas | Cidades e países dos ouvintes |
+| Integrações | Ligar as APIs reais das plataformas; a interface está pronta (`docs/integracoes.md`) |
+| Avisos | Notificações também por e-mail |
+| Conta | Segundo fator de autenticação (2FA) |
+| Arquitetura | API REST com frontend separado e, depois, aplicativo móvel |
+| Operação | Deploy, com armazenamento de arquivos e cache compartilhados |
+
+## Ideias das fases
+
 Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de onde veio.
 
 | Origem | Ideia |
 |---|---|
 | Fase 01 | Trocar o `{% query_string %}` próprio pelo `{% querystring %}` nativo do Django 5.2 (mesmo comportamento), se a pessoa preferir menos código próprio. |
-| Fase 01 | Content-Security-Policy: hoje há um script inline (tema) e o HTMX injeta estilo inline; uma CSP estrita exigiria nonce no script e `htmx.config.includeIndicatorStyles = false`. Só faz sentido se houver deploy. |
 | Fase 03 | Recortar a foto (quadrado) no navegador antes de enviar; hoje a imagem é só reduzida e o recorte é feito pelo CSS (`object-fit: cover`). |
 | Fase 04 | Reordenar as seções da letra também pelo teclado (hoje só arrastando). |
 | Fase 04 | Lista de perfis artísticos com busca, para a busca global oferecer "Ver todos" nesse grupo. |
@@ -40,6 +56,12 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 17 | Confirmar o e-mail no cadastro; com isso, o aviso de convite poderia levar direto a ele (DA-122). |
 | Fase 17 | Juntar avisos iguais e seguidos (lançar um disco avisa uma mudança de etapa por faixa). |
 | Fase 17 | Avisar quando o papel de alguém muda ou o acesso é removido. |
+| Fase 18 | Redirecionar o endereço público antigo depois de uma troca (DA-136). |
+| Fase 18 | Mostrar na página pública os discos em que o artista participa, quando o perfil principal também for público (DA-137). |
+| Fase 19 | Pedir um novo aceite quando `TERMS_VERSION` mudar; hoje a versão só é gravada no cadastro. |
+| Fase 19 | Avisar por e-mail que a conta foi excluída, para o caso de não ter sido a própria pessoa. |
+| Fase 20 | Paginar o Kanban; com milhares de tarefas ele fica lento (`docs/desempenho.md`). |
+| Fase 20 | Tabela de totais por mês para o painel, se o volume de métricas crescer muito. |
 
 ## Implementadas
 
@@ -48,7 +70,4 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 02 | Limitar os pedidos de "esqueci a senha" por IP | fase 02, ajuste pós-revisão (DA-021) |
 | Fase 02 | Trocar o e-mail da conta com confirmação no endereço novo | fase 02, ajuste pós-revisão (DA-022) |
 | Fase 03 | Notificar o empresário quando receber um convite de vínculo | fase 17 |
-| Fase 18 | Redirecionar o endereço público antigo depois de uma troca (DA-136). |
-| Fase 18 | Mostrar na página pública os discos em que o artista participa, quando o perfil principal também for público (DA-137). |
-| Fase 19 | Pedir um novo aceite quando `TERMS_VERSION` mudar; hoje a versão só é gravada no cadastro. |
-| Fase 19 | Avisar por e-mail que a conta foi excluída, para o caso de não ter sido a própria pessoa. |
+| Fase 01 | Content-Security-Policy sem scripts embutidos | fase 20 (DA-151) |

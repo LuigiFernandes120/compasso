@@ -1,11 +1,43 @@
 # Compasso
 
-Aplicação web em Django para gerenciar produções musicais: da composição ao desempenho em
-plataformas de streaming, passando por colaboração, fluxo de produção, lançamentos, direitos
-autorais, royalties e finanças. Projeto acadêmico/portfólio, executado **somente localmente**.
+Aplicação web para quem faz música administrar cada produção, da primeira ideia da letra ao pagamento dos
+royalties. Reúne num lugar só o que costuma ficar espalhado em mensagens, pastas e planilhas.
 
-> Regras do projeto: [`AGENTS.md`](AGENTS.md) · Decisões: [`docs/decisoes.md`](docs/decisoes.md) ·
-> Ambiente usado no desenvolvimento: [`docs/ambiente.md`](docs/ambiente.md)
+Projeto acadêmico e de portfólio, em Python e Django. Roda **somente na sua máquina**.
+
+![Painel com a evolução dos streams e os totais por plataforma e por lançamento](docs/screenshots/08-painel.png)
+
+## O que dá para fazer
+
+- **Compor:** letra em seções que se arrastam, versões que se comparam e restauram, arquivos com histórico e player.
+- **Trabalhar junto:** projetos, convites, cinco papéis de acesso, comentários e histórico de atividade.
+- **Organizar a produção:** nove etapas, da ideia ao lançamento, com tarefas, Kanban, calendário e avisos de prazo.
+- **Lançar:** singles, EPs e álbuns, com tracklist, capa e links das plataformas.
+- **Medir:** streams e ouvintes digitados ou importados de planilhas, com painel de gráficos.
+- **Dividir:** participações autorais e de fonograma com aceite, receitas repartidas sem perder um centavo e pagamentos.
+- **Controlar o dinheiro:** despesas, orçamento e resultado de cada lançamento.
+- **Aparecer:** página pública do artista, só com o que ele quiser mostrar.
+- **Cuidar dos dados:** exportar tudo, excluir a conta e administrar a plataforma.
+
+| | |
+|---|---|
+| ![Detalhe de uma composição, no tema escuro](docs/screenshots/03-composicao.png) | ![Comparação entre duas versões da letra](docs/screenshots/05-versoes.png) |
+| ![Kanban de tarefas, no tema escuro](docs/screenshots/06-kanban.png) | ![Divisão de direitos de uma composição](docs/screenshots/10-direitos.png) |
+
+Mais telas em [`docs/screenshots/`](docs/screenshots/LEIA-ME.md).
+
+## Tecnologias
+
+Python 3.12, Django 5.2 LTS, PostgreSQL 17, HTMX 2, Bootstrap 5.3, Chart.js e SortableJS. Testes com
+pytest e hypothesis; qualidade com ruff e pre-commit. Não há Node, CDN nem etapa de build: as bibliotecas de
+frontend ficam em `static/vendor/`.
+
+## Arquitetura em resumo
+
+As views só coordenam. Quem escreve é `services.py`, que confere a permissão e grava numa transação; quem lê é
+`selectors.py`, que já filtra o que a pessoa pode ver. Uma regra única de permissões vale para todo o sistema.
+
+Os diagramas e o caminho de uma requisição estão em [`docs/arquitetura.md`](docs/arquitetura.md).
 
 ## Pré-requisitos
 
@@ -66,6 +98,9 @@ uv run python manage.py createsuperuser   # pede e-mail e senha (não há userna
 uv run python manage.py runserver
 ```
 
+Quer ver o sistema cheio em vez de vazio? Pare o servidor, rode o `seed_demo` (próxima seção) e
+suba de novo.
+
 Abra:
 
 - <http://127.0.0.1:8000/>: página inicial
@@ -75,6 +110,26 @@ Abra:
 
 Os arquivos enviados ficam fora do repositório, por padrão em `../compasso_media`
 (variável `MEDIA_ROOT`).
+
+## Dados de demonstração
+
+```bash
+uv run python manage.py seed_demo           # cria; se já existirem, não duplica
+uv run python manage.py seed_demo --reset   # apaga os de demonstração e recria
+uv run python manage.py seed_demo --clear   # só apaga
+```
+
+Entre em <http://127.0.0.1:8000/conta/entrar/>. A senha de todas as contas é **`compasso-demo-2026`**.
+
+| E-mail | Quem é | O que ver |
+|---|---|---|
+| `ana@demo.compasso.test` | Artista e compositora | Quase tudo: comece por ela |
+| `bruno@demo.compasso.test` | Produtor | Tarefas, colaboração, recebimentos |
+| `carla@demo.compasso.test` | Empresária da Ana | `/gerenciados/`, só para leitura |
+| `admin@demo.compasso.test` | Equipe da plataforma | `/admin/` |
+
+O comando só roda com `DEBUG=True` e mexe apenas nos dados dessas contas. As datas são calculadas a partir
+do dia em que ele roda, então o calendário e os prazos sempre parecem atuais.
 
 ## Qualidade e testes
 
@@ -204,8 +259,48 @@ Os avisos de prazo só existem se o `check_deadlines` rodar todo dia: veja como 
 
 ```
 config/            projeto Django (settings em base/dev/prod/test)
-apps/              os 11 apps do domínio (core, accounts, profiles, projects, ...)
-templates/         base.html, auth_base.html, public_base.html, páginas de erro e components/
-static/            css/app.css (identidade visual), js/theme.js, vendor/ (bibliotecas fixas, sem CDN)
-docs/              plano por fase, decisões, modelo de dados, permissões, relatórios
+apps/              os 11 apps: core, accounts, profiles, projects, compositions, workflow,
+                   releases, streaming, rights, finance, notifications
+templates/         páginas e trechos HTMX (partials/) de cada app
+static/            css/app.css (identidade visual), js/, img/, vendor/ (bibliotecas fixas)
+scripts/           generate_er.py (diagrama do banco) e screenshots.py (capturas)
+tests/             testes transversais; os de cada app ficam em apps/<app>/tests/
+docs/              documentação, decisões e relatórios de cada fase
 ```
+
+## Decisões principais
+
+- **Páginas do servidor com HTMX, sem SPA:** menos código, e a regra de negócio num lugar só.
+- **Quem não pode ver recebe 404, e não 403:** a resposta não revela que o item existe.
+- **Dinheiro em `Decimal`, dividido pelo maior resto:** a soma das partes é sempre igual ao total.
+- **Exclusão em dois tempos:** 30 dias de lixeira antes de apagar de vez.
+- **Arquivos nunca têm URL pública:** cada um passa por uma view que confere a permissão.
+
+A lista completa, com os motivos, está em [`docs/decisoes.md`](docs/decisoes.md).
+
+## Limitações conhecidas
+
+- As métricas entram à mão ou por planilha; não há ligação com as APIs das plataformas.
+- Os avisos ficam dentro do sistema. Os de prazo dependem de agendar um comando (`docs/agendamento.md`).
+- O layout é pensado para desktop.
+- Não há segundo fator de autenticação nem confirmação de e-mail no cadastro.
+- Os termos de uso e a política de privacidade são modelos acadêmicos, sem valor jurídico.
+
+## Próximos passos
+
+Forma de onda no player, cifras, integração com as APIs, notificações por e-mail, 2FA, API REST e deploy. A
+lista completa está em [`docs/backlog.md`](docs/backlog.md).
+
+## Documentação
+
+| Documento | Assunto |
+|---|---|
+| [`arquitetura.md`](docs/arquitetura.md) | Camadas, apps, permissões, HTMX, mídia |
+| [`modelo-de-dados.md`](docs/modelo-de-dados.md) e [`er.md`](docs/er.md) | Tabelas, regras e diagrama |
+| [`permissoes.md`](docs/permissoes.md) | Quem pode o quê |
+| [`seguranca.md`](docs/seguranca.md) e [`lgpd.md`](docs/lgpd.md) | Proteções e dados pessoais |
+| [`desempenho.md`](docs/desempenho.md) | Consultas por tela e teste de volume |
+| [`decisoes.md`](docs/decisoes.md) | Decisões e motivos |
+| [`roteiro-final.md`](docs/roteiro-final.md) | Conferência de cada funcionalidade |
+| [`ambiente.md`](docs/ambiente.md) | Versões usadas |
+| [`AGENTS.md`](AGENTS.md) | Regras seguidas no desenvolvimento |
