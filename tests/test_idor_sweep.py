@@ -28,7 +28,7 @@ from apps.compositions import services as compositions
 from apps.compositions.tests.factories import CompositionFactory
 from apps.compositions.tests.files import PDF, upload, wav_bytes
 from apps.finance.tests.factories import spend
-from apps.profiles.models import ArtistMember, Participant
+from apps.profiles.models import Participant
 from apps.profiles.services import invite_manager
 from apps.projects import services as projects
 from apps.projects.permissions import Role
@@ -515,6 +515,8 @@ PEOPLE_ROUTES = [
     (Route("profiles:artist_leave", WRITE, ARTIST), ANY_MEMBER),
     (Route("profiles:link_flags", WRITE, LINK), OWNER),
     (Route("profiles:link_revoke", WRITE, LINK), OWNER),
+    # Cada membro decide sobre as próprias despesas.
+    (Route("profiles:link_expenses", WRITE, LINK), ANY_MEMBER),
     # Só quem recebeu o convite responde; nem o responsável pelo artista aceita por ele.
     (Route("profiles:link_accept", WRITE, ("link",)), ADDRESSEE),
     (Route("profiles:link_decline", WRITE, ("link",)), ADDRESSEE),
@@ -569,10 +571,8 @@ def test_people_routes(client, user, route, rule):
     if rule == ADDRESSEE:
         assert (status(user), status(member), status(addressee)) == (404, 404, 302)
         return
-    assert status(member) == {OWNER: 403, ANY_MEMBER: 200, "private": 404}[rule] or (
-        route.name == "profiles:artist_leave"
-        and not ArtistMember.objects.filter(user=member).exists()
-    )
+    done = 200 if route.method == READ else 302
+    assert status(member) == {OWNER: 403, ANY_MEMBER: done, "private": 404}[rule]
     assert status(user) in (200, 302)
 
 

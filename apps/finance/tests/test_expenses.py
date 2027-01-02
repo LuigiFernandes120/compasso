@@ -18,6 +18,7 @@ from apps.finance.models import Budget, Expense
 from apps.finance.permissions import ExpenseAction
 from apps.finance.selectors import editable_ids, expenses_in_trash, expenses_visible_to
 from apps.finance.services import FinanceError
+from apps.profiles import services as profiles
 from apps.profiles.models import ManagerLink, Participant
 from apps.projects import services as projects
 from apps.projects.permissions import Role, allowed_actions
@@ -266,10 +267,12 @@ class TestPermissions:
         manager, member = UserFactory(), UserFactory()
         artist = release.artist_profile
         join_artist(artist, member)
-        manager_of(artist, user, manager, can_view_compositions=True, can_view_finance=True)
+        link = manager_of(artist, user, manager, can_view_compositions=True, can_view_finance=True)
+        profiles.share_personal_expenses(link, by=user, allowed=True)
         cases = {
-            "view": [spend(user), spend(member), spend(user, release=release)],
-            None: [spend(user, project=project), spend(UserFactory())],
+            "view": [spend(user), spend(user, release=release)],
+            # `member` não autorizou: o acesso dado pelo responsável não vale para ele.
+            None: [spend(member), spend(user, project=project), spend(UserFactory())],
         }
         for expected, expenses in cases.items():
             assert [self.access(manager, item) for item in expenses] == [expected] * len(expenses)
@@ -277,7 +280,38 @@ class TestPermissions:
             ManagerLink.objects.update(can_view_finance=True, status=ManagerLink.Status.ACTIVE)
             ManagerLink.objects.update(**flags)
             assert self.access(manager, cases["view"][0]) is None
-            assert self.access(manager, cases["view"][2]) is None
+            assert self.access(manager, cases["view"][1]) is None
+
+    def test_personal_needs_the_consent_of_each_person(self, user, release):
+        """A autorização é de cada pessoa, para um empresário, e acaba quando ela quiser."""
+        artist, member = release.artist_profile, UserFactory()
+        join_artist(artist, member)
+        first, second = UserFactory(), UserFactory()
+        link = manager_of(artist, user, first, can_view_finance=True)
+        manager_of(artist, user, second, can_view_finance=True)
+        expense = spend(member)
+        assert self.access(first, expense) is None
+
+        profiles.share_personal_expenses(link, by=member, allowed=True)
+        assert self.access(first, expense) == "view"
+        assert self.access(second, expense) is None
+
+        profiles.share_personal_expenses(link, by=member, allowed=False)
+        assert self.access(first, expense) is None
+
+    def test_consent_ends_when_the_person_leaves(self, user, release):
+        artist, member = release.artist_profile, UserFactory()
+        manager = UserFactory()
+        join_artist(artist, member)
+        link = manager_of(artist, user, manager, can_view_finance=True)
+        profiles.share_personal_expenses(link, by=member, allowed=True)
+        expense = spend(member)
+
+        profiles.leave_artist(artist, member)
+        assert self.access(manager, expense) is None
+        # Voltar ao artista não traz a autorização de volta.
+        join_artist(artist, member)
+        assert self.access(manager, expense) is None
 
     def test_hidden_with_the_target_in_the_trash(self, user, release, project):
         expenses = [spend(user, release=release), spend(user, project=project)]

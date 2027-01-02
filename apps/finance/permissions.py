@@ -1,7 +1,7 @@
 """
 Quem vê e altera despesas (docs/permissoes.md §5).
 
-- pessoal: só a própria pessoa; o empresário de um artista de que ela é membro lê;
+- pessoal: só a própria pessoa; o empresário de um artista dela lê **se ela autorizar**;
 - lançamento: o responsável pelo perfil artístico; o empresário dele lê;
 - projeto: proprietário e administrador do projeto.
 
@@ -37,9 +37,8 @@ TARGET_ACTIONS = {
 
 
 def _managed_people(user):
-    """Membros dos artistas cujo financeiro `user` acompanha como empresário."""
-    artists = finance_manager_links(user).values("artist_profile")
-    return ArtistMember.objects.filter(artist_profile__in=artists).values("user")
+    """Quem autorizou `user`, empresário com acesso ao financeiro, a ver as despesas pessoais."""
+    return ArtistMember.objects.filter(expense_links__in=finance_manager_links(user)).values("user")
 
 
 def releases_with_finance(user):

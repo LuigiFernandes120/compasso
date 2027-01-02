@@ -1,8 +1,8 @@
 """Consultas de perfis: links de plataformas e o que a página pública mostra."""
 
-from django.db.models import Prefetch, QuerySet
+from django.db.models import Exists, OuterRef, Prefetch, QuerySet
 
-from .models import ArtistProfile, PlatformLink
+from .models import ArtistMember, ArtistProfile, ManagerLink, PlatformLink
 
 
 def platform_urls(target) -> list[tuple]:
@@ -60,3 +60,22 @@ def public_page(artist) -> dict:
             for release in (releases if artist.show_discography else ())
         ],
     }
+
+
+def expense_links_of(member: ArtistMember):
+    """
+    Empresários ativos com acesso ao financeiro do artista, para `member` decidir se cada um
+    vê as despesas pessoais dele; `allowed` traz a escolha atual.
+    """
+    chosen = ManagerLink.expense_members.through.objects.filter(
+        managerlink=OuterRef("pk"), artistmember=member
+    )
+    return (
+        ManagerLink.objects.filter(
+            artist_profile=member.artist_profile_id,
+            status=ManagerLink.Status.ACTIVE,
+            can_view_finance=True,
+        )
+        .select_related("manager")
+        .annotate(allowed=Exists(chosen))
+    )

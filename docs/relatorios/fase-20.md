@@ -68,7 +68,7 @@ Executado pelo agente num Chrome real controlado por script, com bancos temporá
 
 ## Pendências e riscos
 
-- **Decisão da pessoa (DA-116):** hoje o empresário com permissão financeira vê as despesas pessoais de todos os membros do artista, como diz o plano. A alternativa é pedir a autorização de cada membro.
+- **Decisão da pessoa (DA-116):** hoje o empresário com permissão financeira vê as despesas pessoais de todos os membros do artista, como diz o plano. A alternativa é pedir a autorização de cada membro. *Resolvida depois da fase: só com autorização (DA-156).*
 - **Pillow:** há uma falha conhecida sem versão corrigida, num módulo que o projeto não usa. Atualizar quando sair.
 - **Kanban com milhares de tarefas** fica lento; está no backlog.
 - **Windows:** os comandos do README para PowerShell não foram executados nesta fase.

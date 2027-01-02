@@ -42,7 +42,7 @@ from .permissions import (
     participants_for,
     require_artist_owner,
 )
-from .selectors import public_page, public_releases
+from .selectors import expense_links_of, public_page, public_releases
 
 # --- Perfil do usuário -----------------------------------------------------------------
 
@@ -120,6 +120,7 @@ def artist_detail(request, pk):
         "is_owner": membership.is_owner,
         "member_form": MemberEmailForm(),
         "transfer_form": TransferOwnershipForm(artist),
+        "expense_links": expense_links_of(membership),
     }
     return render(request, "profiles/artist_detail.html", context)
 
@@ -339,6 +340,27 @@ def link_revoke(request, pk, link_pk):
     else:
         messages.success(request, _("Vínculo revogado."))
     return redirect("profiles:artist_links", pk=pk)
+
+
+@require_POST
+@login_required
+def link_expenses(request, pk, link_pk):
+    """A própria pessoa autoriza, ou deixa de autorizar, a leitura das despesas pessoais dela."""
+    artist = get_membership_or_404(request.user, pk).artist_profile
+    link = get_object_or_404(ManagerLink, pk=link_pk, artist_profile=artist)
+    allowed = request.POST.get("allowed") == "1"
+    try:
+        services.share_personal_expenses(link, by=request.user, allowed=allowed)
+    except services.ProfileError as exc:
+        messages.error(request, str(exc))
+    else:
+        text = (
+            _("%(name)s agora vê as suas despesas pessoais.")
+            if allowed
+            else _("%(name)s não vê mais as suas despesas pessoais.")
+        )
+        messages.success(request, text % {"name": link.manager.get_full_name()})
+    return redirect("profiles:artist_detail", pk=pk)
 
 
 @login_required

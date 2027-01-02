@@ -8,7 +8,7 @@ marca o campo que aceita ficar vazio no banco. Uma entidade desenhada sem campos
 app e aparece só pela ligação. Todas as tabelas têm `id`, e quase todas `created_at` e
 `updated_at`, omitidos dos diagramas.
 
-São 35 modelos em 10 apps, com 77 ligações.
+São 35 modelos em 10 apps, com 78 ligações.
 
 ## Visão geral
 
@@ -21,6 +21,7 @@ erDiagram
     ArtistProfile }o--o{ User : members
     ArtistProfile ||--o{ ArtistMember : artist_profile
     ArtistProfile ||--o{ ManagerLink : artist_profile
+    ManagerLink }o--o{ ArtistMember : expense_members
     Platform ||--o{ PlatformLink : platform
     ArtistProfile |o--o{ PlatformLink : artist_profile
     Release |o--o{ PlatformLink : release
@@ -158,6 +159,7 @@ erDiagram
     User ||--o{ ManagerLink : manager
     User ||--o{ ManagerLink : invited_by
     User |o--o{ ManagerLink : revoked_by
+    ManagerLink }o--o{ ArtistMember : expense_members
     User |o--o{ Participant : user
     User ||--o{ Participant : created_by
     Platform ||--o{ PlatformLink : platform

@@ -53,6 +53,31 @@
         {% endif %}
       </div></div>
 
+      {% if expense_links %}
+        <div class="card mt-4"><div class="card-body">
+          <h2 class="h5">{% translate "Suas despesas pessoais" %}</h2>
+          <p class="small text-body-secondary">{% translate "Só você decide quem vê. Ao autorizar, a pessoa lê todas as suas despesas pessoais, sem os comprovantes, e você pode voltar atrás quando quiser." %}</p>
+          <ul class="list-unstyled mb-0">
+            {% for link in expense_links %}
+              <li class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
+                <div class="flex-grow-1">
+                  <div>{{ link.manager.get_full_name }}</div>
+                  <div class="small text-body-secondary">{% if link.allowed %}{% translate "Vê suas despesas pessoais" %}{% else %}{% translate "Não vê suas despesas pessoais" %}{% endif %}</div>
+                </div>
+                <form method="post" action="{% url 'profiles:link_expenses' artist.pk link.pk %}">
+                  {% csrf_token %}
+                  {% if link.allowed %}
+                    <button type="submit" name="allowed" value="0" class="btn btn-sm btn-outline-danger">{% translate "Deixar de mostrar" %}</button>
+                  {% else %}
+                    <button type="submit" name="allowed" value="1" class="btn btn-sm btn-outline-primary">{% translate "Autorizar" %}</button>
+                  {% endif %}
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        </div></div>
+      {% endif %}
+
       {% if is_owner %}
         <div class="card mt-4 border-danger-subtle"><div class="card-body">
           <h2 class="h6">{% translate "Zona de cuidado" %}</h2>

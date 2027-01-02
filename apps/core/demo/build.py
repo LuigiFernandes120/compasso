@@ -151,7 +151,8 @@ class DemoBuilder:
             can_view_metrics=True,
             can_view_finance=True,
         )
-        profiles.accept_link(link, by=carla)
+        link = profiles.accept_link(link, by=carla)
+        profiles.share_personal_expenses(link, by=ana, allowed=True)
         self.artists = {"solo": solo, "banda": band}
 
     def _projects(self):

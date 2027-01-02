@@ -45,6 +45,11 @@ urlpatterns = [
         name="link_revoke",
     ),
     # Vínculos (lado do empresário)
+    path(
+        "artistas/<int:pk>/vinculos/<int:link_pk>/despesas/",
+        views.link_expenses,
+        name="link_expenses",
+    ),
     path("vinculos/", views.manager_links, name="manager_links"),
     path("vinculos/<int:link_pk>/aceitar/", views.link_accept, name="link_accept"),
     path("vinculos/<int:link_pk>/recusar/", views.link_decline, name="link_decline"),

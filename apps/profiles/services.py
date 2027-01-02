@@ -394,6 +394,23 @@ def update_link_flags(link: ManagerLink, *, by, **flags) -> ManagerLink:
     return link
 
 
+def share_personal_expenses(link: ManagerLink, *, by, allowed: bool) -> None:
+    """
+    Cada membro decide se este empresário vê as despesas pessoais dele (DA-156).
+
+    Ninguém decide por outro, nem o responsável pelo artista. Desautorizar é sempre aceito.
+    """
+    member = ArtistMember.objects.filter(artist_profile=link.artist_profile_id, user=by).first()
+    if member is None:
+        raise PermissionDenied
+    if not allowed:
+        link.expense_members.remove(member)
+        return
+    if link.status != ManagerLink.Status.ACTIVE or not link.can_view_finance:
+        raise ProfileError(_("Este vínculo não dá acesso ao financeiro."))
+    link.expense_members.add(member)
+
+
 # --- Participantes ---------------------------------------------------------------------
 
 

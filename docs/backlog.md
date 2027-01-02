@@ -49,7 +49,6 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 14 | Agrupar as abas da composição: com 12 (fase 15), as últimas ficam fora da vista em 1366 px e a barra rola. |
 | Fase 15 | Impedir ou avisar a exclusão de uma composição com receitas pagas, que apaga o histórico de pagamentos. |
 | Fase 15 | Registrar lançamentos e pagamentos na atividade, só para quem vê o financeiro. |
-| Fase 16 | Pedir a cada membro que autorize o empresário a ver as despesas pessoais dele; hoje basta a permissão dada pelo proprietário do artista (DA-116). |
 | Fase 16 | Avisar, ao excluir um lançamento ou projeto, que as despesas saem junto (DA-120). |
 | Fase 16 | Orçamento também para projetos; hoje só lançamentos têm. |
 | Fase 16 | Despesas em dólar, com cotação, como nas receitas. |
@@ -71,3 +70,4 @@ Ideias que surgiram durante as fases e ficaram fora do escopo. Cada item diz de 
 | Fase 02 | Trocar o e-mail da conta com confirmação no endereço novo | fase 02, ajuste pós-revisão (DA-022) |
 | Fase 03 | Notificar o empresário quando receber um convite de vínculo | fase 17 |
 | Fase 01 | Content-Security-Policy sem scripts embutidos | fase 20 (DA-151) |
+| Fase 16 | Cada membro autoriza o empresário a ver as despesas pessoais dele | ajuste depois da fase 20 (DA-156) |

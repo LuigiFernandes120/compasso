@@ -234,3 +234,59 @@ class TestViews:
         artist.soft_delete()
 
         assert "Banda Azul" not in _client(manager).get(reverse("profiles:manager_links")).text
+
+
+class TestPersonalExpenses:
+    """Cada membro autoriza, ou não, o empresário a ver as despesas pessoais dele (DA-156)."""
+
+    @pytest.fixture
+    def active(self, link, user, manager):
+        services.update_link_flags(link, by=user, can_view_finance=True)
+        return services.accept_link(link, by=manager)
+
+    def url(self, link):
+        return reverse("profiles:link_expenses", args=[link.artist_profile_id, link.pk])
+
+    def page(self, client, artist):
+        return client.get(reverse("profiles:artist_detail", args=[artist.pk])).text
+
+    def test_member_allows_and_goes_back(self, artist, active, user):
+        member = UserFactory()
+        services.add_member(artist, email=member.email, by=user)
+        client = _client(member)
+        assert "Não vê suas despesas pessoais" in self.page(client, artist)
+
+        assert client.post(self.url(active), {"allowed": "1"}).status_code == 302
+        assert [item.user for item in active.expense_members.all()] == [member]
+        assert "Deixar de mostrar" in self.page(client, artist)
+        # A escolha de um não muda a do outro.
+        assert "Não vê suas despesas pessoais" in self.page(_client(user), artist)
+
+        client.post(self.url(active), {"allowed": "0"})
+        assert not active.expense_members.exists()
+
+    def test_card_only_with_an_active_finance_link(self, artist, link, user, manager):
+        client = _client(user)
+        assert "Suas despesas pessoais" not in self.page(client, artist)
+        link = services.accept_link(link, by=manager)  # sem acesso ao financeiro
+        assert "Suas despesas pessoais" not in self.page(client, artist)
+
+        html = client.post(self.url(link), {"allowed": "1"}, follow=True).text
+        assert "não dá acesso ao financeiro" in html
+        assert not link.expense_members.exists()
+
+    def test_only_members_decide(self, artist, active, manager):
+        assert _client(manager).post(self.url(active), {"allowed": "1"}).status_code == 404
+        with pytest.raises(PermissionDenied):
+            services.share_personal_expenses(active, by=manager, allowed=True)
+
+    def test_link_of_another_artist_is_404(self, active, user):
+        mine = services.create_artist_profile(owner=user, stage_name="Outra")
+        url = reverse("profiles:link_expenses", args=[mine.pk, active.pk])
+        other = services.create_artist_profile(owner=UserFactory(), stage_name="Alheia")
+        foreign = services.invite_manager(
+            other, email=user.email, by=other.memberships.get().user, can_view_finance=True
+        )
+        assert _client(user).post(url, {"allowed": "1"}).status_code == 404
+        url = reverse("profiles:link_expenses", args=[mine.pk, foreign.pk])
+        assert _client(user).post(url, {"allowed": "1"}).status_code == 404

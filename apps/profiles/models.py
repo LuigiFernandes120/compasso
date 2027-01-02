@@ -216,6 +216,14 @@ class ManagerLink(TimeStampedModel):
     can_view_compositions = models.BooleanField(_("pode ver composições"), default=False)
     can_view_metrics = models.BooleanField(_("pode ver métricas"), default=False)
     can_view_finance = models.BooleanField(_("pode ver financeiro"), default=False)
+    # Quem deixou este empresário ver as próprias despesas pessoais (DA-156). Aponta para o
+    # vínculo da pessoa com o artista, e não para a conta: ao sair, a autorização some junto.
+    expense_members = models.ManyToManyField(
+        ArtistMember,
+        blank=True,
+        related_name="expense_links",
+        verbose_name=_("membros que mostram as despesas pessoais"),
+    )
     invited_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,

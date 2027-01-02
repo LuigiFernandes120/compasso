@@ -42,7 +42,7 @@ erDiagram
 - **Genre**: `name` (único), `slug`. Lista inicial semeada (migration de dados) e editável pelo administrador.
 - **ArtistProfile** (🗑): `stage_name`, `slug` (único), `bio`, `photo?`, `genres` (M2M `Genre`), `is_public` (bool), flags públicas `show_bio`, `show_photo`, `show_genres`, `show_discography`, `show_links` (todas desligadas por padrão), `members` (M2M `User` por `ArtistMember`), `moderated_hidden`, `moderation_note`. Um perfil ocultado pela moderação não pode ser público (`CheckConstraint`).
 - **ArtistMember**: `artist_profile`, `user`, `role` (`owner|member`). Exatamente um `owner` por perfil.
-- **ManagerLink**: `artist_profile`, `manager` (User), `invited_by`, `responded_at?`, `revoked_at?`, `revoked_by?`, `status` (`pending|active|declined|revoked`), `can_view_compositions`, `can_view_metrics`, `can_view_finance`.
+- **ManagerLink**: `artist_profile`, `manager` (User), `invited_by`, `responded_at?`, `revoked_at?`, `revoked_by?`, `status` (`pending|active|declined|revoked`), `can_view_compositions`, `can_view_metrics`, `can_view_finance`, `expense_members` (M2M `ArtistMember`: quem autorizou este empresário a ver as despesas pessoais).
 - **Participant**: `name`, `email?`, `user?` (vínculo opcional com conta), `created_by`. Representa qualquer pessoa creditada ou titular de direitos (com ou sem conta). Nunca guarda CPF.
 - **PlatformLink**: `platform` (FK `streaming.Platform`), `url`, alvo: `artist_profile?` **ou** `release?` **ou** `composition?` (exatamente um preenchido — `CheckConstraint`).
 
